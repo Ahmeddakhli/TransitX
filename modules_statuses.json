@@ -1,0 +1,14 @@
+{
+    "Identity": true,
+    "Organization": true,
+    "Geography": true,
+    "Fleet": true,
+    "Operations": true,
+    "Booking": true,
+    "Finance": true,
+    "Notifications": true,
+    "Reports": true,
+    "Analytics": true,
+    "AI": true,
+    "API": true
+}

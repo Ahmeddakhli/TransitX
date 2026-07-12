@@ -1,50 +1,50 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# TransitX Platform Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Ten-Year Architecture Test
+Every engineering decision must pass the test: "Will this architecture still work in 10 years at 100× scale?" No shortcuts that create structural debt are permitted. Solutions that cannot scale are rejected even if they are faster to build now.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Multi-Tenant Isolation (NON-NEGOTIABLE)
+Every query, every API response, and every cached object MUST be scoped to a tenant. Cross-tenant data leakage is a critical security failure. Architecture tests enforce this rule automatically. A Not Found (404) — not Forbidden (403) — must be returned for cross-tenant resource access to avoid revealing existence.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Domain-Driven Design — Bounded Modules
+The codebase is organized as a Modular Monolith using Bounded Contexts (modules). No module may directly query another module's database tables. Cross-module communication happens exclusively through Domain Events or defined Service Interfaces. Fat controllers, fat models, and business logic in routes are banned.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Action-Based Architecture
+Business logic lives in single-responsibility Action classes (one `execute()` method). Controllers are thin HTTP adapters — they validate input, call one Action, and return a response. Services are stateless and reusable. Models are data structures with relationships and scopes only.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Test Coverage & Quality Gates
+All Actions and Services must have unit tests. All API endpoints must have feature tests. Minimum 80% overall test coverage is required. Architecture tests enforce structural rules (strict types, no fat models, no cross-module queries). CI must be green before any merge.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### VI. Financial Accuracy
+All monetary values are stored as integers in the smallest currency sub-unit (piastres, cents, fils). No floating-point arithmetic on money. Wallet balances must never go negative. All wallet mutations go through the WalletService — never direct database updates.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### VII. Simplicity — YAGNI
+Do not build features not in the current spec. No premature abstractions. Use repositories only when they add genuine value. Start with the Modular Monolith; extract microservices only when scale demands it (Phase 3+).
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Engineering Standards
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- **Stack**: Laravel 12 · PHP 8.4 · PostgreSQL 16 · Redis · Filament 5 · Flutter 3 · Laravel Octane (Swoole)
+- **Strict Types**: `declare(strict_types=1)` in every PHP file — no exceptions
+- **UUID Primary Keys**: All entity primary keys are UUIDs
+- **Soft Deletes**: All business entities use soft deletes (`deleted_at`)
+- **No Raw SQL with User Input**: All queries use Eloquent parameterized bindings
+- **Eager Loading Mandatory**: No N+1 queries — always eager load relationships
+- **No `env()` Outside Config**: Configuration values accessed via `config()` only
+- **PHPStan Level 8**: Static analysis enforced in CI
+
+## Quality Gates
+
+- PRs to `develop` require 1 approval and green CI
+- PRs to `main` require 2 approvals and green CI
+- Performance: read endpoints p95 < 200ms, write endpoints p95 < 500ms
+- Security: OWASP top 10 checklist passed before every release
+- No `dd()`, `var_dump()`, or `print_r()` in any merged code
+- No `.env` committed to version control — ever
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes all other practices and preferences. Amendments require documentation, team approval, and a migration plan for existing code. All PRs must be verified against these principles. Complexity must be justified in the Complexity Tracking section of the plan. Refer to `docs/Engineering/` for runtime development guidance.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-07-04 | **Last Amended**: 2026-07-04

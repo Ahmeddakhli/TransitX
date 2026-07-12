@@ -1,17 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasTenants;
+use Filament\Panel;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
+use Laravel\Sanctum\HasApiTokens;
+use Modules\Organization\Models\Employee;
+use Modules\Organization\Models\Tenant;
+use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser, HasTenants, MustVerifyEmail
 {
+    use HasApiTokens;
+
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory;
+    use HasRoles;
+    use HasUuids;
+    use Notifiable;
+    use SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -22,6 +42,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'phone',
+        'locale',
     ];
 
     /**
@@ -44,6 +66,64 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_platform_admin' => 'boolean',
         ];
+    }
+
+    /**
+     * @return HasOne<Employee, $this>
+     */
+    public function employee(): HasOne
+    {
+        return $this->hasOne(Employee::class);
+    }
+
+    /**
+     * The tenant this user acts within. A user is either a Passenger or an
+     * Employee; both carry the tenant link. Queried without the tenant global
+     * scope because this runs before the tenant context is bound.
+     * Passenger resolution is added in US1.
+     */
+    public function tenantId(): ?string
+    {
+        return $this->employee()->withoutGlobalScopes()->value('tenant_id');
+    }
+
+    /**
+     * Actor type for API payloads: 'passenger' or 'employee'.
+     * Passenger resolution is added in US1.
+     */
+    public function actorType(): ?string
+    {
+        if ($this->employee()->withoutGlobalScopes()->exists()) {
+            return 'employee';
+        }
+
+        return null;
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return match ($panel->getId()) {
+            'admin' => (bool) $this->is_platform_admin,
+            'company' => $this->tenantId() !== null,
+            default => false,
+        };
+    }
+
+    /**
+     * @return Collection<int, Tenant>
+     */
+    public function getTenants(Panel $panel): Collection
+    {
+        return Tenant::query()
+            ->whereIn('id', $this->employee()->withoutGlobalScopes()->select('tenant_id'))
+            ->get()
+            ->values();
+    }
+
+    public function canAccessTenant(Model $tenant): bool
+    {
+        return $this->tenantId() === $tenant->getKey();
     }
 }

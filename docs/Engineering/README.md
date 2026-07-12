@@ -94,13 +94,17 @@ Modules/
 ├── Geography/       → Countries, Governorates, Cities, Stations
 ├── Fleet/           → Vehicles, Drivers, Maintenance, Fuel
 ├── Operations/      → Routes, RouteStops, Trips, TripStops
-├── Booking/         → Bookings, Passengers, SeatAllocations
-├── Finance/         → Wallets, Payments, Invoices, Coupons
-├── CRM/             → Customers, Leads, SupportTickets
+├── Booking/         → Bookings, Passengers, SeatHolds, Ratings
+├── Finance/         → Wallets, Payments, Invoices, Coupons, Taxes, Luggage
+├── Sales/           → Counter Sales, SalesAgents, Commissions, Settlements
 ├── Notifications/   → Email, SMS, Push
 ├── Reports/         → Report Definitions and Generation
 ├── Analytics/       → Metrics, Dashboards
-└── AI/              → AI Agents, Forecasting, Dynamic Pricing
+├── AI/              → AI Agents, Forecasting, Dynamic Pricing
+├── Website/         → Public Web Funnel, CMS (Phase per US10)
+└── API/             → API v1 Controllers & Resources
+
+CRM (Customers, Leads, SupportTickets) is Phase 2 — see ENG-000 module registry.
 ```
 
 ### Domain Language Quick Reference
