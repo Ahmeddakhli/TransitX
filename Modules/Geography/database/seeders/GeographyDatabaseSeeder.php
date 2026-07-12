@@ -13,6 +13,11 @@ class GeographyDatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // $this->call([]);
+        $this->call([
+            CountrySeeder::class,
+            GovernorateSeeder::class,
+            CitySeeder::class,
+            StationSeeder::class,
+        ]);
     }
 }

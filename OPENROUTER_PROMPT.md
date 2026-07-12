@@ -11,7 +11,7 @@ cd "TransitX/"
 aider --model openrouter/openrouter/big-pickle --yes-always --message-file OPENROUTER_PROMPT.md
 ```
 
-**Cline / Roo Code / Kilo Code (VS Code):** Settings → API Provider → OpenRouter → paste key → model `openrouter/big-pickle`. Enable **auto-approve** for edits + commands. Paste THE PROMPT as the task.
+**Cline / Roo Code / Kilo Code (VS Code):** Settings → API Provider → OpenRouter ste key → model `openrouter/big-pickle`. Enable **auto-approve** for edits + commands. Paste THE PROMPT as the task.
 
 **Reality check for a low model:** the safety net is the test suite — it currently has 24 passing tests, PHPStan level 8 clean. If the model follows the loop below, it cannot silently destroy the project; the gates catch it. Expect it to need many relaunches. State lives in tasks.md checkboxes + summary files, so relaunching the same prompt always resumes correctly. If the model fails the same task 3 times, it defers it and moves on — a bigger model (or Claude) can sweep the deferred list later.
 

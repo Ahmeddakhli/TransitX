@@ -103,9 +103,9 @@
 
 ### Geography (prerequisite data)
 
-- [ ] T033 [P] [US2] `Country`, `Governorate`, `City`, `District` models + migrations in `Modules/Geography/Models/` (name + name_ar, is_active, sort_order) (FR-007, FR-009, ENG-000 geography depth)
-- [ ] T034 [P] [US2] `Station` model + migration (type enum terminal/hub/roadside_stop, lat/lng) (FR-008)
-- [ ] T035 [US2] Egypt geography seeder in `Modules/Geography/Database/Seeders/` (countries, governorates, major cities)
+- [x] T033 [P] [US2] `Country`, `Governorate`, `City`, `District` models + migrations in `Modules/Geography/Models/` (name + name_ar, is_active, sort_order) (FR-007, FR-009, ENG-000 geography depth)
+- [x] T034 [P] [US2] `Station` model + migration (type enum terminal/hub/roadside_stop, lat/lng) (FR-008)
+- [x] T035 [US2] Egypt geography seeder in `Modules/Geography/Database/Seeders/` (countries, governorates, major cities)
 
 ### Fleet
 
