@@ -1,0 +1,13 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method Modules\\Organization\\Models\\Branch\:\:withoutBranchScope\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Modules/Organization/app/Models/Branch.php
+
+		-
+			message: '#^Method Modules\\Organization\\Models\\Employee\:\:withoutBranchScope\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Modules/Organization/app/Models/Employee.php

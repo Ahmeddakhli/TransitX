@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
+use Modules\Organization\Models\Concerns\HasBranchScope;
 
 /**
  * @property string $id
@@ -23,6 +24,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
 class Branch extends BaseModel
 {
     use BelongsToTenant;
+    use HasBranchScope;
     use SoftDeletes;
 
     protected $fillable = [

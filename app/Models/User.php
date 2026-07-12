@@ -18,6 +18,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Laravel\Sanctum\HasApiTokens;
+use Modules\Identity\Enums\RoleName;
 use Modules\Organization\Models\Employee;
 use Modules\Organization\Models\Tenant;
 use Spatie\Permission\Traits\HasRoles;
@@ -87,6 +88,23 @@ class User extends Authenticatable implements FilamentUser, HasTenants, MustVeri
     public function tenantId(): ?string
     {
         return $this->employee()->withoutGlobalScopes()->value('tenant_id');
+    }
+
+    /**
+     * The branch this user belongs to (via Employee). Returns null for
+     * platform admins or users without an employee record.
+     */
+    public function branchId(): ?string
+    {
+        return $this->employee()->withoutGlobalScopes()->value('branch_id');
+    }
+
+    /**
+     * Check if the user is a branch manager for the current tenant.
+     */
+    public function isBranchManager(): bool
+    {
+        return $this->hasRole(RoleName::BranchManager->value);
     }
 
     /**

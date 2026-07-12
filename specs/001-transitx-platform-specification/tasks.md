@@ -84,7 +84,7 @@
 - [x] T027 [US3] `ProvisionTenantAction` in `Modules/Organization/Actions/ProvisionTenantAction.php`: creates Tenant + Company + HQ Branch + company-admin user, sends credentials (Acceptance 1)
 - [x] T028 [US3] Subscription gate middleware: expired tenant → renewal notice, operational routes restricted (Acceptance 4)
 - [x] T029 [P] [US3] Filament resources: `TenantResource` (super-admin `admin` panel, `app/Filament/`), `CompanyResource`, `BranchResource`, `EmployeeResource` (tenant-scoped `company` panel, `app/Filament/Company/`)
-- [ ] T030 [US3] Branch-level authorization: branch managers see only their branch's resources (FR-012) via policy + scoped queries
+- [x] T030 [US3] Branch-level authorization: branch managers see only their branch's resources (FR-012) via policy + scoped queries
 
 ### Tests
 
