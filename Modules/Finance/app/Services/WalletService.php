@@ -205,6 +205,7 @@ class WalletService
             'description' => $description,
             'reference_type' => $referenceType,
             'reference_id' => $referenceId,
+            'created_at' => now(),
         ]);
 
         return $transaction;

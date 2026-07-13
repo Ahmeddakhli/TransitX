@@ -38,6 +38,7 @@ class WalletTransaction extends BaseModel
         'description',
         'reference_type',
         'reference_id',
+        'created_at',
     ];
 
     protected function casts(): array
