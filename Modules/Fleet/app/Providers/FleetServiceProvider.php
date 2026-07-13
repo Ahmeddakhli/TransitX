@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Fleet\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\Fleet\Console\CheckExpiringDocumentsCommand;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class FleetServiceProvider extends ModuleServiceProvider
@@ -24,7 +25,9 @@ class FleetServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [
+        CheckExpiringDocumentsCommand::class,
+    ];
 
     /**
      * Provider classes to register.
@@ -38,11 +41,9 @@ class FleetServiceProvider extends ModuleServiceProvider
 
     /**
      * Define module schedules.
-     *
-     * @param $schedule
      */
-    // protected function configureSchedules(Schedule $schedule): void
-    // {
-    //     $schedule->command('inspire')->hourly();
-    // }
+    protected function configureSchedules(Schedule $schedule): void
+    {
+        $schedule->command('fleet:check-expiring-documents')->daily();
+    }
 }
