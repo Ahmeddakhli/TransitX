@@ -132,7 +132,7 @@
 ### Tests
 
 - [x] T048 [P] [US2] Feature tests: route creation with ordered stops, trip scheduling happy path, maintenance-vehicle exclusion, TripStop materialization correctness
-- [ ] T049 [P] [US2] Unit test for fare derivation: `dropoff.fare_from_origin - pickup.fare_from_origin` (research.md Decision 3)
+- [x] T049 [P] [US2] Unit test for fare derivation: `dropoff.fare_from_origin - pickup.fare_from_origin` (research.md Decision 3)
 
 **Checkpoint**: A trip with stops, seats, and fares exists and is queryable — bookable supply is live.
 
