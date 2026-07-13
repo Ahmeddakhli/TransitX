@@ -174,7 +174,7 @@
 ### Tests
 
 - [x] T062 [P] [US1] Feature test: non-overlapping segments on the same seat both succeed (Acceptance 3); overlapping segment rejected (Acceptance 4)
-- [ ] T063 [P] [US1] Concurrency test: two parallel bookings of the last seat on the same segment — exactly one succeeds (SC-003, Edge Case 1)
+- [x] T063 [P] [US1] Concurrency test: two parallel bookings of the last seat on the same segment — exactly one succeeds (SC-003, Edge Case 1)
 - [ ] T064 [P] [US1] Wallet test: debit on booking, `InsufficientBalanceException` shows shortfall, balance can never go negative under parallel debits (Edge Case 2)
 - [ ] T065 [P] [US1] Full booking-journey feature test matching Independent Test criteria
 - [ ] T122 [P] [US1] Tests: hold-expiry race (expired hold frees seat atomically), pay-later cutoff auto-cancel, fare-type pricing correctness, tax + luggage in totals, round-trip discount
