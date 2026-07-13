@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $city_id
  * @property string $name
  * @property string|null $name_ar
+ * @property string $code
  * @property string $type
  * @property string|null $latitude
  * @property string|null $longitude
@@ -29,6 +30,7 @@ class Station extends BaseModel
         'city_id',
         'name',
         'name_ar',
+        'code',
         'type',
         'latitude',
         'longitude',
