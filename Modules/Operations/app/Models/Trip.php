@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Operations\Models;
+
+use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Fleet\Models\Driver;
+use Modules\Fleet\Models\Vehicle;
+use Modules\Operations\Enums\TripStatus;
+use Modules\Organization\Models\Branch;
+use Modules\Organization\Models\Concerns\BelongsToTenant;
+use Modules\Organization\Models\Concerns\HasBranchScope;
+
+/**
+ * @property string $id
+ * @property string $tenant_id
+ * @property string $branch_id
+ * @property string $route_id
+ * @property string $vehicle_id
+ * @property string $driver_id
+ * @property string $reference_number
+ * @property string $departure_date
+ * @property string $scheduled_departure
+ * @property string $scheduled_arrival
+ * @property string|null $actual_departure
+ * @property string|null $actual_arrival
+ * @property TripStatus $status
+ * @property string|null $cancellation_reason
+ * @property string|null $cancelled_at
+ * @property array<mixed> $metadata
+ * @property string|null $deleted_at
+ */
+class Trip extends BaseModel
+{
+    use BelongsToTenant;
+    use HasBranchScope;
+    use SoftDeletes;
+
+    protected $fillable = [
+        'tenant_id',
+        'branch_id',
+        'route_id',
+        'vehicle_id',
+        'driver_id',
+        'reference_number',
+        'departure_date',
+        'scheduled_departure',
+        'scheduled_arrival',
+        'actual_departure',
+        'actual_arrival',
+        'status',
+        'cancellation_reason',
+        'cancelled_at',
+        'metadata',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => TripStatus::class,
+            'departure_date' => 'date',
+            'scheduled_departure' => 'datetime',
+            'scheduled_arrival' => 'datetime',
+            'actual_departure' => 'datetime',
+            'actual_arrival' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'metadata' => 'array',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Branch, $this>
+     */
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * @return BelongsTo<Route, $this>
+     */
+    public function route(): BelongsTo
+    {
+        return $this->belongsTo(Route::class);
+    }
+
+    /**
+     * @return BelongsTo<Vehicle, $this>
+     */
+    public function vehicle(): BelongsTo
+    {
+        return $this->belongsTo(Vehicle::class);
+    }
+
+    /**
+     * @return BelongsTo<Driver, $this>
+     */
+    public function driver(): BelongsTo
+    {
+        return $this->belongsTo(Driver::class);
+    }
+
+    /**
+     * @return HasMany<TripStop, $this>
+     */
+    public function tripStops(): HasMany
+    {
+        return $this->hasMany(TripStop::class)->orderBy('sequence_order');
+    }
+}
