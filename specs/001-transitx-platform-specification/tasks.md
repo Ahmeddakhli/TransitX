@@ -162,7 +162,7 @@
 - [x] T118 [P] [US1] `TaxDefinition` model + Filament resource + tax application in `CreateBookingAction` snapshotting `tax_amount` (FR-056)
 - [x] T119 [P] [US1] `LuggagePolicy` + `BookingLuggage` models + `GET /api/v1/luggage-policy` + checkout integration (FR-057)
 - [x] T120 [US1] Pay-later bookings + `PaymentInstallment` model: `payment_method: pay_later` creates pending booking with cutoff, `POST /api/v1/bookings/{id}/payments` records installments, auto-cancel job at cutoff (FR-051, FR-052, SC-016)
-- [ ] T121 [P] [US1] `Rating` model + `POST /api/v1/bookings/{id}/rating` (completed bookings only) + moderation flag + `TripRated` event (FR-061)
+- [x] T121 [P] [US1] `Rating` model + `POST /api/v1/bookings/{id}/rating` (completed bookings only) + moderation flag + `TripRated` event (FR-061)
 
 ### API endpoints (contracts/api-v1.md)
 
