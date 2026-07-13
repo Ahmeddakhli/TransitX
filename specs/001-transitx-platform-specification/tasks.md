@@ -121,7 +121,7 @@
 - [x] T041 [US2] `Trip` + `TripStop` models + migrations (reference_number generator `TRX-YYYYMMDD-SEQ`, status enum, partial index on `(tenant_id, departure_date, status)`)
 - [x] T042 [US2] `ScheduleTripAction` in `Modules/Operations/Actions/ScheduleTripAction.php`: validates vehicle not in maintenance (FR-013), driver license valid, materializes TripStops from RouteStops using time offsets (FR-015)
 - [x] T043 [US2] `TripStatusChanged` event per contracts/events.md in `Modules/Operations/Events/TripStatusChanged.php` + `TripStatus` enum with legal-transition guard (FR-018)
-- [ ] T044 [US2] `TripTemplate` model + migration (route, vehicle, driver, days_of_week, departure_time, validity window) + `GenerateTripsFromTemplateAction` materializing trips for a date range (FR-019, data-model.md TripTemplate)
+- [x] T044 [US2] `TripTemplate` model + migration (route, vehicle, driver, days_of_week, departure_time, validity window) + `GenerateTripsFromTemplateAction` materializing trips for a date range (FR-019, data-model.md TripTemplate)
 
 ### Filament UI
 

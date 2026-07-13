@@ -31,6 +31,7 @@ use Modules\Organization\Models\Concerns\HasBranchScope;
  * @property TripStatus $status
  * @property string|null $cancellation_reason
  * @property string|null $cancelled_at
+ * @property string|null $trip_template_id
  * @property array<mixed> $metadata
  * @property string|null $deleted_at
  */
@@ -55,6 +56,7 @@ class Trip extends BaseModel
         'status',
         'cancellation_reason',
         'cancelled_at',
+        'trip_template_id',
         'metadata',
     ];
 
@@ -102,6 +104,14 @@ class Trip extends BaseModel
     public function driver(): BelongsTo
     {
         return $this->belongsTo(Driver::class);
+    }
+
+    /**
+     * @return BelongsTo<TripTemplate, $this>
+     */
+    public function tripTemplate(): BelongsTo
+    {
+        return $this->belongsTo(TripTemplate::class);
     }
 
     /**
