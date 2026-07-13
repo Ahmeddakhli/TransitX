@@ -6,6 +6,7 @@ namespace Modules\Fleet\Models;
 
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
@@ -87,6 +88,14 @@ class Vehicle extends BaseModel
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * @return HasMany<Seat, $this>
+     */
+    public function seats(): HasMany
+    {
+        return $this->hasMany(Seat::class);
     }
 
     /**
