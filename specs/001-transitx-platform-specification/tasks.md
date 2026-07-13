@@ -167,7 +167,7 @@
 ### API endpoints (contracts/api-v1.md)
 
 - [x] T058 [US1] `GET /api/v1/trips` search endpoint: origin/destination/date, segment-aware availability + fare in response, sorted by departure (Acceptance 1, FR-020)
-- [ ] T059 [US1] `GET /api/v1/trips/{id}/seats` seat map with per-segment availability
+- [x] T059 [US1] `GET /api/v1/trips/{id}/seats` seat map with per-segment availability
 - [ ] T060 [US1] `POST /api/v1/bookings` per contract (201, booking payload with QR data URI); `GET /api/v1/bookings` history; `DELETE /api/v1/bookings/{id}` cancel
 - [ ] T061 [US1] Boarding verification endpoint `POST /api/v1/bookings/{id}/board` (QR scan → status boarded) (Acceptance 5)
 
