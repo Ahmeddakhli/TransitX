@@ -260,6 +260,15 @@ class CreateBookingAction
                 );
             }
 
+            // ── Pay-later: set expiry cutoff, leave as Pending ─────
+            if ($paymentMethod === 'pay_later') {
+                /** @var int|null $payLaterHours */
+                $payLaterHours = config('booking.pay_later_cutoff_hours', 24);
+                $booking->update([
+                    'pay_later_expires_at' => Carbon::now()->addHours((int) $payLaterHours),
+                ]);
+            }
+
             return $booking->fresh() ?? $booking;
         });
     }
