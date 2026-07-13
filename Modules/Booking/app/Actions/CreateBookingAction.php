@@ -1,0 +1,252 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Booking\Actions;
+
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Modules\Booking\Enums\BookingStatus;
+use Modules\Booking\Events\BookingConfirmed;
+use Modules\Booking\Events\BookingCreated;
+use Modules\Booking\Models\Booking;
+use Modules\Finance\Services\WalletService;
+use Modules\Fleet\Models\Seat;
+use Modules\Operations\Models\Trip;
+
+class CreateBookingAction
+{
+    public function __construct(
+        private readonly WalletService $walletService,
+    ) {
+    }
+
+    /**
+     * Create a booking for a seat on a trip segment.
+     *
+     * Validates seat availability, calculates fare, debits wallet,
+     * and creates the booking record atomically.
+     *
+     * @param string $tripId
+     * @param string $passengerId
+     * @param string $seatId
+     * @param string $pickupStopId
+     * @param string $dropoffStopId
+     * @param int    $fromStopSequence
+     * @param int    $toStopSequence
+     * @param string $paymentMethod One of: wallet, cash, card, fawry_code, pay_later
+     * @param string $currency      Defaults to 'EGP'
+     *
+     * @return Booking
+     *
+     * @throws InvalidArgumentException When seat is unavailable or payment fails.
+     */
+    public function execute(
+        string $tripId,
+        string $passengerId,
+        string $seatId,
+        string $pickupStopId,
+        string $dropoffStopId,
+        int $fromStopSequence,
+        int $toStopSequence,
+        string $paymentMethod = 'wallet',
+        string $currency = 'EGP',
+    ): Booking {
+        return DB::transaction(function () use (
+            $tripId,
+            $passengerId,
+            $seatId,
+            $pickupStopId,
+            $dropoffStopId,
+            $fromStopSequence,
+            $toStopSequence,
+            $paymentMethod,
+            $currency,
+        ): Booking {
+            // ── Load trip with relationships ───────────────────────
+            $trip = Trip::query()
+                ->with(['vehicle', 'tripStops', 'route.routeStops'])
+                ->findOrFail($tripId);
+
+            $tenantId = $trip->tenant_id;
+
+            // ── Validate seat belongs to trip's vehicle ────────────
+            $seat = Seat::query()
+                ->where('vehicle_id', $trip->vehicle_id)
+                ->where('id', $seatId)
+                ->first();
+
+            if ($seat === null) {
+                throw new InvalidArgumentException(
+                    'Seat does not belong to the trip\'s vehicle.',
+                );
+            }
+
+            // ── Row lock on seat to prevent race conditions ─────────
+            $lockedSeat = DB::table('seats')
+                ->where('id', $seatId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($lockedSeat === null) {
+                throw new InvalidArgumentException('Seat not found.');
+            }
+
+            // ── Re-check overlap inside the transaction ──────────────
+            $overlapping = DB::table('bookings')
+                ->where('trip_id', $tripId)
+                ->where('seat_id', $seatId)
+                ->where('from_stop_sequence', '<', $toStopSequence)
+                ->where('to_stop_sequence', '>', $fromStopSequence)
+                ->whereNotIn('status', ['cancelled', 'refunded'])
+                ->lockForUpdate()
+                ->exists();
+
+            if ($overlapping) {
+                throw new InvalidArgumentException(
+                    'This seat is already booked for an overlapping segment.',
+                );
+            }
+
+            // ── Validate pickup/dropoff stops belong to trip ─────────
+            $pickupStop = $trip->tripStops->firstWhere('id', $pickupStopId);
+            $dropoffStop = $trip->tripStops->firstWhere('id', $dropoffStopId);
+
+            if ($pickupStop === null || $dropoffStop === null) {
+                throw new InvalidArgumentException(
+                    'Pickup or dropoff stop does not belong to this trip.',
+                );
+            }
+
+            // ── Calculate fare ───────────────────────────────────────
+            $route = $trip->route;
+
+            if ($route === null) {
+                throw new InvalidArgumentException(
+                    'Trip is not associated with a route.',
+                );
+            }
+
+            $routeStops = $route->routeStops;
+
+            $pickupRouteStop = $routeStops->firstWhere('sequence_order', $fromStopSequence);
+            $dropoffRouteStop = $routeStops->firstWhere('sequence_order', $toStopSequence);
+
+            if ($pickupRouteStop === null || $dropoffRouteStop === null) {
+                throw new InvalidArgumentException(
+                    'Could not determine fare for the requested segment.',
+                );
+            }
+
+            $fareAmount = $dropoffRouteStop->fare_from_origin - $pickupRouteStop->fare_from_origin;
+
+            if ($fareAmount <= 0) {
+                throw new InvalidArgumentException(
+                    'Invalid fare: pickup and dropoff must be different stops.',
+                );
+            }
+
+            $totalAmount = $fareAmount;
+
+            // ── Generate reference number: TX-BK-YYYYMMDD-SEQ ──────
+            $datePart = Carbon::now()->format('Ymd');
+            $seq = (int) Booking::query()
+                ->where('tenant_id', $tenantId)
+                ->whereDate('created_at', Carbon::today())
+                ->count();
+            $referenceNumber = sprintf('TX-BK-%s-%04d', $datePart, $seq + 1);
+
+            // ── Generate QR code (base64-encoded JSON payload) ───────
+            $qrPayload = json_encode([
+                'ref' => $referenceNumber,
+                'trip' => $tripId,
+                'seat' => $seatId,
+                'from' => $fromStopSequence,
+                'to' => $toStopSequence,
+                'ts' => Carbon::now()->toIso8601String(),
+            ]);
+
+            $qrCode = base64_encode((string) $qrPayload);
+
+            // ── Create the booking ─────────────────────────────────
+            $booking = Booking::query()->create([
+                'tenant_id' => $tenantId,
+                'trip_id' => $tripId,
+                'passenger_id' => $passengerId,
+                'seat_id' => $seatId,
+                'pickup_stop_id' => $pickupStopId,
+                'dropoff_stop_id' => $dropoffStopId,
+                'from_stop_sequence' => $fromStopSequence,
+                'to_stop_sequence' => $toStopSequence,
+                'reference_number' => $referenceNumber,
+                'qr_code' => $qrCode,
+                'status' => BookingStatus::Pending,
+                'fare_type' => 'adult',
+                'fare_amount' => $fareAmount,
+                'discount_amount' => 0,
+                'tax_amount' => 0,
+                'total_amount' => $totalAmount,
+                'paid_amount' => 0,
+                'refunded_amount' => 0,
+                'currency' => $currency,
+                'payment_method' => $paymentMethod,
+            ]);
+
+            // ── Fire BookingCreated event ─────────────────────────
+            BookingCreated::dispatch(
+                bookingId: $booking->id,
+                tenantId: $tenantId,
+                tripId: $tripId,
+                passengerId: $passengerId,
+                seatId: $seatId,
+                referenceNumber: $referenceNumber,
+            );
+
+            // ── Handle wallet payment: reserve + confirm ───────────
+            if ($paymentMethod === 'wallet') {
+                // Find the passenger's wallet
+                $wallet = DB::table('wallets')
+                    ->where('owner_type', 'passenger')
+                    ->where('owner_id', $passengerId)
+                    ->first();
+
+                if ($wallet === null) {
+                    throw new InvalidArgumentException(
+                        'Passenger does not have a wallet.',
+                    );
+                }
+
+                // Reserve the amount
+                $this->walletService->reserve(
+                    walletId: $wallet->id,
+                    amount: $totalAmount,
+                    description: "Booking {$referenceNumber}: seat {$seat->label}",
+                );
+
+                // Confirm (capture the reserved amount as a debit)
+                $this->walletService->debit(
+                    walletId: $wallet->id,
+                    amount: $totalAmount,
+                    description: "Payment for booking {$referenceNumber}",
+                );
+
+                // Update booking status to confirmed
+                $booking->transitionStatus(BookingStatus::Confirmed);
+                $booking->update(['paid_amount' => $totalAmount]);
+
+                // Fire BookingConfirmed event
+                BookingConfirmed::dispatch(
+                    bookingId: $booking->id,
+                    tenantId: $tenantId,
+                    tripId: $tripId,
+                    passengerId: $passengerId,
+                    seatId: $seatId,
+                    referenceNumber: $referenceNumber,
+                );
+            }
+
+            return $booking->fresh() ?? $booking;
+        });
+    }
+}
