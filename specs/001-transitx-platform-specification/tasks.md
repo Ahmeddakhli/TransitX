@@ -127,7 +127,7 @@
 
 - [x] T045 [P] [US2] Filament resources: Stations, VehicleTypes, Vehicles (with seat-map preview), Drivers under `Modules/Fleet/Filament/` and `Modules/Geography/Filament/`
 - [x] T046 [P] [US2] Filament resources: Routes (with ordered stop repeater + cumulative fares), Trips (scheduling wizard) under `Modules/Operations/Filament/`
-- [ ] T047 [US2] Live operations dashboard Filament page: active trips, manifest per trip with boarding status (Acceptance 3) — polling initially, Reverb upgrade in US5
+- [x] T047 [US2] Live operations dashboard Filament page: active trips, manifest per trip with boarding status (Acceptance 3) — polling initially, Reverb upgrade in US5
 
 ### Tests
 
