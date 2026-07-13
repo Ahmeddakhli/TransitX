@@ -112,7 +112,7 @@
 - [x] T036 [P] [US2] `VehicleType`, `Vehicle` models + migrations in `Modules/Fleet/Models/` (amenities jsonb, document expiry dates, status enum) (FR-010)
 - [x] T037 [P] [US2] `Seat` model + migration (label, row_number, position enum); seat-map materialization action `Modules/Fleet/Actions/GenerateSeatMapAction.php` (A-006)
 - [ ] T115 [US2] `SeatLayout` model + migration (decks, jsonb grid per data-model.md) + visual layout designer Filament page (grid editor with seat/driver/door/wc/aisle elements); attach to Vehicle via `seat_layout_id`; edit-with-bookings confirmation guard (FR-053, FR-054)
-- [ ] T038 [P] [US2] `Driver` model + migration (encrypted national_id, license expiry, optional user_id for app login)
+- [x] T038 [P] [US2] `Driver` model + migration (encrypted national_id, license expiry, optional user_id for app login)
 - [ ] T039 [US2] Document-expiry alerting: scheduled command `Modules/Fleet/Console/CheckExpiringDocumentsCommand.php` flagging docs expiring within 30 days (FR-011) + license-expiry highlight (Acceptance 5)
 
 ### Routes & Trips

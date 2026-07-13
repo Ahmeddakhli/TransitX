@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Organization\Models\Concerns;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Modules\Organization\Models\Scopes\BranchScope;
 
 /**
@@ -28,9 +29,11 @@ trait HasBranchScope
     /**
      * Query without the branch scope — use when you need all branches
      * (e.g. admin views, form selects).
+     *
+     * @return Builder<static>
      */
     public static function withoutBranchScope(): Builder
     {
-        return static::withoutGlobalScope(BranchScope::class);
+        return static::query()->withoutGlobalScope(BranchScope::class);
     }
 }
