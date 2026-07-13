@@ -14,6 +14,8 @@ class SeatAvailabilityService
     /**
      * Get available seats for a trip segment.
      *
+     * Excludes seats that are booked (overlapping) OR held (active hold).
+     *
      * @return Collection<int, Seat>
      */
     public function getAvailableSeats(string $tripId, int $fromStopSequence, int $toStopSequence): Collection
@@ -27,8 +29,13 @@ class SeatAvailabilityService
         }
 
         $bookedSeatIds = $this->getBookedSeatIds($tripId, $fromStopSequence, $toStopSequence);
+        $heldSeatIds = $this->getHeldSeatIds($tripId, $fromStopSequence, $toStopSequence);
 
-        return $vehicle->seats->reject(fn (Seat $seat) => $bookedSeatIds->contains($seat->id));
+        $unavailableIds = $bookedSeatIds->merge($heldSeatIds)->unique();
+
+        return $vehicle->seats->reject(
+            fn (Seat $seat) => $unavailableIds->contains($seat->id),
+        );
     }
 
     /**
@@ -106,5 +113,27 @@ class SeatAvailabilityService
             ->get();
 
         return $bookings->pluck('seat_id');
+    }
+
+    /**
+     * Get IDs of seats with active holds (overlapping the requested segment).
+     *
+     * Active holds have not yet expired. The same overlap condition applies
+     * as for bookings: the held segment must overlap the requested segment.
+     *
+     * @return Collection<int, string>
+     */
+    private function getHeldSeatIds(string $tripId, int $fromStopSequence, int $toStopSequence): Collection
+    {
+        /** @var \Illuminate\Support\Collection<int, \stdClass> $holds */
+        $holds = DB::table('seat_holds')
+            ->where('trip_id', $tripId)
+            ->where('from_stop_sequence', '<', $toStopSequence)
+            ->where('to_stop_sequence', '>', $fromStopSequence)
+            ->where('expires_at', '>', now())
+            ->select('seat_id')
+            ->get();
+
+        return $holds->pluck('seat_id');
     }
 }

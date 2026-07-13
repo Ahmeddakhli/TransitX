@@ -157,7 +157,7 @@
 - [x] T055 [US1] `CreateBookingAction` in `Modules/Booking/Actions/CreateBookingAction.php`: `SELECT ... FOR UPDATE` row lock on seat, overlap re-check inside transaction, fare calculation, wallet debit via WalletService, QR code generation, reference number `TX-BK-YYYYMMDD-SEQ`, fires `BookingCreated`/`BookingConfirmed` events (FR-022, FR-023, FR-024)
 - [x] T056 [P] [US1] Group booking support: multiple seats in one transaction, all-or-nothing (FR-026)
 - [x] T057 [P] [US1] `CancelBookingAction` with policy window + automatic wallet refund + `BookingRefunded` event; `cancelled → refunded` transition (FR-025)
-- [ ] T116 [US1] `SeatHold` model + migration + `POST /api/v1/holds` + hold-aware availability in `SeatAvailabilityService` + expiry job on `bookings` queue firing `SeatHoldExpired` (FR-050, SC-015)
+- [x] T116 [US1] `SeatHold` model + migration + `POST /api/v1/holds` + hold-aware availability in `SeatAvailabilityService` + expiry job on `bookings` queue firing `SeatHoldExpired` (FR-050, SC-015)
 - [ ] T117 [US1] `FareCalculator` service: passenger fare types adult/child/special with per-type segment fares + optional per-type trip quotas (FR-055); round-trip discount on return leg (FR-058)
 - [ ] T118 [P] [US1] `TaxDefinition` model + Filament resource + tax application in `CreateBookingAction` snapshotting `tax_amount` (FR-056)
 - [ ] T119 [P] [US1] `LuggagePolicy` + `BookingLuggage` models + `GET /api/v1/luggage-policy` + checkout integration (FR-057)
