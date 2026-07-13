@@ -11,3 +11,9 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: Modules/Organization/app/Models/Employee.php
+
+		-
+			message: '#^Method Modules\\Fleet\\Models\\Vehicle\:\:withoutBranchScope\(\) return type with generic class Illuminate\\Database\\Eloquent\\Builder does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: Modules/Fleet/app/Models/Vehicle.php
