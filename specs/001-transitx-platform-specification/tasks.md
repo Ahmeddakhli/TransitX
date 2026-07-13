@@ -146,7 +146,7 @@
 
 ### Passenger & wallet minimum
 
-- [ ] T050 [P] [US1] `Passenger` model + migration in `Modules/Booking/Models/Passenger.php` (user_id unique, encrypted national_id); passenger registration endpoint `POST /api/v1/auth/register`
+- [x] T050 [P] [US1] `Passenger` model + migration in `Modules/Booking/Models/Passenger.php` (user_id unique, encrypted national_id); passenger registration endpoint `POST /api/v1/auth/register`
 - [ ] T051 [P] [US1] `Wallet` + `WalletTransaction` models + migrations in `Modules/Finance/Models/` (polymorphic owner passenger/sales_agent/branch, `reserved_balance`, immutable transactions with balance_before/after — no updated_at, per data-model.md)
 - [ ] T052 [US1] `WalletService` in `Modules/Finance/Services/WalletService.php`: `credit()`/`debit()`/`reserve()`/`release()`/`refund()` atomic in DB transaction, writes WalletTransaction, throws `InsufficientBalanceException`; balances never mutated elsewhere (Constitution VI, ENG-010 reserve flow)
 
