@@ -152,7 +152,7 @@
 
 ### Seat availability engine (the core algorithm)
 
-- [ ] T053 [US1] `SeatAvailabilityService` in `Modules/Booking/Services/SeatAvailabilityService.php`: segment-overlap query `existing.from < requested.to AND existing.to > requested.from` per research.md Decision 2; per-segment availability counts (FR-016, FR-017, FR-021)
+- [x] T053 [US1] `SeatAvailabilityService` in `Modules/Booking/Services/SeatAvailabilityService.php`: segment-overlap query `existing.from < requested.to AND existing.to > requested.from` per research.md Decision 2; per-segment availability counts (FR-016, FR-017, FR-021)
 - [ ] T054 [US1] `Booking` model + migration with `from_stop_sequence`/`to_stop_sequence`, partial composite index `(seat_id, trip_id, from_stop_sequence, to_stop_sequence) WHERE status NOT IN ('cancelled','refunded')`, status enum + transition guard per data-model.md
 - [ ] T055 [US1] `CreateBookingAction` in `Modules/Booking/Actions/CreateBookingAction.php`: `SELECT ... FOR UPDATE` row lock on seat, overlap re-check inside transaction, fare calculation, wallet debit via WalletService, QR code generation, reference number `TX-BK-YYYYMMDD-SEQ`, fires `BookingCreated`/`BookingConfirmed` events (FR-022, FR-023, FR-024)
 - [ ] T056 [P] [US1] Group booking support: multiple seats in one transaction, all-or-nothing (FR-026)
