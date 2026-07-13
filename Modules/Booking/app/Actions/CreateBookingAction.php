@@ -28,15 +28,16 @@ class CreateBookingAction
      * Validates seat availability, calculates fare, debits wallet,
      * and creates the booking record atomically.
      *
-     * @param string $tripId
-     * @param string $passengerId
-     * @param string $seatId
-     * @param string $pickupStopId
-     * @param string $dropoffStopId
-     * @param int    $fromStopSequence
-     * @param int    $toStopSequence
-     * @param string $paymentMethod One of: wallet, cash, card, fawry_code, pay_later
-     * @param string $currency      Defaults to 'EGP'
+     * @param string      $tripId
+     * @param string      $passengerId
+     * @param string      $seatId
+     * @param string      $pickupStopId
+     * @param string      $dropoffStopId
+     * @param int         $fromStopSequence
+     * @param int         $toStopSequence
+     * @param string      $paymentMethod  One of: wallet, cash, card, fawry_code, pay_later
+     * @param string      $currency       Defaults to 'EGP'
+     * @param string|null $groupReference Optional group reference for group bookings (FR-026)
      *
      * @return Booking
      *
@@ -52,6 +53,7 @@ class CreateBookingAction
         int $toStopSequence,
         string $paymentMethod = 'wallet',
         string $currency = 'EGP',
+        ?string $groupReference = null,
     ): Booking {
         return DB::transaction(function () use (
             $tripId,
@@ -63,6 +65,7 @@ class CreateBookingAction
             $toStopSequence,
             $paymentMethod,
             $currency,
+            $groupReference,
         ): Booking {
             // ── Load trip with relationships ───────────────────────
             $trip = Trip::query()
@@ -191,6 +194,7 @@ class CreateBookingAction
                 'refunded_amount' => 0,
                 'currency' => $currency,
                 'payment_method' => $paymentMethod,
+                'group_reference' => $groupReference,
             ]);
 
             // ── Fire BookingCreated event ─────────────────────────
