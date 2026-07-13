@@ -11,6 +11,7 @@ use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Events\BookingCreated;
 use Modules\Booking\Models\Booking;
+use Modules\Finance\Models\TaxDefinition;
 use Modules\Finance\Services\WalletService;
 use Modules\Fleet\Models\Seat;
 use Modules\Operations\Models\Trip;
@@ -152,6 +153,15 @@ class CreateBookingAction
 
             $totalAmount = $fareAmount;
 
+            // ── Calculate tax: sum all active tax percentages in basis pts ─
+            $activeTaxes = TaxDefinition::query()
+                ->where('tenant_id', $tenantId)
+                ->where('is_active', true)
+                ->get();
+
+            $totalBasisPoints = $activeTaxes->sum('percentage');
+            $taxAmount = (int) round($totalAmount * $totalBasisPoints / 10000);
+
             // ── Generate reference number: TX-BK-YYYYMMDD-SEQ ──────
             $datePart = Carbon::now()->format('Ymd');
             $seq = (int) Booking::query()
@@ -188,7 +198,7 @@ class CreateBookingAction
                 'fare_type' => 'adult',
                 'fare_amount' => $fareAmount,
                 'discount_amount' => 0,
-                'tax_amount' => 0,
+                'tax_amount' => $taxAmount,
                 'total_amount' => $totalAmount,
                 'paid_amount' => 0,
                 'refunded_amount' => 0,
