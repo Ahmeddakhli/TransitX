@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\API\Http\Controllers\V1\BoardBookingController;
 use Modules\API\Http\Controllers\V1\BookingController;
 use Modules\API\Http\Controllers\V1\BookingPaymentController;
 use Modules\API\Http\Controllers\V1\BookingRatingController;
@@ -15,4 +16,5 @@ Route::middleware(['auth:sanctum', 'tenant.scope', 'tenant.operational'])->group
     Route::delete('/bookings/{id}', [BookingController::class, 'destroy'])->name('bookings.destroy');
     Route::post('/bookings/{id}/payments', [BookingPaymentController::class, 'store'])->name('bookings.payments.store');
     Route::post('/bookings/{id}/rating', [BookingRatingController::class, 'store'])->name('bookings.rating.store');
+    Route::post('/bookings/{id}/board', [BoardBookingController::class, 'board'])->name('bookings.board');
 });
