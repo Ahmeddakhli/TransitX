@@ -249,7 +249,7 @@
 - [x] T087 [P] [US6] Metrics aggregation in `Modules/Analytics/`: nightly + incremental aggregates (occupancy rate, revenue per trip, on-time departure rate, cancellation rate) (FR-038)
 - [x] T088 [US6] Filament analytics dashboard: today's real-time stats widgets (trips, boarded, revenue, seats sold/available) refreshed ≤1 min (Acceptance 1, SC-010)
 - [x] T089 [P] [US6] Report builder in `Modules/Reports/`: date range + route/branch/driver/vehicle filters → bookings, revenue, occupancy, cancellations breakdown (FR-036, Acceptance 2)
-- [ ] T090 [P] [US6] Driver performance view: on-time rate, trips completed (Acceptance 3)
+- [x] T090 [P] [US6] Driver performance view: on-time rate, trips completed (Acceptance 3)
 - [ ] T091 [US6] PDF + CSV export on `reports` queue with download delivery (FR-037, Acceptance 4)
 - [ ] T092 [P] [US6] Tests: aggregate correctness against seeded bookings, tenant scoping of every metric, export generation
 
