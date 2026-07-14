@@ -22,8 +22,8 @@ class VonageProvider implements SmsProvider
 
     public function __construct()
     {
-        $this->apiKey = config('services.vonage.api_key', '');
-        $this->apiSecret = config('services.vonage.api_secret', '');
+        $this->apiKey = config('services.vonage.api_key') ?? '';
+        $this->apiSecret = config('services.vonage.api_secret') ?? '';
         $this->from = config('services.vonage.from', 'TransitX');
     }
 

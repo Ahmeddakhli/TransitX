@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Modules\Notifications\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Modules\Booking\Events\BookingConfirmed;
+use Modules\Notifications\Listeners\SendBookingConfirmationListener;
+use Modules\Notifications\Listeners\SendTripCancelledNotificationListener;
+use Modules\Notifications\Listeners\SendTripDelayedNotificationListener;
+use Modules\Operations\Events\TripStatusChanged;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -13,7 +18,15 @@ class EventServiceProvider extends ServiceProvider
      *
      * @var array<string, array<int, string>>
      */
-    protected $listen = [];
+    protected $listen = [
+        BookingConfirmed::class => [
+            SendBookingConfirmationListener::class,
+        ],
+        TripStatusChanged::class => [
+            SendTripDelayedNotificationListener::class,
+            SendTripCancelledNotificationListener::class,
+        ],
+    ];
 
     /**
      * Indicates if events should be discovered.

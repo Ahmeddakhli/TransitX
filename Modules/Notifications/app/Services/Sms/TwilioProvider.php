@@ -23,9 +23,9 @@ class TwilioProvider implements SmsProvider
 
     public function __construct()
     {
-        $this->accountSid = config('services.twilio.account_sid', '');
-        $this->authToken = config('services.twilio.auth_token', '');
-        $this->from = config('services.twilio.from', '');
+        $this->accountSid = config('services.twilio.account_sid') ?? '';
+        $this->authToken = config('services.twilio.auth_token') ?? '';
+        $this->from = config('services.twilio.from') ?? '';
     }
 
     public function send(string $to, string $message, array $options = []): array
