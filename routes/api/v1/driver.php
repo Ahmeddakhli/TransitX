@@ -18,4 +18,5 @@ Route::middleware(['auth:sanctum', 'tenant.scope', 'tenant.operational'])->group
     Route::get('/driver/trips', [DriverTripController::class, 'trips'])->name('driver.trips.index');
     Route::get('/driver/trips/{id}/manifest', [DriverTripController::class, 'manifest'])->name('driver.trips.manifest');
     Route::post('/driver/trips/{id}/status', [DriverTripController::class, 'updateStatus'])->name('driver.trips.status');
+    Route::post('/driver/trips/{id}/gps', [DriverTripController::class, 'updateGps'])->name('driver.trips.gps');
 });

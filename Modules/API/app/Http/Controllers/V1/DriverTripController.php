@@ -13,6 +13,7 @@ use Illuminate\Validation\Rule;
 use Modules\Booking\Models\Booking;
 use Modules\Fleet\Models\Driver;
 use Modules\Operations\Enums\TripStatus;
+use Modules\Operations\Events\TripLocationUpdated;
 use Modules\Operations\Events\TripStatusChanged;
 use Modules\Operations\Models\Trip;
 
@@ -240,5 +241,46 @@ class DriverTripController extends Controller
         ));
 
         return $this->respondSuccess(null, 'Trip status updated successfully');
+    }
+
+    /**
+     * Update the driver's GPS location for a trip.
+     *
+     * POST /api/v1/driver/trips/{id}/gps
+     *
+     * Dispatches TripLocationUpdated to the private-trips.{id} channel.
+     */
+    public function updateGps(Request $request, string $id): JsonResponse
+    {
+        $driver = $this->resolveDriver($request);
+
+        if ($driver === null) {
+            return $this->respondError('Authenticated user is not a driver.', 403);
+        }
+
+        /** @var Trip|null $trip */
+        $trip = Trip::query()
+            ->where('driver_id', $driver->id)
+            ->find($id);
+
+        if ($trip === null) {
+            return $this->respondError('Trip not found.', 404);
+        }
+
+        $validated = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'speed_kph' => ['sometimes', 'numeric', 'min:0'],
+            'heading' => ['sometimes', 'numeric', 'between:0,360'],
+        ]);
+
+        broadcast(new TripLocationUpdated(
+            tripId: $trip->id,
+            status: $trip->status->value,
+            latitude: (float) $validated['latitude'],
+            longitude: (float) $validated['longitude'],
+        ));
+
+        return $this->respondSuccess(null, 'Location updated');
     }
 }
