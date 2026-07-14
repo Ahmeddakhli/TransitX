@@ -13,6 +13,7 @@ use Illuminate\Validation\Rule;
 use Modules\Booking\Models\Booking;
 use Modules\Fleet\Models\Driver;
 use Modules\Operations\Enums\TripStatus;
+use Modules\Operations\Events\OpsDashboardUpdated;
 use Modules\Operations\Events\TripLocationUpdated;
 use Modules\Operations\Events\TripStatusChanged;
 use Modules\Operations\Models\Trip;
@@ -239,6 +240,9 @@ class DriverTripController extends Controller
             newStatus: $newStatus,
             reason: $validated['delay_reason'] ?? null,
         ));
+
+        // Notify ops dashboard to refresh
+        OpsDashboardUpdated::dispatch($trip->tenant_id);
 
         return $this->respondSuccess(null, 'Trip status updated successfully');
     }

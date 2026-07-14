@@ -7,6 +7,7 @@ namespace Modules\Operations\Listeners;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
 use Modules\Operations\Enums\TripStatus;
+use Modules\Operations\Events\OpsDashboardUpdated;
 use Modules\Operations\Events\TripStatusChanged;
 
 /**
@@ -41,5 +42,8 @@ class CompleteTripBookings
                 $booking->transitionStatus(BookingStatus::NoShow);
             }
         }
+
+        // Notify the ops dashboard to refresh
+        OpsDashboardUpdated::dispatch($event->tenantId);
     }
 }

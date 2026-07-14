@@ -216,7 +216,7 @@
 - [x] T076 [US5] `POST /api/v1/driver/trips/{id}/status`: status transitions with guard, delay_minutes + reason, `current_stop_id`; fires `TripStatusChanged` (Acceptances 2, 4)
 - [x] T077 [US5] Trip completion cascade: `TripStatusChanged(→completed)` listener marks remaining confirmed bookings completed; un-boarded at departure → no_show (Acceptance 5, Edge Case 3)
 - [x] T078 [US5] Reverb broadcasting: `private-trips.{trip_id}` channel auth, `client-gps-update` client event relay → `trip-location-updated` broadcast per contracts/mobile-api.md
-- [ ] T079 [P] [US5] Upgrade ops dashboard (T047) from polling to Reverb live updates
+- [x] T079 [P] [US5] Upgrade ops dashboard (T047) from polling to Reverb live updates
 - [ ] T080 [P] [US5] Tests: manifest correctness per stop, status-transition guards, completion cascade, channel authorization (driver-only publish)
 
 **Checkpoint**: Physical-world loop closed — drivers power live status for passengers and ops.

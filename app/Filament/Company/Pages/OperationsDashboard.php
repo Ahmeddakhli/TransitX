@@ -31,6 +31,8 @@ class OperationsDashboard extends Page
     /** @var array<string, int> */
     public array $tripCounts;
 
+    public string $tenantId = '';
+
     protected function getHeaderActions(): array
     {
         return [
@@ -43,7 +45,21 @@ class OperationsDashboard extends Page
 
     public function mount(): void
     {
+        $user = auth()->user();
+        $this->tenantId = $user instanceof \App\Models\User ? ($user->tenantId() ?? '') : '';
         $this->loadActiveTrips();
+    }
+
+    /**
+     * Listen for Reverb broadcast events on the tenant channel.
+     *
+     * @return array<string, string>
+     */
+    protected function getListeners(): array
+    {
+        return [
+            "echo-private:tenant.{$this->tenantId},ops-dashboard-updated" => 'loadActiveTrips',
+        ];
     }
 
     #[On('refresh')]

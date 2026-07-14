@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 use Modules\Booking\Models\Booking;
 use Modules\Fleet\Models\Driver;
@@ -9,6 +10,19 @@ use Modules\Operations\Models\Trip;
 
 Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
     return (int) $user->id === (int) $id;
+});
+
+/*
+|--------------------------------------------------------------------------
+| Tenant Channel (private-tenant.{tenantId})
+|--------------------------------------------------------------------------
+|
+| Ops dashboard listens here for real-time trip updates.
+|
+*/
+
+Broadcast::channel('tenant.{tenantId}', function ($user, string $tenantId) {
+    return $user->tenantId() === $tenantId;
 });
 
 /*
