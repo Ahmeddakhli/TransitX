@@ -8,6 +8,7 @@ use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Notification;
 use Modules\Notifications\Channels\FcmChannel;
 use Modules\Notifications\Channels\SmsChannel;
+use Modules\Notifications\Console\SendTripReminders;
 use Modules\Notifications\Services\Sms\SmsProvider;
 use Modules\Notifications\Services\Sms\TwilioProvider;
 use Modules\Notifications\Services\Sms\VonageProvider;
@@ -58,6 +59,11 @@ class NotificationsServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Register console commands
+        $this->commands([
+            SendTripReminders::class,
+        ]);
 
         // Register custom notification channels
         Notification::resolved(function (ChannelManager $manager): void {

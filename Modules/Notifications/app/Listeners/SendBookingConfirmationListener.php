@@ -65,7 +65,7 @@ class SendBookingConfirmationListener implements ShouldQueue
             referenceNumber: $booking->reference_number,
             tripId: $booking->trip_id,
             passengerName: $user->name,
-            departureTime: $trip->departure_time?->toIso8601String() ?? 'N/A',
+            departureTime: $trip->scheduled_departure->toIso8601String(),
             fromStop: $fromStop,
             toStop: $toStop,
             seatLabel: $seatLabel,

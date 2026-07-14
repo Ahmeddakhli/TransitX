@@ -69,7 +69,7 @@ class SendTripDelayedNotificationListener implements ShouldQueue
                 tripLabel: $tripLabel,
                 fromStop: $fromStop,
                 toStop: $toStop,
-                newTime: $trip->departure_time?->toIso8601String() ?? 'N/A',
+                newTime: $trip->scheduled_departure->toIso8601String(),
                 reason: $event->reason,
             );
 
