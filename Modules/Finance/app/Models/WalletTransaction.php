@@ -21,6 +21,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string $description
  * @property string|null $reference_type
  * @property string|null $reference_id
+ * @property string $created_at
  */
 class WalletTransaction extends BaseModel
 {
