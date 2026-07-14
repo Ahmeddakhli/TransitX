@@ -30,6 +30,8 @@ class DeliveryLog extends BaseModel
 {
     use BelongsToTenant;
 
+    protected $table = 'notification_deliveries';
+
     protected $fillable = [
         'tenant_id',
         'notifiable_type',

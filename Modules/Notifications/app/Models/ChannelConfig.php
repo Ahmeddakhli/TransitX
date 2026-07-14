@@ -20,6 +20,8 @@ class ChannelConfig extends BaseModel
 {
     use BelongsToTenant;
 
+    protected $table = 'notification_channel_configs';
+
     protected $fillable = [
         'tenant_id',
         'channel',
