@@ -62,12 +62,28 @@ class ReportBuilder extends Page
 
     protected function getHeaderActions(): array
     {
-        return [
+        $actions = [
             Action::make('generate')
                 ->label('Generate Report')
                 ->icon('heroicon-o-play')
                 ->action('generateReport'),
         ];
+
+        if ($this->reportData !== null) {
+            $actions[] = Action::make('exportPdf')
+                ->label('Export PDF')
+                ->icon('heroicon-o-document-arrow-down')
+                ->color('danger')
+                ->action('exportPdf');
+
+            $actions[] = Action::make('exportCsv')
+                ->label('Export CSV')
+                ->icon('heroicon-o-table-cells')
+                ->color('success')
+                ->action('exportCsv');
+        }
+
+        return $actions;
     }
 
     /**
@@ -87,6 +103,44 @@ class ReportBuilder extends Page
         ];
 
         $this->reportData = $service->generate($filters);
+    }
+
+    /**
+     * Export the current report as PDF.
+     */
+    public function exportPdf(): void
+    {
+        if ($this->reportData === null) {
+            return;
+        }
+
+        $service = app(\Modules\Reports\Exports\ReportExportService::class);
+        $path = $service->pdf($this->reportData);
+
+        $this->dispatch('notify', [
+            'title' => 'PDF exported',
+            'body' => "File saved to: {$path}",
+            'type' => 'success',
+        ]);
+    }
+
+    /**
+     * Export the current report as CSV.
+     */
+    public function exportCsv(): void
+    {
+        if ($this->reportData === null) {
+            return;
+        }
+
+        $service = app(\Modules\Reports\Exports\ReportExportService::class);
+        $path = $service->csv($this->reportData);
+
+        $this->dispatch('notify', [
+            'title' => 'CSV exported',
+            'body' => "File saved to: {$path}",
+            'type' => 'success',
+        ]);
     }
 
     /**
