@@ -24,8 +24,8 @@ use Modules\Organization\Models\Concerns\HasBranchScope;
  * @property string $driver_id
  * @property string $reference_number
  * @property string $departure_date
- * @property string $scheduled_departure
- * @property string $scheduled_arrival
+ * @property \Carbon\Carbon $scheduled_departure
+ * @property \Carbon\Carbon $scheduled_arrival
  * @property string|null $actual_departure
  * @property string|null $actual_arrival
  * @property TripStatus $status

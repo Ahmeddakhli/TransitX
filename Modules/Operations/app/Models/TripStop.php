@@ -13,8 +13,8 @@ use Modules\Geography\Models\Station;
  * @property string $trip_id
  * @property string $station_id
  * @property int $sequence_order
- * @property string $scheduled_arrival
- * @property string $scheduled_departure
+ * @property \Carbon\Carbon $scheduled_arrival
+ * @property \Carbon\Carbon $scheduled_departure
  * @property string|null $actual_arrival
  * @property string|null $actual_departure
  * @property bool $pickup_allowed
