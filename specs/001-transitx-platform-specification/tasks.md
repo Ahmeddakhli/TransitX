@@ -246,8 +246,8 @@
 
 **Independent Test**: Manager sees 30-day revenue, passenger count, top routes — own company only.
 
-- [ ] T087 [P] [US6] Metrics aggregation in `Modules/Analytics/`: nightly + incremental aggregates (occupancy rate, revenue per trip, on-time departure rate, cancellation rate) (FR-038)
-- [ ] T088 [US6] Filament analytics dashboard: today's real-time stats widgets (trips, boarded, revenue, seats sold/available) refreshed ≤1 min (Acceptance 1, SC-010)
+- [x] T087 [P] [US6] Metrics aggregation in `Modules/Analytics/`: nightly + incremental aggregates (occupancy rate, revenue per trip, on-time departure rate, cancellation rate) (FR-038)
+- [x] T088 [US6] Filament analytics dashboard: today's real-time stats widgets (trips, boarded, revenue, seats sold/available) refreshed ≤1 min (Acceptance 1, SC-010)
 - [ ] T089 [P] [US6] Report builder in `Modules/Reports/`: date range + route/branch/driver/vehicle filters → bookings, revenue, occupancy, cancellations breakdown (FR-036, Acceptance 2)
 - [ ] T090 [P] [US6] Driver performance view: on-time rate, trips completed (Acceptance 3)
 - [ ] T091 [US6] PDF + CSV export on `reports` queue with download delivery (FR-037, Acceptance 4)
