@@ -177,7 +177,7 @@
 - [x] T063 [P] [US1] Concurrency test: two parallel bookings of the last seat on the same segment — exactly one succeeds (SC-003, Edge Case 1)
 - [x] T064 [P] [US1] Wallet test: debit on booking, `InsufficientBalanceException` shows shortfall, balance can never go negative under parallel debits (Edge Case 2)
 - [x] T065 [P] [US1] Full booking-journey feature test matching Independent Test criteria
-- [ ] T122 [P] [US1] Tests: hold-expiry race (expired hold frees seat atomically), pay-later cutoff auto-cancel, fare-type pricing correctness, tax + luggage in totals, round-trip discount
+- [x] T122 [P] [US1] Tests: hold-expiry race (expired hold frees seat atomically), pay-later cutoff auto-cancel, fare-type pricing correctness, tax + luggage in totals, round-trip discount
 
 **Checkpoint**: 🎯 MVP complete — end-to-end supply + demand transaction works. STOP and VALIDATE before P2 stories.
 
