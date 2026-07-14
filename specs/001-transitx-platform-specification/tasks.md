@@ -191,7 +191,7 @@
 
 - [x] T066 [P] [US4] `Payment` model + migration in `Modules/Finance/Models/Payment.php` (gateway_reference, gateway_response jsonb, status enum)
 - [x] T067 [US4] Payment gateway abstraction `Modules/Finance/Services/PaymentGateway/` (interface + fake driver for dev/tests) — top-up flow `POST /api/v1/wallet/topup`, `GET /api/v1/payments/methods` (FR-028, FR-060)
-- [ ] T123 [US4] Paymob driver (cards + mobile wallets): payment intention, redirect params, signature-verified webhook `POST /api/v1/payments/webhooks/paymob` (FR-060)
+- [x] T123 [US4] Paymob driver (cards + mobile wallets): payment intention, redirect params, signature-verified webhook `POST /api/v1/payments/webhooks/paymob` (FR-060)
 - [ ] T124 [P] [US4] Fawry driver: cash reference-code generation, status webhook/polling, expiry handling (FR-060)
 - [ ] T125 [P] [US4] Stripe driver: PaymentIntent + signature-verified webhook (FR-060)
 - [ ] T068 [P] [US4] Wallet endpoints: `GET /api/v1/wallet` (balance), `GET /api/v1/wallet/transactions` (paginated history with reference links) (Acceptance 2)

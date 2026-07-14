@@ -11,7 +11,9 @@ use Illuminate\Http\Request;
 use Modules\Booking\Models\Passenger;
 use Modules\Finance\Models\Wallet;
 use Modules\Finance\Services\PaymentGateway\PaymentGatewayManager;
+use Modules\Finance\Services\PaymentGateway\PaymobGateway;
 use Modules\Finance\Services\WalletService;
+use RuntimeException;
 
 class PaymentGatewayController extends Controller
 {
@@ -101,6 +103,56 @@ class PaymentGatewayController extends Controller
             'redirect_url' => $result['redirect_url'] ?? null,
             'transaction_id' => $result['transaction_id'] ?? null,
         ], 'Top-up initiated');
+    }
+
+    /**
+     * Handle Paymob webhook callback.
+     *
+     * POST /api/v1/payments/webhooks/paymob
+     *
+     * Paymob sends transaction updates with HMAC signature for verification.
+     */
+    public function webhookPaymob(Request $request): JsonResponse
+    {
+        $signature = $request->header('hmac');
+
+        if ($signature === null) {
+            return $this->respondError('Missing HMAC signature.', 400);
+        }
+
+        /** @var PaymobGateway $gateway */
+        $gateway = $this->gatewayManager->driver('paymob');
+
+        /** @var array<string, mixed> $data */
+        $data = $request->all();
+
+        if (! $gateway->verifyWebhookSignature($data, $signature)) {
+            return $this->respondError('Invalid HMAC signature.', 401);
+        }
+
+        $transaction = $data['obj'] ?? $data;
+
+        try {
+            $payment = $gateway->processWebhook($transaction);
+
+            // If payment succeeded, credit the wallet.
+            if ($payment->status->value === 'success') {
+                $this->walletService->credit(
+                    walletId: $payment->wallet_id,
+                    amount: $payment->amount,
+                    description: 'Wallet top-up via Paymob',
+                    referenceType: 'payment',
+                    referenceId: $payment->id,
+                );
+            }
+
+            return $this->respondSuccess([
+                'payment_id' => $payment->id,
+                'status' => $payment->status->value,
+            ]);
+        } catch (RuntimeException $e) {
+            return $this->respondError($e->getMessage(), 422);
+        }
     }
 
     /**

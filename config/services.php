@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
 
     /*
@@ -33,6 +35,33 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Payment Gateways
+    |--------------------------------------------------------------------------
+    */
+
+    'paymob' => [
+        'api_key' => env('PAYMOB_API_KEY'),
+        'hmac_secret' => env('PAYMOB_HMAC_SECRET'),
+        'integration_id_card' => env('PAYMOB_INTEGRATION_ID_CARD'),
+        'integration_id_mobile_wallet' => env('PAYMOB_INTEGRATION_ID_MOBILE_WALLET'),
+        'iframe_id' => env('PAYMOB_IFRAME_ID'),
+        'mode' => env('PAYMOB_MODE', 'live'), // live or test
+    ],
+
+    'fawry' => [
+        'merchant_code' => env('FAWRY_MERCHANT_CODE'),
+        'security_key' => env('FAWRY_SECURITY_KEY'),
+        'base_url' => env('FAWRY_BASE_URL', 'https://www.atfawry.com'),
+    ],
+
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
 ];

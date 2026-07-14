@@ -7,6 +7,7 @@ namespace Modules\Finance\Providers;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\Finance\Services\PaymentGateway\FakePaymentGateway;
 use Modules\Finance\Services\PaymentGateway\PaymentGatewayManager;
+use Modules\Finance\Services\PaymentGateway\PaymobGateway;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class FinanceServiceProvider extends ModuleServiceProvider
@@ -50,6 +51,9 @@ class FinanceServiceProvider extends ModuleServiceProvider
 
             // Register the fake driver for development/testing.
             $manager->register(new FakePaymentGateway());
+
+            // Register the Paymob driver.
+            $manager->register(new PaymobGateway());
 
             return $manager;
         });
