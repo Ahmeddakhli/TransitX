@@ -17,4 +17,5 @@ Route::middleware(['auth:sanctum', 'tenant.scope', 'tenant.operational'])->group
     Route::post('/bookings/{id}/payments', [BookingPaymentController::class, 'store'])->name('bookings.payments.store');
     Route::post('/bookings/{id}/rating', [BookingRatingController::class, 'store'])->name('bookings.rating.store');
     Route::post('/bookings/{id}/board', [BoardBookingController::class, 'board'])->name('bookings.board');
+    Route::get('/bookings/{id}/invoice', [BookingController::class, 'invoice'])->name('bookings.invoice');
 });

@@ -13,6 +13,7 @@ use Modules\Booking\Actions\CancelBookingAction;
 use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\Passenger;
+use Modules\Finance\Actions\GenerateInvoiceAction;
 use Modules\Operations\Models\Trip;
 
 class BookingController extends Controller
@@ -22,6 +23,7 @@ class BookingController extends Controller
     public function __construct(
         private readonly CreateBookingAction $createBooking,
         private readonly CancelBookingAction $cancelBooking,
+        private readonly GenerateInvoiceAction $generateInvoice,
     ) {
     }
 
@@ -163,6 +165,36 @@ class BookingController extends Controller
                 'status' => $cancelled->status->value,
             ],
         ], 'Booking cancelled successfully');
+    }
+
+    /**
+     * Generate and retrieve a presigned invoice PDF URL for a booking.
+     *
+     * GET /api/v1/bookings/{id}/invoice
+     */
+    public function invoice(Request $request, string $id): JsonResponse
+    {
+        $passenger = $this->resolvePassenger($request);
+
+        if ($passenger === null) {
+            return $this->respondError('Authenticated user is not a passenger.', 403);
+        }
+
+        // Cross-tenant access: findOrFail on tenant-scoped query returns 404.
+        $booking = Booking::query()->findOrFail($id);
+
+        // Only the booking owner can view the invoice.
+        if ($booking->passenger_id !== $passenger->id) {
+            return $this->respondError('You can only view invoices for your own bookings.', 403);
+        }
+
+        try {
+            $result = $this->generateInvoice->execute($id);
+        } catch (\Exception $e) {
+            return $this->respondError('Failed to generate invoice: ' . $e->getMessage(), 500);
+        }
+
+        return $this->respondSuccess($result, 'Invoice generated successfully');
     }
 
     /**
