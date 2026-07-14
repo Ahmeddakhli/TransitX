@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Finance\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Modules\Finance\Listeners\RefundCancelledTripBookings;
+use Modules\Operations\Events\TripStatusChanged;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -13,7 +15,11 @@ class EventServiceProvider extends ServiceProvider
      *
      * @var array<string, array<int, string>>
      */
-    protected $listen = [];
+    protected $listen = [
+        TripStatusChanged::class => [
+            RefundCancelledTripBookings::class,
+        ],
+    ];
 
     /**
      * Indicates if events should be discovered.
