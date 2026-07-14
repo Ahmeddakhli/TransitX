@@ -231,18 +231,13 @@ class CreateBookingAction
                     );
                 }
 
-                // Reserve the amount
-                $this->walletService->reserve(
-                    walletId: $wallet->id,
-                    amount: $totalAmount,
-                    description: "Booking {$referenceNumber}: seat {$seat->label}",
-                );
-
-                // Confirm (capture the reserved amount as a debit)
+                // Debit the wallet immediately (confirmed booking — no pending hold)
                 $this->walletService->debit(
                     walletId: $wallet->id,
                     amount: $totalAmount,
                     description: "Payment for booking {$referenceNumber}",
+                    referenceType: 'booking',
+                    referenceId: $booking->id,
                 );
 
                 // Update booking status to confirmed

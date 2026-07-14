@@ -8,6 +8,7 @@ use App\Http\Concerns\ApiResponds;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Modules\Booking\Actions\CancelBookingAction;
 use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Models\Booking;
@@ -91,17 +92,21 @@ class BookingController extends Controller
             return $this->respondError('Pickup stop must be before dropoff stop.', 422);
         }
 
-        $booking = $this->createBooking->execute(
-            tripId: $validated['trip_id'],
-            passengerId: $passenger->id,
-            seatId: $validated['seat_id'],
-            pickupStopId: $validated['pickup_stop_id'],
-            dropoffStopId: $validated['dropoff_stop_id'],
-            fromStopSequence: $pickupStop->sequence_order,
-            toStopSequence: $dropoffStop->sequence_order,
-            paymentMethod: $validated['payment_method'] ?? 'wallet',
-            currency: $validated['currency'] ?? 'EGP',
-        );
+        try {
+            $booking = $this->createBooking->execute(
+                tripId: $validated['trip_id'],
+                passengerId: $passenger->id,
+                seatId: $validated['seat_id'],
+                pickupStopId: $validated['pickup_stop_id'],
+                dropoffStopId: $validated['dropoff_stop_id'],
+                fromStopSequence: $pickupStop->sequence_order,
+                toStopSequence: $dropoffStop->sequence_order,
+                paymentMethod: $validated['payment_method'] ?? 'wallet',
+                currency: $validated['currency'] ?? 'EGP',
+            );
+        } catch (InvalidArgumentException $e) {
+            return $this->respondError($e->getMessage(), 422);
+        }
 
         $booking->load('seat');
         $qrDataUri = 'data:image/png;base64,' . $booking->qr_code;
