@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Notifications\Providers;
 
-use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\Notification;
+use Modules\Notifications\Channels\FcmChannel;
+use Modules\Notifications\Channels\SmsChannel;
+use Modules\Notifications\Services\Sms\SmsProvider;
+use Modules\Notifications\Services\Sms\TwilioProvider;
+use Modules\Notifications\Services\Sms\VonageProvider;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class NotificationsServiceProvider extends ModuleServiceProvider
@@ -20,13 +26,6 @@ class NotificationsServiceProvider extends ModuleServiceProvider
     protected string $nameLower = 'notifications';
 
     /**
-     * Command classes to register.
-     *
-     * @var string[]
-     */
-    // protected array $commands = [];
-
-    /**
      * Provider classes to register.
      *
      * @var string[]
@@ -37,12 +36,38 @@ class NotificationsServiceProvider extends ModuleServiceProvider
     ];
 
     /**
-     * Define module schedules.
-     *
-     * @param $schedule
+     * Register bindings in the container.
      */
-    // protected function configureSchedules(Schedule $schedule): void
-    // {
-    //     $schedule->command('inspire')->hourly();
-    // }
+    public function register(): void
+    {
+        parent::register();
+
+        // Bind the default SMS provider (Vonage; fallback to Twilio via env)
+        $this->app->singleton(SmsProvider::class, function ($app) {
+            $driver = config('services.sms.default', 'vonage');
+
+            return $driver === 'twilio'
+                ? new TwilioProvider()
+                : new VonageProvider();
+        });
+    }
+
+    /**
+     * Bootstrap module services.
+     */
+    public function boot(): void
+    {
+        parent::boot();
+
+        // Register custom notification channels
+        Notification::resolved(function (ChannelManager $manager): void {
+            $manager->extend('fcm', function ($app) {
+                return $app->make(FcmChannel::class);
+            });
+
+            $manager->extend('sms', function ($app) {
+                return $app->make(SmsChannel::class);
+            });
+        });
+    }
 }

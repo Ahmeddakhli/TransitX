@@ -229,7 +229,7 @@
 
 **Independent Test**: Booking confirmation arrives via push + email within 60 seconds with reference, seat, time, QR (SC-002).
 
-- [ ] T081 [P] [US8] Notification infrastructure in `Modules/Notifications/`: FCM channel, SMS channel (Vonage/Twilio behind interface), Postmark mail; per-tenant channel config (research.md Decision 9)
+- [x] T081 [P] [US8] Notification infrastructure in `Modules/Notifications/`: FCM channel, SMS channel (Vonage/Twilio behind interface), Postmark mail; per-tenant channel config (research.md Decision 9)
 - [ ] T082 [P] [US8] `Notification` delivery-log model + migration (recipient, channel, status, sent_at) per spec Key Entities
 - [ ] T083 [US8] Event listeners on `notifications` queue: BookingConfirmed → confirmation (Acceptance 1); TripStatusChanged(delayed) → delay SMS to un-boarded passengers (Acceptance 4); cancelled → push+SMS within 5 min incl. refund status (Acceptance 3)
 - [ ] T084 [US8] Trip-reminder scheduler: command finding trips departing in 2h, queuing reminders (Acceptance 2)
