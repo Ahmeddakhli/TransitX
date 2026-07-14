@@ -233,7 +233,7 @@
 - [x] T082 [P] [US8] `Notification` delivery-log model + migration (recipient, channel, status, sent_at) per spec Key Entities
 - [x] T083 [US8] Event listeners on `notifications` queue: BookingConfirmed → confirmation (Acceptance 1); TripStatusChanged(delayed) → delay SMS to un-boarded passengers (Acceptance 4); cancelled → push+SMS within 5 min incl. refund status (Acceptance 3)
 - [x] T084 [US8] Trip-reminder scheduler: command finding trips departing in 2h, queuing reminders (Acceptance 2)
-- [ ] T085 [P] [US8] Bilingual templates (ar/en) keyed to recipient locale in `resources/views/notifications/` + `lang/` (FR-034)
+- [x] T085 [P] [US8] Bilingual templates (ar/en) keyed to recipient locale in `resources/views/notifications/` + `lang/` (FR-034)
 - [ ] T086 [P] [US8] Tests: notification fan-out per event with `Notification::fake()`, locale selection, delivery logging
 
 **Checkpoint**: All actors informed automatically at every trigger event.

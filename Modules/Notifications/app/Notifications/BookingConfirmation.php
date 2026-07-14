@@ -58,16 +58,16 @@ class BookingConfirmation extends Notification implements HasFcmMessage, ShouldQ
     public function toMail(mixed $notifiable): MailMessage
     {
         return (new MailMessage())
-            ->subject(__('Booking Confirmed — :reference', ['reference' => $this->referenceNumber]))
-            ->greeting(__('Dear :name,', ['name' => $this->passengerName]))
-            ->line(__('Your booking has been confirmed.'))
-            ->line(__('Reference: :ref', ['ref' => $this->referenceNumber]))
-            ->line(__('Seat: :seat', ['seat' => $this->seatLabel]))
-            ->line(__('Departure: :time', ['time' => $this->departureTime]))
-            ->line(__('From: :from', ['from' => $this->fromStop]))
-            ->line(__('To: :to', ['to' => $this->toStop]))
-            ->line(__('Amount paid: :amount', ['amount' => number_format($this->totalAmount / 100, 2)]))
-            ->action(__('View Booking'), url("/bookings/{$this->bookingId}"));
+            ->markdown('notifications.booking-confirmation', [
+                'passengerName' => $this->passengerName,
+                'referenceNumber' => $this->referenceNumber,
+                'seatLabel' => $this->seatLabel,
+                'departureTime' => $this->departureTime,
+                'fromStop' => $this->fromStop,
+                'toStop' => $this->toStop,
+                'totalAmount' => $this->totalAmount,
+                'bookingUrl' => url("/bookings/{$this->bookingId}"),
+            ]);
     }
 
     /**
