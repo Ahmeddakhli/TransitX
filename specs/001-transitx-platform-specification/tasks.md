@@ -200,7 +200,7 @@
 - [x] T071 [US4] Trip-cancellation refund listener: `TripStatusChanged(→cancelled)` → queued job on `critical` refunding all wallet-paid bookings (Acceptance 4, SC-009)
 - [x] T072 [P] [US4] Invoice PDF generation via DomPDF, stored to S3, presigned URL endpoint `GET /api/v1/bookings/{id}/invoice` (FR-031, research.md Decision 10)
 - [x] T073 [P] [US4] Filament: CouponResource, WalletResource (read-only transactions), PaymentResource under `Modules/Finance/Filament/`
-- [ ] T074 [P] [US4] Tests: top-up flow, coupon concurrency, mass-refund on trip cancellation, invoice generation
+- [x] T074 [P] [US4] Tests: top-up flow, coupon concurrency, mass-refund on trip cancellation, invoice generation
 
 **Checkpoint**: Full financial loop closed — money in, money spent, money refunded, all audited.
 
