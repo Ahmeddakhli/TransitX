@@ -6,10 +6,14 @@ namespace Modules\API\Http\Controllers\V1;
 
 use App\Http\Concerns\ApiResponds;
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Modules\Booking\Models\Booking;
 use Modules\Fleet\Models\Driver;
+use Modules\Operations\Enums\TripStatus;
+use Modules\Operations\Events\TripStatusChanged;
 use Modules\Operations\Models\Trip;
 
 /**
@@ -142,5 +146,99 @@ class DriverTripController extends Controller
             ],
             'stops' => $stops,
         ]);
+    }
+
+    /**
+     * Update the trip status (start, delay, complete, cancel).
+     *
+     * POST /api/v1/driver/trips/{id}/status
+     */
+    public function updateStatus(Request $request, string $id): JsonResponse
+    {
+        $driver = $this->resolveDriver($request);
+
+        if ($driver === null) {
+            return $this->respondError('Authenticated user is not a driver.', 403);
+        }
+
+        /** @var Trip|null $trip */
+        $trip = Trip::query()
+            ->where('driver_id', $driver->id)
+            ->find($id);
+
+        if ($trip === null) {
+            return $this->respondError('Trip not found.', 404);
+        }
+
+        $validStatuses = array_map(
+            static fn (TripStatus $case): string => $case->value,
+            TripStatus::cases(),
+        );
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', Rule::in($validStatuses)],
+            'current_stop_id' => ['sometimes', 'string', 'size:36'],
+            'delay_minutes' => ['sometimes', 'integer', 'min:0', 'max:1440'],
+            'delay_reason' => ['sometimes', 'string', 'max:500'],
+        ]);
+
+        $newStatus = TripStatus::from($validated['status']);
+        $oldStatus = $trip->status;
+
+        if (! $oldStatus->canTransitionTo($newStatus)) {
+            return $this->respondError(
+                sprintf(
+                    'Cannot transition trip from %s to %s.',
+                    $oldStatus->label(),
+                    $newStatus->label(),
+                ),
+                422,
+            );
+        }
+
+        $trip->status = $newStatus;
+
+        // Merge delay / current-stop into the jsonb metadata column
+        $metadata = $trip->metadata ?? [];
+
+        if ($request->has('current_stop_id')) {
+            $metadata['current_stop_id'] = $validated['current_stop_id'];
+        }
+
+        if ($request->has('delay_minutes')) {
+            $metadata['delay_minutes'] = (int) $validated['delay_minutes'];
+        }
+
+        if ($request->has('delay_reason')) {
+            $metadata['delay_reason'] = $validated['delay_reason'];
+        }
+
+        $trip->metadata = $metadata;
+
+        // Stamp actual departure / arrival timestamps
+        if (in_array($newStatus, [TripStatus::Boarding, TripStatus::InProgress], true)) {
+            $trip->actual_departure = Carbon::now();
+        }
+
+        if ($newStatus === TripStatus::Completed) {
+            $trip->actual_arrival = Carbon::now();
+        }
+
+        if ($newStatus === TripStatus::Cancelled) {
+            $trip->cancellation_reason = $validated['delay_reason'] ?? $trip->cancellation_reason;
+            $trip->cancelled_at = Carbon::now();
+        }
+
+        $trip->save();
+
+        event(new TripStatusChanged(
+            tripId: $trip->id,
+            tenantId: $trip->tenant_id,
+            oldStatus: $oldStatus,
+            newStatus: $newStatus,
+            reason: $validated['delay_reason'] ?? null,
+        ));
+
+        return $this->respondSuccess(null, 'Trip status updated successfully');
     }
 }

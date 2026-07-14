@@ -17,4 +17,5 @@ use Modules\API\Http\Controllers\V1\DriverTripController;
 Route::middleware(['auth:sanctum', 'tenant.scope', 'tenant.operational'])->group(function (): void {
     Route::get('/driver/trips', [DriverTripController::class, 'trips'])->name('driver.trips.index');
     Route::get('/driver/trips/{id}/manifest', [DriverTripController::class, 'manifest'])->name('driver.trips.manifest');
+    Route::post('/driver/trips/{id}/status', [DriverTripController::class, 'updateStatus'])->name('driver.trips.status');
 });

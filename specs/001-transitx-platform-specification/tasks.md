@@ -213,7 +213,7 @@
 **Independent Test**: Driver authenticates, lists today's trips, opens a stop manifest, marks a passenger boarded; ops dashboard reflects it live.
 
 - [x] T075 [P] [US5] Driver API per contracts/mobile-api.md: `GET /api/v1/driver/trips`, `GET /api/v1/driver/trips/{id}/manifest` (passengers grouped by stop, ≤3s for 50 passengers — SC-007)
-- [ ] T076 [US5] `POST /api/v1/driver/trips/{id}/status`: status transitions with guard, delay_minutes + reason, `current_stop_id`; fires `TripStatusChanged` (Acceptances 2, 4)
+- [x] T076 [US5] `POST /api/v1/driver/trips/{id}/status`: status transitions with guard, delay_minutes + reason, `current_stop_id`; fires `TripStatusChanged` (Acceptances 2, 4)
 - [ ] T077 [US5] Trip completion cascade: `TripStatusChanged(→completed)` listener marks remaining confirmed bookings completed; un-boarded at departure → no_show (Acceptance 5, Edge Case 3)
 - [ ] T078 [US5] Reverb broadcasting: `private-trips.{trip_id}` channel auth, `client-gps-update` client event relay → `trip-location-updated` broadcast per contracts/mobile-api.md
 - [ ] T079 [P] [US5] Upgrade ops dashboard (T047) from polling to Reverb live updates

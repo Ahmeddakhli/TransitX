@@ -26,11 +26,11 @@ use Modules\Organization\Models\Concerns\HasBranchScope;
  * @property string $departure_date
  * @property \Carbon\Carbon $scheduled_departure
  * @property \Carbon\Carbon $scheduled_arrival
- * @property string|null $actual_departure
- * @property string|null $actual_arrival
+ * @property \Carbon\Carbon|null $actual_departure
+ * @property \Carbon\Carbon|null $actual_arrival
  * @property TripStatus $status
  * @property string|null $cancellation_reason
- * @property string|null $cancelled_at
+ * @property \Carbon\Carbon|null $cancelled_at
  * @property string|null $trip_template_id
  * @property array<mixed> $metadata
  * @property string|null $deleted_at
