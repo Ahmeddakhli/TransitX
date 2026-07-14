@@ -48,7 +48,7 @@ class TripMetric extends BaseModel
     protected function casts(): array
     {
         return [
-            'departure_date' => 'date',
+            'departure_date' => 'date:Y-m-d',
             'total_seats' => 'integer',
             'booked_seats' => 'integer',
             'boarded_count' => 'integer',

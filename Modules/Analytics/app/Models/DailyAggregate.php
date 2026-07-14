@@ -54,7 +54,7 @@ class DailyAggregate extends BaseModel
     protected function casts(): array
     {
         return [
-            'date' => 'date',
+            'date' => 'date:Y-m-d',
             'total_trips' => 'integer',
             'on_time_trips' => 'integer',
             'cancelled_trips' => 'integer',

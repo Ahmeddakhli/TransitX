@@ -79,7 +79,8 @@ class ReportBuilderService
 
         // ── Build trip query ──────────────────────────────────────
         $tripQuery = Trip::query()
-            ->whereBetween('departure_date', [$dateFrom, $dateTo]);
+            ->whereDate('departure_date', '>=', $dateFrom)
+            ->whereDate('departure_date', '<=', $dateTo);
 
         if (! empty($filters['route_id'])) {
             $tripQuery->where('route_id', $filters['route_id']);

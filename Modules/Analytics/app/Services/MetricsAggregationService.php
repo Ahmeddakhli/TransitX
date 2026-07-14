@@ -80,7 +80,7 @@ class MetricsAggregationService
     {
         $metrics = TripMetric::query()
             ->where('tenant_id', $tenantId)
-            ->where('departure_date', $date)
+            ->whereDate('departure_date', $date)
             ->get();
 
         if ($metrics->isEmpty()) {

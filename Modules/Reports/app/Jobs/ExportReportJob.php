@@ -24,11 +24,6 @@ class ExportReportJob implements ShouldQueue
     use Queueable;
 
     /**
-     * The name of the queue the job should be sent to.
-     */
-    public ?string $queue = 'reports';
-
-    /**
      * @param  array<string, mixed>  $reportData
      */
     public function __construct(
