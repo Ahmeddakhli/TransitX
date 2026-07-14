@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Finance\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\Finance\Services\PaymentGateway\FakePaymentGateway;
+use Modules\Finance\Services\PaymentGateway\PaymentGatewayManager;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class FinanceServiceProvider extends ModuleServiceProvider
@@ -35,6 +37,23 @@ class FinanceServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    /**
+     * Register module services.
+     */
+    public function register(): void
+    {
+        parent::register();
+
+        $this->app->singleton(PaymentGatewayManager::class, function (): PaymentGatewayManager {
+            $manager = new PaymentGatewayManager();
+
+            // Register the fake driver for development/testing.
+            $manager->register(new FakePaymentGateway());
+
+            return $manager;
+        });
+    }
 
     /**
      * Define module schedules.
