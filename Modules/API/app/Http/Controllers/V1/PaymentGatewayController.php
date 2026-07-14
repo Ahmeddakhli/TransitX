@@ -9,9 +9,13 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Booking\Models\Passenger;
+use Modules\Finance\Enums\PaymentStatus;
+use Modules\Finance\Models\Payment;
 use Modules\Finance\Models\Wallet;
+use Modules\Finance\Services\PaymentGateway\FawryGateway;
 use Modules\Finance\Services\PaymentGateway\PaymentGatewayManager;
 use Modules\Finance\Services\PaymentGateway\PaymobGateway;
+use Modules\Finance\Services\PaymentGateway\StripeGateway;
 use Modules\Finance\Services\WalletService;
 use RuntimeException;
 
@@ -153,6 +157,148 @@ class PaymentGatewayController extends Controller
         } catch (RuntimeException $e) {
             return $this->respondError($e->getMessage(), 422);
         }
+    }
+
+    /**
+     * Handle Fawry status callback.
+     *
+     * POST /api/v1/payments/webhooks/fawry
+     *
+     * Fawry calls this endpoint to notify about payment status changes.
+     */
+    public function webhookFawry(Request $request): JsonResponse
+    {
+        /** @var FawryGateway $gateway */
+        $gateway = $this->gatewayManager->driver('fawry');
+
+        /** @var array<string, mixed> $data */
+        $data = $request->all();
+
+        $signature = $data['signature'] ?? $request->header('X-Fawry-Signature', '');
+
+        if (! $gateway->verifyCallbackSignature($data, $signature)) {
+            return $this->respondError('Invalid signature.', 401);
+        }
+
+        $referenceNumber = $data['referenceNumber'] ?? null;
+
+        if ($referenceNumber === null) {
+            return $this->respondError('Missing reference number.', 400);
+        }
+
+        /** @var Payment|null $payment */
+        $payment = Payment::query()
+            ->where('gateway', 'fawry')
+            ->where('gateway_reference', $referenceNumber)
+            ->first();
+
+        if ($payment === null) {
+            return $this->respondError('Payment not found.', 404);
+        }
+
+        $statusCode = (int) ($data['statusCode'] ?? 0);
+        $newStatus = $statusCode === 200 ? PaymentStatus::Success : PaymentStatus::Failed;
+
+        $payment->update([
+            'status' => $newStatus,
+            'gateway_response' => $data,
+        ]);
+
+        if ($newStatus === PaymentStatus::Success) {
+            $this->walletService->credit(
+                walletId: $payment->wallet_id,
+                amount: $payment->amount,
+                description: 'Wallet top-up via Fawry',
+                referenceType: 'payment',
+                referenceId: $payment->id,
+            );
+        }
+
+        return $this->respondSuccess([
+            'payment_id' => $payment->id,
+            'status' => $payment->status->value,
+        ]);
+    }
+
+    /**
+     * Handle Stripe webhook callback.
+     *
+     * POST /api/v1/payments/webhooks/stripe
+     *
+     * Stripe sends lifecycle events for PaymentIntents with signature verification.
+     */
+    public function webhookStripe(Request $request): JsonResponse
+    {
+        $signature = $request->header('Stripe-Signature');
+
+        if ($signature === null) {
+            return $this->respondError('Missing Stripe signature.', 400);
+        }
+
+        /** @var StripeGateway $gateway */
+        $gateway = $this->gatewayManager->driver('stripe');
+
+        $rawPayload = $request->getContent();
+
+        if (! $gateway->verifyWebhookSignature($rawPayload, $signature)) {
+            return $this->respondError('Invalid Stripe signature.', 401);
+        }
+
+        /** @var array<string, mixed> $event */
+        $event = $request->all();
+
+        $eventType = $event['type'] ?? '';
+        $intent = $event['data']['object'] ?? [];
+
+        // Only process payment_intent events.
+        if (! str_starts_with($eventType, 'payment_intent.')) {
+            return $this->respondSuccess(['received' => true]);
+        }
+
+        $intentId = $intent['id'] ?? null;
+
+        if ($intentId === null) {
+            return $this->respondError('Missing PaymentIntent ID.', 400);
+        }
+
+        /** @var Payment|null $payment */
+        $payment = Payment::query()
+            ->where('gateway', 'stripe')
+            ->where('gateway_reference', $intentId)
+            ->first();
+
+        if ($payment === null) {
+            return $this->respondError('Payment not found.', 404);
+        }
+
+        $intentStatus = $intent['status'] ?? '';
+
+        $newStatus = match ($intentStatus) {
+            'succeeded' => PaymentStatus::Success,
+            'processing' => PaymentStatus::Pending,
+            'requires_payment_method' => PaymentStatus::Pending,
+            default => PaymentStatus::Failed,
+        };
+
+        $payment->update([
+            'status' => $newStatus,
+            'gateway_response' => $intent,
+        ]);
+
+        if ($newStatus === PaymentStatus::Success) {
+            $this->walletService->credit(
+                walletId: $payment->wallet_id,
+                amount: $payment->amount,
+                description: 'Wallet top-up via Stripe',
+                referenceType: 'payment',
+                referenceId: $payment->id,
+            );
+        }
+
+        return $this->respondSuccess([
+            'payment_id' => $payment->id,
+            'status' => $payment->status->value,
+        ]);
     }
 
     /**

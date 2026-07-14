@@ -8,6 +8,10 @@ use Modules\API\Http\Controllers\V1\PaymentGatewayController;
 // Webhook endpoints — no auth, signature-verified by the gateway driver.
 Route::post('/payments/webhooks/paymob', [PaymentGatewayController::class, 'webhookPaymob'])
     ->name('payments.webhooks.paymob');
+Route::post('/payments/webhooks/fawry', [PaymentGatewayController::class, 'webhookFawry'])
+    ->name('payments.webhooks.fawry');
+Route::post('/payments/webhooks/stripe', [PaymentGatewayController::class, 'webhookStripe'])
+    ->name('payments.webhooks.stripe');
 
 // Authenticated endpoints.
 Route::middleware(['auth:sanctum', 'tenant.scope', 'tenant.operational'])->group(function (): void {
