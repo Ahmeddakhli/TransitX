@@ -196,7 +196,7 @@
 - [x] T125 [P] [US4] Stripe driver: PaymentIntent + signature-verified webhook (FR-060)
 - [x] T068 [P] [US4] Wallet endpoints: `GET /api/v1/wallet` (balance), `GET /api/v1/wallet/transactions` (paginated history with reference links) (Acceptance 2)
 - [x] T069 [P] [US4] `Coupon` model + migration (type, limits, validity window, unique `(tenant_id, code)`) (FR-030)
-- [ ] T070 [US4] `RedeemCouponAction` with atomic `used_count` increment under row lock — concurrent redemption at max_uses admits only pre-limit requests (Edge Case 6); wire into `CreateBookingAction` (Acceptance 3)
+- [x] T070 [US4] `RedeemCouponAction` with atomic `used_count` increment under row lock — concurrent redemption at max_uses admits only pre-limit requests (Edge Case 6); wire into `CreateBookingAction` (Acceptance 3)
 - [ ] T071 [US4] Trip-cancellation refund listener: `TripStatusChanged(→cancelled)` → queued job on `critical` refunding all wallet-paid bookings (Acceptance 4, SC-009)
 - [ ] T072 [P] [US4] Invoice PDF generation via DomPDF, stored to S3, presigned URL endpoint `GET /api/v1/bookings/{id}/invoice` (FR-031, research.md Decision 10)
 - [ ] T073 [P] [US4] Filament: CouponResource, WalletResource (read-only transactions), PaymentResource under `Modules/Finance/Filament/`

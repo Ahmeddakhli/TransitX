@@ -11,6 +11,7 @@ use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Events\BookingCreated;
 use Modules\Booking\Models\Booking;
+use Modules\Finance\Actions\RedeemCouponAction;
 use Modules\Finance\Models\TaxDefinition;
 use Modules\Finance\Services\WalletService;
 use Modules\Fleet\Models\Seat;
@@ -20,6 +21,7 @@ class CreateBookingAction
 {
     public function __construct(
         private readonly WalletService $walletService,
+        private readonly RedeemCouponAction $redeemCoupon,
     ) {
     }
 
@@ -27,7 +29,7 @@ class CreateBookingAction
      * Create a booking for a seat on a trip segment.
      *
      * Validates seat availability, calculates fare, debits wallet,
-     * and creates the booking record atomically.
+     * applies coupon discount, and creates the booking record atomically.
      *
      * @param string      $tripId
      * @param string      $passengerId
@@ -39,6 +41,7 @@ class CreateBookingAction
      * @param string      $paymentMethod  One of: wallet, cash, card, fawry_code, pay_later
      * @param string      $currency       Defaults to 'EGP'
      * @param string|null $groupReference Optional group reference for group bookings (FR-026)
+     * @param string|null $couponCode     Optional coupon code to apply discount (FR-030)
      *
      * @return Booking
      *
@@ -55,6 +58,7 @@ class CreateBookingAction
         string $paymentMethod = 'wallet',
         string $currency = 'EGP',
         ?string $groupReference = null,
+        ?string $couponCode = null,
     ): Booking {
         return DB::transaction(function () use (
             $tripId,
@@ -67,6 +71,7 @@ class CreateBookingAction
             $paymentMethod,
             $currency,
             $groupReference,
+            $couponCode,
         ): Booking {
             // ── Load trip with relationships ───────────────────────
             $trip = Trip::query()
@@ -152,6 +157,19 @@ class CreateBookingAction
             }
 
             $totalAmount = $fareAmount;
+            $discountAmount = 0;
+
+            // ── Apply coupon discount if provided ──────────────────
+            if ($couponCode !== null) {
+                $couponResult = $this->redeemCoupon->execute(
+                    code: $couponCode,
+                    tenantId: $tenantId,
+                    orderAmount: $fareAmount,
+                );
+
+                $discountAmount = $couponResult['discount_amount'];
+                $totalAmount = $fareAmount - $discountAmount;
+            }
 
             // ── Calculate tax: sum all active tax percentages in basis pts ─
             $activeTaxes = TaxDefinition::query()
@@ -197,7 +215,7 @@ class CreateBookingAction
                 'status' => BookingStatus::Pending,
                 'fare_type' => 'adult',
                 'fare_amount' => $fareAmount,
-                'discount_amount' => 0,
+                'discount_amount' => $discountAmount,
                 'tax_amount' => $taxAmount,
                 'total_amount' => $totalAmount,
                 'paid_amount' => 0,
