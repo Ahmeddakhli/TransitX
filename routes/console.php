@@ -15,3 +15,9 @@ Schedule::command('trip-reminder:send')
     ->everyFifteenMinutes()
     ->withoutOverlapping()
     ->runInBackground();
+
+// Recompute daily aggregates for all tenants.
+Schedule::command('analytics:aggregate-daily')
+    ->dailyAt('01:00')
+    ->withoutOverlapping()
+    ->runInBackground();

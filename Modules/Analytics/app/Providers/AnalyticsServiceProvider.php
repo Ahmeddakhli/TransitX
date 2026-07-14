@@ -24,7 +24,9 @@ class AnalyticsServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [
+        \Modules\Analytics\Console\AggregateDailyMetrics::class,
+    ];
 
     /**
      * Provider classes to register.
@@ -41,8 +43,11 @@ class AnalyticsServiceProvider extends ModuleServiceProvider
      *
      * @param $schedule
      */
-    // protected function configureSchedules(Schedule $schedule): void
-    // {
-    //     $schedule->command('inspire')->hourly();
-    // }
+    protected function configureSchedules(Schedule $schedule): void
+    {
+        $schedule->command('analytics:aggregate-daily')
+            ->dailyAt('01:00')
+            ->withoutOverlapping()
+            ->runInBackground();
+    }
 }
