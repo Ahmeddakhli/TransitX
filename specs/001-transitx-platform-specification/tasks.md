@@ -199,7 +199,7 @@
 - [x] T070 [US4] `RedeemCouponAction` with atomic `used_count` increment under row lock — concurrent redemption at max_uses admits only pre-limit requests (Edge Case 6); wire into `CreateBookingAction` (Acceptance 3)
 - [x] T071 [US4] Trip-cancellation refund listener: `TripStatusChanged(→cancelled)` → queued job on `critical` refunding all wallet-paid bookings (Acceptance 4, SC-009)
 - [x] T072 [P] [US4] Invoice PDF generation via DomPDF, stored to S3, presigned URL endpoint `GET /api/v1/bookings/{id}/invoice` (FR-031, research.md Decision 10)
-- [ ] T073 [P] [US4] Filament: CouponResource, WalletResource (read-only transactions), PaymentResource under `Modules/Finance/Filament/`
+- [x] T073 [P] [US4] Filament: CouponResource, WalletResource (read-only transactions), PaymentResource under `Modules/Finance/Filament/`
 - [ ] T074 [P] [US4] Tests: top-up flow, coupon concurrency, mass-refund on trip cancellation, invoice generation
 
 **Checkpoint**: Full financial loop closed — money in, money spent, money refunded, all audited.
