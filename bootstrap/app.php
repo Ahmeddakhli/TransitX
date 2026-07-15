@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: function (): void {
             // REST API v1 — one route file per module in routes/api/v1/.
-            Route::middleware('api')
+            Route::middleware(['api', 'throttle:api'])
                 ->prefix('api/v1')
                 ->name('api.v1.')
                 ->group(function (): void {
