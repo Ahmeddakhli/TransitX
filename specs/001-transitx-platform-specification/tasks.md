@@ -263,7 +263,7 @@
 
 **Independent Test**: "عايز أروح من القاهرة للمنيا بكرة الصبح" → relevant trips → confirmed booking in-thread.
 
-- [ ] T093 [P] [US7] `BookingAssistantAgent` in `Modules/AI/Agents/BookingAssistantAgent.php` using `laravel/ai` tool-calling: tools `searchTrips`, `checkSeatAvailability`, `getWalletBalance`, `createBooking` (research.md Decision 7)
+- [x] T093 [P] [US7] `BookingAssistantAgent` in `Modules/AI/Agents/BookingAssistantAgent.php` using `laravel/ai` tool-calling: tools `searchTrips`, `checkSeatAvailability`, `getWalletBalance`, `createBooking` (research.md Decision 7)
 - [ ] T094 [P] [US7] System prompts as Markdown in `resources/ai/prompts/booking-assistant.md` (ar + en, tone, guardrails)
 - [ ] T095 [US7] Safety rule enforcement: write tools require explicit in-conversation user confirmation; agent may read anything tenant-scoped, write nothing unconfirmed (research.md Decision 7)
 - [ ] T096 [US7] Chat endpoint `POST /api/v1/assistant/chat` with conversation persistence (existing `agent_conversations` table); insufficient-funds guidance path (Acceptance 3)
