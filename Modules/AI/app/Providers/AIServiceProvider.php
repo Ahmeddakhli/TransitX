@@ -20,21 +20,20 @@ class AIServiceProvider extends ModuleServiceProvider
     protected string $nameLower = 'ai';
 
     /**
-     * Command classes to register.
-     *
-     * @var string[]
+     * Register module services.
      */
-    // protected array $commands = [];
+    public function register(): void
+    {
+        $this->app->register(EventServiceProvider::class);
+        $this->app->register(RouteServiceProvider::class);
 
-    /**
-     * Provider classes to register.
-     *
-     * @var string[]
-     */
-    protected array $providers = [
-        EventServiceProvider::class,
-        RouteServiceProvider::class,
-    ];
+        // Bind the JsonSchema contract to the concrete implementation
+        // so that tool schema() methods can receive an injectable instance.
+        $this->app->bind(
+            \Illuminate\Contracts\JsonSchema\JsonSchema::class,
+            \Illuminate\JsonSchema\JsonSchemaTypeFactory::class,
+        );
+    }
 
     /**
      * Define module schedules.

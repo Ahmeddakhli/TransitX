@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\AI\Tools;
+
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Tools\Request;
+use Modules\Booking\Services\SeatAvailabilityService;
+use Modules\Operations\Models\Trip;
+use Stringable;
+
+/**
+ * Tool: check seat availability for a specific trip segment.
+ */
+class CheckSeatAvailabilityTool implements Tool
+{
+    public function __construct(
+        private readonly SeatAvailabilityService $seatAvailability,
+    ) {
+    }
+
+    public function description(): Stringable|string
+    {
+        return 'Check available seats on a specific trip for a given segment (from stop to stop). Returns a list of available seat labels and counts.';
+    }
+
+    public function handle(Request $request): Stringable|string
+    {
+        $tripId = (string) ($request['trip_id'] ?? '');
+        $fromStopSequence = (int) ($request['from_stop_sequence'] ?? 0);
+        $toStopSequence = (int) ($request['to_stop_sequence'] ?? 0);
+
+        $trip = Trip::query()->with('route:id,name')->find($tripId);
+
+        if ($trip === null) {
+            return json_encode(['error' => 'Trip not found.']) ?: throw new \RuntimeException('JSON encoding failed');
+        }
+
+        $seats = $this->seatAvailability->getAvailableSeats(
+            tripId: $tripId,
+            fromStopSequence: $fromStopSequence,
+            toStopSequence: $toStopSequence,
+        );
+
+        $count = $seats->count();
+
+        $seatList = $seats->map(fn ($seat) => [
+            'seat_id' => $seat->id,
+            'label' => $seat->label,
+            'position' => $seat->position,
+            'row' => $seat->row_number,
+        ])->toArray();
+
+        return json_encode([
+            'trip_id' => $tripId,
+            'route_name' => $trip->route?->name,
+            'from_stop_sequence' => $fromStopSequence,
+            'to_stop_sequence' => $toStopSequence,
+            'available_seats_count' => $count,
+            'seats' => $seatList,
+        ]) ?: throw new \RuntimeException('JSON encoding failed');
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'trip_id' => $schema->string()
+                ->description('The UUID of the trip.')
+                ->required(),
+            'from_stop_sequence' => $schema->integer()
+                ->description('The sequence order of the pickup stop (1-indexed).')
+                ->required(),
+            'to_stop_sequence' => $schema->integer()
+                ->description('The sequence order of the dropoff stop (must be greater than from_stop_sequence).')
+                ->required(),
+        ];
+    }
+}

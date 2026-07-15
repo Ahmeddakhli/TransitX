@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+use Carbon\Carbon;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Tools\Request;
+use Modules\AI\Agents\BookingAssistantAgent;
+use Modules\AI\Tools\CheckSeatAvailabilityTool;
+use Modules\AI\Tools\CreateBookingTool;
+use Modules\AI\Tools\GetWalletBalanceTool;
+use Modules\AI\Tools\SearchTripsTool;
+use Modules\Booking\Models\Passenger;
+use Modules\Fleet\Models\Driver;
+use Modules\Fleet\Models\Seat;
+use Modules\Fleet\Models\Vehicle;
+use Modules\Fleet\Models\VehicleType;
+use Modules\Geography\Models\City;
+use Modules\Geography\Models\Country;
+use Modules\Geography\Models\Governorate;
+use Modules\Geography\Models\Station;
+use Modules\Operations\Actions\ScheduleTripAction;
+use Modules\Operations\Models\Route;
+use Modules\Operations\Models\RouteStop;
+use Modules\Organization\Actions\ProvisionTenantAction;
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Agent structure & contract tests
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('agent has four tools', function (): void {
+    $agent = app(BookingAssistantAgent::class);
+
+    $tools = iterator_to_array($agent->tools());
+
+    expect($tools)->toHaveCount(4);
+
+    $toolClasses = array_map(fn (Tool $t) => $t::class, $tools);
+
+    expect($toolClasses)->toContain(SearchTripsTool::class)
+        ->toContain(CheckSeatAvailabilityTool::class)
+        ->toContain(GetWalletBalanceTool::class)
+        ->toContain(CreateBookingTool::class);
+});
+
+test('each tool implements Tool contract with required methods', function (): void {
+    $agent = app(BookingAssistantAgent::class);
+    $schema = new JsonSchemaTypeFactory();
+
+    /** @var Tool $tool */
+    foreach ($agent->tools() as $tool) {
+        expect($tool)->toBeInstanceOf(Tool::class);
+
+        // description() returns a non-empty value
+        expect($tool->description())->not->toBeEmpty();
+
+        // schema() returns a non-empty array
+        $schemaArray = $tool->schema($schema);
+        expect($schemaArray)->toBeArray()->not->toBeEmpty();
+
+        // Each schema entry has a description
+        foreach ($schemaArray as $field => $type) {
+            expect($type->toArray())->toHaveKey('description');
+            expect($type->toArray()['description'])->not->toBeEmpty("Field '$field' must have a description");
+        }
+    }
+});
+
+test('agent has instructions from prompt file', function (): void {
+    $agent = app(BookingAssistantAgent::class);
+
+    $instructions = $agent->instructions();
+
+    expect($instructions)->toBeString()
+        ->and($instructions)->toContain('Booking Assistant')
+        ->and($instructions)->toContain('searchTrips')
+        ->and($instructions)->toContain('createBooking');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  SearchTripsTool integration test
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('SearchTripsTool returns empty results when no routes match', function (): void {
+    $tool = app(SearchTripsTool::class);
+
+    $result = $tool->handle(new Request([
+        'origin_station_id' => '00000000-0000-0000-0000-000000000001',
+        'destination_station_id' => '00000000-0000-0000-0000-000000000002',
+        'departure_date' => '2025-06-10',
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data)->toHaveKey('trips')
+        ->and($data['trips'])->toBeEmpty();
+});
+
+test('SearchTripsTool finds trips for a valid route', function (): void {
+    // ── Setup tenant + geography + route + trip ────────────────────
+    $t = (new ProvisionTenantAction())->execute(
+        companyName: 'AI Test',
+        adminName: 'Admin',
+        adminEmail: 'ai-search@test.test',
+        adminPassword: 'password',
+    );
+
+    $tenant = $t['tenant'];
+    $branch = $t['branch'];
+
+    $country = Country::query()->create([
+        'name' => 'Egypt', 'iso2' => 'EG', 'iso3' => 'EGY', 'is_active' => true, 'sort_order' => 1,
+    ]);
+    $governorate = Governorate::query()->create([
+        'country_id' => $country->id, 'name' => 'Cairo', 'is_active' => true, 'sort_order' => 1,
+    ]);
+    $city = City::query()->create([
+        'governorate_id' => $governorate->id, 'name' => 'Cairo', 'is_active' => true, 'sort_order' => 1,
+    ]);
+
+    $origin = Station::query()->create([
+        'city_id' => $city->id, 'name' => 'Cairo Terminal', 'code' => 'CAIRO-T', 'type' => 'terminal', 'is_active' => true, 'sort_order' => 1,
+    ]);
+    $dest = Station::query()->create([
+        'city_id' => $city->id, 'name' => 'Alexandria Terminal', 'code' => 'ALEX-T', 'type' => 'terminal', 'is_active' => true, 'sort_order' => 2,
+    ]);
+
+    $route = Route::query()->create([
+        'tenant_id' => $tenant->id,
+        'branch_id' => $branch->id,
+        'name' => 'Cairo-Alexandria',
+        'origin_station_id' => $origin->id,
+        'destination_station_id' => $dest->id,
+        'is_active' => true,
+    ]);
+
+    RouteStop::query()->create([
+        'route_id' => $route->id, 'station_id' => $origin->id,
+        'sequence_order' => 1, 'time_offset_minutes' => 0, 'fare_from_origin' => 0,
+        'pickup_allowed' => true, 'dropoff_allowed' => false,
+    ]);
+    RouteStop::query()->create([
+        'route_id' => $route->id, 'station_id' => $dest->id,
+        'sequence_order' => 2, 'time_offset_minutes' => 120, 'fare_from_origin' => 10000,
+        'pickup_allowed' => false, 'dropoff_allowed' => true,
+    ]);
+
+    $vehicleType = VehicleType::query()->create([
+        'name' => 'Coach', 'default_capacity' => 10, 'is_active' => true,
+    ]);
+    $vehicle = Vehicle::query()->create([
+        'tenant_id' => $tenant->id,
+        'branch_id' => $branch->id,
+        'vehicle_type_id' => $vehicleType->id,
+        'plate_number' => 'AI-001',
+        'status' => 'active',
+    ]);
+
+    Seat::query()->create(['vehicle_id' => $vehicle->id, 'label' => '1A', 'row_number' => 1, 'position' => 'window']);
+
+    $driver = Driver::query()->create([
+        'tenant_id' => $tenant->id,
+        'branch_id' => $branch->id,
+        'name' => 'AI Driver',
+        'phone' => '+201000000099',
+        'license_number' => 'LIC-AI-001',
+        'license_expiry' => Carbon::now()->addYear(),
+        'status' => 'active',
+    ]);
+
+    $trip = (new ScheduleTripAction())->execute(
+        tenantId: $tenant->id,
+        branchId: $branch->id,
+        routeId: $route->id,
+        vehicleId: $vehicle->id,
+        driverId: $driver->id,
+        departureDate: '2025-06-10',
+        scheduledDeparture: '2025-06-10 08:00',
+    );
+
+    $tool = app(SearchTripsTool::class);
+
+    $result = $tool->handle(new Request([
+        'origin_station_id' => $origin->id,
+        'destination_station_id' => $dest->id,
+        'departure_date' => '2025-06-10',
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data)->toHaveKey('trips')
+        ->and($data['trips'])->not->toBeEmpty()
+        ->and($data['trips'][0])->toHaveKeys(['trip_id', 'route_name', 'departure_date', 'scheduled_departure', 'fare_amount', 'available_seats']);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  GetWalletBalanceTool test
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('GetWalletBalanceTool returns zero for unknown user', function (): void {
+    $tool = app(GetWalletBalanceTool::class);
+    $tool->withUser('00000000-0000-0000-0000-000000000099');
+
+    $result = $tool->handle(new Request([]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data)->toHaveKey('balance')
+        ->and($data['balance'])->toBe(0);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Chat endpoint HTTP contract test
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('chat endpoint returns 401 without authentication', function (): void {
+    $response = $this->postJson('/api/v1/assistant/chat', [
+        'message' => 'Hello',
+    ]);
+
+    $response->assertUnauthorized();
+});
+
+test('chat endpoint validates required message field', function (): void {
+    // Create a user with a passenger profile for auth
+    $t = (new ProvisionTenantAction())->execute(
+        companyName: 'Chat Test',
+        adminName: 'Admin',
+        adminEmail: 'chat-test@test.test',
+        adminPassword: 'password',
+    );
+
+    $user = $t['admin'];
+
+    $response = $this
+        ->actingAs($user, 'sanctum')
+        ->postJson('/api/v1/assistant/chat', []);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['message']);
+});
+
+test('chat endpoint rejects conversation_id that does not exist', function (): void {
+    $t = (new ProvisionTenantAction())->execute(
+        companyName: 'Chat Test 2',
+        adminName: 'Admin',
+        adminEmail: 'chat-test2@test.test',
+        adminPassword: 'password',
+    );
+
+    $user = $t['admin'];
+
+    $response = $this
+        ->actingAs($user, 'sanctum')
+        ->postJson('/api/v1/assistant/chat', [
+            'message' => 'Hello',
+            'conversation_id' => '00000000-0000-0000-0000-000000000000',
+        ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['conversation_id']);
+});
