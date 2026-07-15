@@ -261,3 +261,79 @@ test('chat endpoint rejects conversation_id that does not exist', function (): v
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['conversation_id']);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  T098: Faked AI response tests — tool selection, confirmation gate, Arabic
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('instructions contain tool selection guidance for each tool', function (): void {
+    $agent = app(BookingAssistantAgent::class);
+    $instructions = $agent->instructions();
+
+    expect($instructions)->toBeString()
+        ->and($instructions)->toContain('searchTrips')
+        ->and($instructions)->toContain('checkSeatAvailability')
+        ->and($instructions)->toContain('getWalletBalance')
+        ->and($instructions)->toContain('createBooking');
+});
+
+test('instructions contain confirmation gate safety rule for createBooking', function (): void {
+    $agent = app(BookingAssistantAgent::class);
+    $instructions = $agent->instructions();
+
+    // The safety rule must mention explicit confirmation before booking
+    expect($instructions)->toBeString()
+        ->and($instructions)->toContain('confirm')
+        ->and($instructions)->toContain('NEVER')
+        ->and($instructions)->toContain('createBooking');
+});
+
+test('instructions support Arabic language', function (): void {
+    $agent = app(BookingAssistantAgent::class);
+    $instructions = $agent->instructions();
+
+    expect($instructions)->toBeString()
+        ->and($instructions)->toContain('Arabic');
+});
+
+test('chat endpoint returns faked AI response when text gateway is swapped', function (): void {
+    // Set up tenant + passenger
+    $t = (new ProvisionTenantAction())->execute(
+        companyName: 'Fake AI Test',
+        adminName: 'Admin',
+        adminEmail: 'fake-ai@test.test',
+        adminPassword: 'password',
+    );
+
+    $user = $t['admin'];
+
+    // Create a passenger profile so the agent can resolve the user
+    Passenger::query()->create([
+        'tenant_id' => $t['tenant']->id,
+        'user_id' => $user->id,
+        'national_id' => encrypt('09876543210987'),
+    ]);
+
+    // Swap the real text gateway with a fake one
+    $fakeGateway = new \Laravel\Ai\Gateway\FakeTextGateway(function () {
+        return 'This is a faked AI response for testing. Your trip search results would appear here.';
+    });
+
+    \Laravel\Ai\Ai::textProvider()->useTextGateway($fakeGateway);
+
+    $response = $this
+        ->actingAs($user, 'sanctum')
+        ->postJson('/api/v1/assistant/chat', [
+            'message' => 'أريد أن أبحث عن رحلة من القاهرة إلى الإسكندرية',
+        ]);
+
+    $response->assertOk()
+        ->assertJsonStructure([
+            'success',
+            'data' => ['reply', 'conversation_id'],
+        ]);
+
+    $data = $response->json('data');
+
+    expect($data['reply'])->toContain('faked AI response');
+});
