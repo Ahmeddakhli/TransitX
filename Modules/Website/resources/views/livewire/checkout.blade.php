@@ -6,11 +6,11 @@
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <p class="text-sm text-gray-500">Route</p>
-                    <p class="font-medium">{{ $trip['route_name'] }}</p>
+                    <p class="font-medium">{{ $tripData['route_name'] }}</p>
                 </div>
                 <div>
                     <p class="text-sm text-gray-500">Departure</p>
-                    <p class="font-medium">{{ $trip['scheduled_departure'] }}</p>
+                    <p class="font-medium">{{ $tripData['scheduled_departure'] }}</p>
                 </div>
                 <div>
                     <p class="text-sm text-gray-500">Seat</p>

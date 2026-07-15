@@ -48,7 +48,7 @@ class Checkout extends Component
     public int $fareAmount = 0;
 
     /** @var array<string, mixed> */
-    public array $trip = [];
+    public array $tripData = [];
 
     /** @var array<string, mixed> */
     public array $seat = [];
@@ -88,7 +88,7 @@ class Checkout extends Component
             ->with(['route', 'vehicle'])
             ->findOrFail($this->tripId);
 
-        $this->trip = [
+        $this->tripData = [
             'id' => $tripModel->id,
             'route_name' => $tripModel->route->name ?? '',
             'scheduled_departure' => $tripModel->scheduled_departure->format('Y-m-d H:i'),

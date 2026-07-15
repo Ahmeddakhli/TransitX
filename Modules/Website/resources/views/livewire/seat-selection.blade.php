@@ -4,9 +4,9 @@
         <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-2xl font-bold text-gray-900">{{ $trip['route_name'] }}</h1>
+                    <h1 class="text-2xl font-bold text-gray-900">{{ $tripData['route_name'] }}</h1>
                     <p class="text-gray-600 mt-1">
-                        {{ $trip['scheduled_departure'] }} - {{ $trip['scheduled_arrival'] }}
+                        {{ $tripData['scheduled_departure'] }} - {{ $tripData['scheduled_arrival'] }}
                     </p>
                 </div>
                 <div class="text-right">

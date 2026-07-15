@@ -1,0 +1,287 @@
+<?php
+
+declare(strict_types=1);
+
+use Carbon\Carbon;
+use Livewire\Livewire;
+use Modules\Fleet\Models\Driver;
+use Modules\Fleet\Models\Seat;
+use Modules\Fleet\Models\Vehicle;
+use Modules\Fleet\Models\VehicleType;
+use Modules\Geography\Models\City;
+use Modules\Geography\Models\Country;
+use Modules\Geography\Models\Governorate;
+use Modules\Geography\Models\Station;
+use Modules\Operations\Actions\ScheduleTripAction;
+use Modules\Operations\Models\Route;
+use Modules\Operations\Models\RouteStop;
+use Modules\Organization\Actions\ProvisionTenantAction;
+use Modules\Website\Livewire\ContactForm;
+use Modules\Website\Livewire\NewsletterSubscribe;
+use Modules\Website\Models\CmsPage;
+use Modules\Website\Models\Inquiry;
+use Modules\Website\Models\NewsletterSubscriber;
+
+// ---------------------------------------------------------------------------
+//  Setup
+// ---------------------------------------------------------------------------
+
+beforeEach(function (): void {
+    $this->t = (new ProvisionTenantAction())->execute(
+        companyName: 'Web Test Co',
+        adminName: 'Admin',
+        adminEmail: 'web@test.test',
+        adminPassword: 'password',
+    );
+
+    $this->tenant = $this->t['tenant'];
+    $this->branch = $this->t['branch'];
+    $this->admin = $this->t['admin'];
+
+    // Geography chain
+    $country = Country::query()->create([
+        'name' => 'Egypt', 'iso2' => 'EG', 'iso3' => 'EGY', 'is_active' => true, 'sort_order' => 1,
+    ]);
+    $governorate = Governorate::query()->create([
+        'country_id' => $country->id, 'name' => 'Cairo', 'is_active' => true, 'sort_order' => 1,
+    ]);
+    $city = City::query()->create([
+        'governorate_id' => $governorate->id, 'name' => 'Cairo', 'is_active' => true, 'sort_order' => 1,
+    ]);
+
+    $originStation = Station::query()->create([
+        'city_id' => $city->id, 'name' => 'Cairo Terminal', 'code' => 'CAIRO-T', 'type' => 'terminal', 'is_active' => true, 'sort_order' => 1,
+    ]);
+    $destStation = Station::query()->create([
+        'city_id' => $city->id, 'name' => 'Alexandria Terminal', 'code' => 'ALEX-T', 'type' => 'terminal', 'is_active' => true, 'sort_order' => 2,
+    ]);
+
+    // Route with stops
+    $this->route = Route::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'name' => 'Cairo-Alexandria',
+        'origin_station_id' => $originStation->id,
+        'destination_station_id' => $destStation->id,
+        'is_active' => true,
+    ]);
+
+    RouteStop::query()->create([
+        'route_id' => $this->route->id, 'station_id' => $originStation->id,
+        'sequence_order' => 1, 'time_offset_minutes' => 0, 'fare_from_origin' => 0,
+        'pickup_allowed' => true, 'dropoff_allowed' => false,
+    ]);
+    RouteStop::query()->create([
+        'route_id' => $this->route->id, 'station_id' => $destStation->id,
+        'sequence_order' => 2, 'time_offset_minutes' => 120, 'fare_from_origin' => 10000,
+        'pickup_allowed' => false, 'dropoff_allowed' => true,
+    ]);
+
+    // Vehicle with seats
+    $vehicleType = VehicleType::query()->create([
+        'name' => 'Coach', 'default_capacity' => 10, 'is_active' => true,
+    ]);
+    $this->vehicle = Vehicle::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'vehicle_type_id' => $vehicleType->id,
+        'plate_number' => 'WEB-001',
+        'status' => 'active',
+    ]);
+
+    Seat::query()->create(['vehicle_id' => $this->vehicle->id, 'label' => '1A', 'row_number' => 1, 'position' => 'window']);
+    Seat::query()->create(['vehicle_id' => $this->vehicle->id, 'label' => '1B', 'row_number' => 1, 'position' => 'aisle']);
+    Seat::query()->create(['vehicle_id' => $this->vehicle->id, 'label' => '2A', 'row_number' => 2, 'position' => 'window']);
+    Seat::query()->create(['vehicle_id' => $this->vehicle->id, 'label' => '2B', 'row_number' => 2, 'position' => 'aisle']);
+
+    // Driver
+    $this->driver = Driver::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'name' => 'Test Driver',
+        'phone' => '+201000000001',
+        'license_number' => 'LIC-WEB-001',
+        'license_expiry' => Carbon::now()->addYear(),
+        'status' => 'active',
+    ]);
+
+    // Schedule a trip
+    $this->trip = (new ScheduleTripAction())->execute(
+        tenantId: $this->tenant->id,
+        branchId: $this->branch->id,
+        routeId: $this->route->id,
+        vehicleId: $this->vehicle->id,
+        driverId: $this->driver->id,
+        departureDate: Carbon::tomorrow()->toDateString(),
+        scheduledDeparture: Carbon::tomorrow()->setHour(8)->setMinute(0)->toDateTimeString(),
+    );
+
+    $this->trip->load('tripStops');
+
+    // Seed a published CMS page with bilingual content
+    $this->cmsPage = CmsPage::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'slug' => 'about',
+        'title' => 'About Us',
+        'title_ar' => 'معلومات عنا',
+        'body' => '<p>We are a modern transport company.</p>',
+        'body_ar' => '<p>نحن شركة نقل حديثة.</p>',
+        'meta' => ['description' => 'Learn about our company', 'keywords' => 'about, company'],
+        'is_published' => true,
+    ]);
+});
+
+// ---------------------------------------------------------------------------
+//  Public pages load correctly
+// ---------------------------------------------------------------------------
+
+test('home page loads', function (): void {
+    $this->get(route('website.home', ['locale' => 'en']))->assertOk();
+});
+
+test('home page loads in Arabic', function (): void {
+    $this->get(route('website.home', ['locale' => 'ar']))->assertOk();
+});
+
+test('booking search page loads', function (): void {
+    $this->get(route('website.booking', ['locale' => 'en']))->assertOk();
+});
+
+test('seat selection page loads for a trip', function (): void {
+    $this->get(route('website.booking.seats', ['locale' => 'en', 'trip' => $this->trip->id]))->assertOk();
+});
+
+test('contact page loads', function (): void {
+    $this->get(route('website.contact', ['locale' => 'en']))->assertOk();
+});
+
+test('ticket lookup page loads', function (): void {
+    $this->get(route('website.ticket.lookup', ['locale' => 'en']))->assertOk();
+});
+
+test('CMS page renders published content', function (): void {
+    $this->get(route('website.cms.page', ['locale' => 'en', 'slug' => 'about']))
+        ->assertOk()
+        ->assertSee('About Us');
+});
+
+test('CMS page returns 404 for unpublished or nonexistent page', function (): void {
+    $this->get(route('website.cms.page', ['locale' => 'en', 'slug' => 'nonexistent']))
+        ->assertNotFound();
+});
+
+test('CMS page serves Arabic content', function (): void {
+    $this->get(route('website.cms.page', ['locale' => 'ar', 'slug' => 'about']))
+        ->assertOk()
+        ->assertSee('معلومات عنا');
+});
+
+test('sitemap.xml is accessible', function (): void {
+    $this->get('/sitemap.xml')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/xml; charset=utf-8');
+});
+
+// ---------------------------------------------------------------------------
+//  SEO meta tags are present
+// ---------------------------------------------------------------------------
+
+test('home page has SEO meta tags', function (): void {
+    $this->get(route('website.home', ['locale' => 'en']))
+        ->assertOk()
+        ->assertSee('<meta name="description"', false)
+        ->assertSee('<meta name="keywords"', false)
+        ->assertSee('<meta property="og:', false);
+});
+
+test('pages have hreflang alternates', function (): void {
+    $this->get(route('website.booking', ['locale' => 'en']))
+        ->assertOk()
+        ->assertSee('hreflang="en"', false)
+        ->assertSee('hreflang="ar"', false);
+});
+
+test('pages have canonical link', function (): void {
+    $this->get(route('website.booking', ['locale' => 'en']))
+        ->assertOk()
+        ->assertSee('<link rel="canonical"', false);
+});
+
+// ---------------------------------------------------------------------------
+//  Contact form / Inquiry submission
+// ---------------------------------------------------------------------------
+
+test('contact form submits an inquiry', function (): void {
+    Livewire::test(ContactForm::class)
+        ->set('name', 'Test User')
+        ->set('email', 'test@example.com')
+        ->set('subject', 'general')
+        ->set('message', 'This is a test inquiry message.')
+        ->call('submit')
+        ->assertSet('submitted', true);
+
+    $this->assertDatabaseHas('inquiries', [
+        'name' => 'Test User',
+        'email' => 'test@example.com',
+    ]);
+});
+
+test('contact form requires required fields', function (): void {
+    Livewire::test(ContactForm::class)
+        ->call('submit')
+        ->assertHasErrors(['name', 'email', 'subject', 'message']);
+});
+
+// ---------------------------------------------------------------------------
+//  Newsletter subscribe
+// ---------------------------------------------------------------------------
+
+test('newsletter subscribe creates subscriber', function (): void {
+    Livewire::test(NewsletterSubscribe::class)
+        ->set('email', 'sub@example.com')
+        ->call('subscribe')
+        ->assertSet('subscribed', true);
+
+    $this->assertDatabaseHas('newsletter_subscribers', [
+        'email' => 'sub@example.com',
+    ]);
+});
+
+test('newsletter subscribe rejects invalid email', function (): void {
+    Livewire::test(NewsletterSubscribe::class)
+        ->set('email', 'not-an-email')
+        ->call('subscribe')
+        ->assertHasErrors(['email']);
+});
+
+test('newsletter subscribe detects already subscribed', function (): void {
+    NewsletterSubscriber::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'email' => 'existing@example.com',
+        'subscribed_at' => now(),
+    ]);
+
+    Livewire::test(NewsletterSubscribe::class)
+        ->set('email', 'existing@example.com')
+        ->call('subscribe')
+        ->assertSet('alreadySubscribed', true);
+});
+
+// ---------------------------------------------------------------------------
+//  Locale switching
+// ---------------------------------------------------------------------------
+
+test('locale switcher appears on public pages', function (): void {
+    $this->get(route('website.booking', ['locale' => 'en']))
+        ->assertOk()
+        ->assertSee('العربية');
+
+    $this->get(route('website.booking', ['locale' => 'ar']))
+        ->assertOk()
+        ->assertSee('English');
+});
+
+test('invalid locale returns 404', function (): void {
+    $this->get('/fr/booking')
+        ->assertNotFound();
+});

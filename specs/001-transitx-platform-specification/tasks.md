@@ -318,8 +318,8 @@
 - [x] T134 [US10] Scaffold `Website` module; CMS models + migrations (CmsPage, BlogPost, HomepageSection, Inquiry, NewsletterSubscriber per data-model.md) + Filament resources (FR-063)
 - [x] T135 [US10] Public web booking funnel (Livewire/Blade on API v1 actions): search → seat map → boarding points → passenger info → payment → e-ticket (FR-062)
 - [x] T136 [P] [US10] Ticket lookup by reference, contact inquiry form, newsletter subscribe endpoints + pages (FR-064)
-- [ ] T137 [P] [US10] SEO baseline: localized meta tags, sitemap.xml, ar/en localized routes (FR-065)
-- [ ] T138 [P] [US10] Tests: anonymous booking journey, CMS content rendering, ticket lookup, inquiry submission
+- [x] T137 [P] [US10] SEO baseline: localized meta tags, sitemap.xml, ar/en localized routes (FR-065)
+- [x] T138 [P] [US10] Tests: anonymous booking journey, CMS content rendering, ticket lookup, inquiry submission
 
 **Checkpoint**: Acquisition funnel complete — passengers can book without the app.
 

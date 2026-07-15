@@ -23,7 +23,7 @@ class SeatSelection extends Component
     public int $toSequence = 0;
 
     /** @var array<string, mixed> */
-    public array $trip = [];
+    public array $tripData = [];
 
     /** @var array<int, array<string, mixed>> */
     public array $segments = [];
@@ -47,7 +47,7 @@ class SeatSelection extends Component
             ->with(['vehicle.seats', 'vehicle.vehicleType', 'tripStops', 'route.originStation', 'route.destinationStation'])
             ->findOrFail($this->tripId);
 
-        $this->trip = [
+        $this->tripData = [
             'id' => $tripModel->id,
             'route_name' => $tripModel->route->name ?? '',
             'scheduled_departure' => $tripModel->scheduled_departure->format('Y-m-d H:i'),
