@@ -9,6 +9,8 @@ use Livewire\Livewire;
 use Modules\Website\Livewire\BookingConfirmation;
 use Modules\Website\Livewire\BookingSearch;
 use Modules\Website\Livewire\Checkout;
+use Modules\Website\Livewire\ContactForm;
+use Modules\Website\Livewire\NewsletterSubscribe;
 use Modules\Website\Livewire\SeatSelection;
 use Modules\Website\Livewire\TicketLookup;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -47,6 +49,8 @@ class WebsiteServiceProvider extends ModuleServiceProvider
         Livewire::component('booking.checkout', Checkout::class);
         Livewire::component('booking.confirmation', BookingConfirmation::class);
         Livewire::component('ticket.lookup', TicketLookup::class);
+        Livewire::component('contact.form', ContactForm::class);
+        Livewire::component('newsletter.subscribe', NewsletterSubscribe::class);
     }
 
     /**

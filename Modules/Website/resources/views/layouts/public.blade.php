@@ -29,6 +29,9 @@
                     <a href="{{ route('website.ticket.lookup') }}" class="text-gray-700 hover:text-primary-600">
                         {{ __('My Ticket') }}
                     </a>
+                    <a href="{{ route('website.contact') }}" class="text-gray-700 hover:text-primary-600">
+                        {{ __('Contact') }}
+                    </a>
                 </nav>
             </div>
         </div>
@@ -42,8 +45,34 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t mt-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-gray-500 text-sm">
-            &copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-900 uppercase tracking-wider">{{ config('app.name') }}</h3>
+                    <ul class="mt-4 space-y-2">
+                        <li>
+                            <a href="{{ route('website.booking') }}" class="text-gray-500 hover:text-gray-700 text-sm">{{ __('Book a Trip') }}</a>
+                        </li>
+                        <li>
+                            <a href="{{ route('website.ticket.lookup') }}" class="text-gray-500 hover:text-gray-700 text-sm">{{ __('My Ticket') }}</a>
+                        </li>
+                        <li>
+                            <a href="{{ route('website.contact') }}" class="text-gray-500 hover:text-gray-700 text-sm">{{ __('Contact Us') }}</a>
+                        </li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-900 uppercase tracking-wider">{{ __('Newsletter') }}</h3>
+                    <div class="mt-4">
+                        @livewire('newsletter.subscribe')
+                    </div>
+                </div>
+                <div class="flex items-end justify-center md:justify-end">
+                    <p class="text-gray-500 text-sm">
+                        &copy; {{ date('Y') }} {{ config('app.name') }}. {{ __('All rights reserved.') }}
+                    </p>
+                </div>
+            </div>
         </div>
     </footer>
 

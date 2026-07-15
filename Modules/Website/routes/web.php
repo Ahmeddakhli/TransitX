@@ -11,3 +11,4 @@ Route::get('/booking/seats/{trip}', \Modules\Website\Livewire\SeatSelection::cla
 Route::get('/booking/checkout/{trip}', \Modules\Website\Livewire\Checkout::class)->name('website.booking.checkout');
 Route::get('/booking/confirmation/{booking}', \Modules\Website\Livewire\BookingConfirmation::class)->name('website.booking.confirmation');
 Route::get('/ticket/lookup', \Modules\Website\Livewire\TicketLookup::class)->name('website.ticket.lookup');
+Route::get('/contact', \Modules\Website\Livewire\ContactForm::class)->name('website.contact');
