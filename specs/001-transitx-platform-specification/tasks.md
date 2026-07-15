@@ -267,7 +267,7 @@
 - [x] T094 [P] [US7] System prompts as Markdown in `resources/ai/prompts/booking-assistant.md` (ar + en, tone, guardrails)
 - [x] T095 [US7] Safety rule enforcement: write tools require explicit in-conversation user confirmation; agent may read anything tenant-scoped, write nothing unconfirmed (research.md Decision 7)
 - [x] T096 [US7] Chat endpoint `POST /api/v1/assistant/chat` with conversation persistence (existing `agent_conversations` table); insufficient-funds guidance path (Acceptance 3)
-- [ ] T097 [P] [US7] AI report summaries: natural-language summary generation for US6 reports on `reports` queue (FR-041)
+- [x] T097 [P] [US7] AI report summaries: natural-language summary generation for US6 reports on `reports` queue (FR-041)
 - [ ] T098 [P] [US7] Tests with faked AI responses: tool selection, confirmation gate, Arabic intent fixture
 
 **Checkpoint**: All 8 user stories functional.
