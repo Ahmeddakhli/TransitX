@@ -42,6 +42,8 @@ class CreateBookingAction
      * @param string      $currency       Defaults to 'EGP'
      * @param string|null $groupReference Optional group reference for group bookings (FR-026)
      * @param string|null $couponCode     Optional coupon code to apply discount (FR-030)
+     * @param string|null $bookedBy       Staff/agent user who sold the booking; null = self-service (FR-045)
+     * @param string|null $salesAgentId   Commissioned sales agent, when sold via the agent network (FR-046)
      *
      * @return Booking
      *
@@ -59,6 +61,8 @@ class CreateBookingAction
         string $currency = 'EGP',
         ?string $groupReference = null,
         ?string $couponCode = null,
+        ?string $bookedBy = null,
+        ?string $salesAgentId = null,
     ): Booking {
         return DB::transaction(function () use (
             $tripId,
@@ -72,6 +76,8 @@ class CreateBookingAction
             $currency,
             $groupReference,
             $couponCode,
+            $bookedBy,
+            $salesAgentId,
         ): Booking {
             // ── Load trip with relationships ───────────────────────
             $trip = Trip::query()
@@ -223,6 +229,8 @@ class CreateBookingAction
                 'currency' => $currency,
                 'payment_method' => $paymentMethod,
                 'group_reference' => $groupReference,
+                'booked_by' => $bookedBy,
+                'sales_agent_id' => $salesAgentId,
             ]);
 
             // ── Fire BookingCreated event ─────────────────────────

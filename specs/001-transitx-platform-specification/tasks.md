@@ -296,14 +296,14 @@
 
 **Independent Test**: Counter employee completes a walk-in cash sale in under a minute; an agent sale creates the exact commission entry; settlement clears the agent balance; refund claws commission back.
 
-- [ ] T126 [US9] Scaffold `Sales` module (`php artisan module:make Sales`) with Actions/Models/Events per ENG-010
-- [ ] T127 [P] [US9] `SalesAgent` model + migration (commission_percent basis points, max_discount_percent, encrypted national_id) + Filament resource (FR-046)
-- [ ] T128 [US9] Counter sale flow: `POST /api/v1/counter/bookings` (staff role gate, `booked_by`, cash/card/wallet) + Filament counter sales page (search → seat → payment → printable ticket) (FR-045, SC-013)
-- [ ] T129 [US9] `CommissionEntry` immutable ledger + `RecordCommissionAction` on commissioned sales firing `CommissionEarned`; derived unsettled totals (FR-047)
-- [ ] T130 [US9] Clawback listener: `BookingRefunded` → reversing entry for unsettled/settled commissions per FR-049 (settled → applies against next settlement)
-- [ ] T131 [US9] `AgentSettlement` + `ApproveSettlementAction` (accountant role): marks entries settled atomically + Filament approval workflow (FR-048, SC-014)
-- [ ] T132 [P] [US9] Daily counter sales report grouped by employee/agent with cash totals (`GET /api/v1/counter/daily-report` + Filament page) (Acceptance 5)
-- [ ] T133 [P] [US9] Tests: commission accuracy to the piastre, clawback on refund, settlement atomicity under concurrency, role gating of counter endpoints
+- [x] T126 [US9] Scaffold `Sales` module (`php artisan module:make Sales`) with Actions/Models/Events per ENG-010
+- [x] T127 [P] [US9] `SalesAgent` model + migration (commission_percent basis points, max_discount_percent, encrypted national_id) + Filament resource (FR-046)
+- [x] T128 [US9] Counter sale flow: `POST /api/v1/counter/bookings` (staff role gate, `booked_by`, cash/card/wallet) + Filament counter sales page (search → seat → payment → printable ticket) (FR-045, SC-013)
+- [x] T129 [US9] `CommissionEntry` immutable ledger + `RecordCommissionAction` on commissioned sales firing `CommissionEarned`; derived unsettled totals (FR-047)
+- [x] T130 [US9] Clawback listener: `BookingRefunded` → reversing entry for unsettled/settled commissions per FR-049 (settled → applies against next settlement)
+- [x] T131 [US9] `AgentSettlement` + `ApproveSettlementAction` (accountant role): marks entries settled atomically + Filament approval workflow (FR-048, SC-014)
+- [x] T132 [P] [US9] Daily counter sales report grouped by employee/agent with cash totals (`GET /api/v1/counter/daily-report` + Filament page) (Acceptance 5)
+- [x] T133 [P] [US9] Tests: commission accuracy to the piastre, clawback on refund, settlement atomicity under concurrency, role gating of counter endpoints
 
 **Checkpoint**: Physical sales channels live — counters and agents can sell with correct money trails.
 

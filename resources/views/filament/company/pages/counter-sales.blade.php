@@ -1,0 +1,148 @@
+<x-filament-panels::page>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {{-- Sale form --}}
+        <div class="lg:col-span-2">
+            <div class="filament-section rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                <h2 class="mb-4 text-base font-semibold text-gray-950 dark:text-white">New Sale</h2>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label for="tripId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Trip</label>
+                        <select id="tripId" wire:model.live="tripId"
+                            class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                            <option value="">Select a trip…</option>
+                            @foreach ($this->trips as $opt)
+                                <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
+                            @endforeach
+                        </select>
+                        @error('tripId') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="pickupStopId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Pickup stop</label>
+                        <select id="pickupStopId" wire:model.lazy="pickupStopId" @disabled($tripId === '')
+                            class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                            <option value="">Select…</option>
+                            @foreach ($this->stops as $opt)
+                                <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
+                            @endforeach
+                        </select>
+                        @error('pickupStopId') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="dropoffStopId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Dropoff stop</label>
+                        <select id="dropoffStopId" wire:model.lazy="dropoffStopId" @disabled($tripId === '')
+                            class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                            <option value="">Select…</option>
+                            @foreach ($this->stops as $opt)
+                                <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
+                            @endforeach
+                        </select>
+                        @error('dropoffStopId') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="seatId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Seat</label>
+                        <select id="seatId" wire:model.lazy="seatId" @disabled($tripId === '')
+                            class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                            <option value="">Select…</option>
+                            @foreach ($this->seats as $opt)
+                                <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
+                            @endforeach
+                        </select>
+                        @error('seatId') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="paymentMethod" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Payment</label>
+                        <select id="paymentMethod" wire:model.lazy="paymentMethod"
+                            class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                            <option value="cash">Cash</option>
+                            <option value="card">Card</option>
+                            <option value="wallet">Wallet</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="passengerName" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Passenger name</label>
+                        <input type="text" id="passengerName" wire:model.lazy="passengerName"
+                            class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                        @error('passengerName') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="passengerPhone" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Passenger phone</label>
+                        <input type="text" id="passengerPhone" wire:model.lazy="passengerPhone"
+                            class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                        @error('passengerPhone') <p class="mt-1 text-sm text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="salesAgentId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Sales agent (optional)</label>
+                        <select id="salesAgentId" wire:model.lazy="salesAgentId"
+                            class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                            <option value="">None — direct counter sale</option>
+                            @foreach ($this->agents as $opt)
+                                <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="couponCode" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Coupon (optional)</label>
+                        <input type="text" id="couponCode" wire:model.lazy="couponCode"
+                            class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <x-filament::button wire:click="sell" icon="heroicon-o-check">
+                        Complete sale
+                    </x-filament::button>
+                </div>
+            </div>
+        </div>
+
+        {{-- Printable ticket --}}
+        <div>
+            @if ($lastSale !== null)
+                <div id="printable-ticket" class="filament-section rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+                    <h2 class="mb-4 text-base font-semibold text-gray-950 dark:text-white">Ticket</h2>
+                    <dl class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <dt class="text-gray-500 dark:text-gray-400">Reference</dt>
+                            <dd class="font-mono font-semibold text-gray-950 dark:text-white">{{ $lastSale['reference'] }}</dd>
+                        </div>
+                        <div class="flex justify-between">
+                            <dt class="text-gray-500 dark:text-gray-400">Passenger</dt>
+                            <dd class="text-gray-950 dark:text-white">{{ $lastSale['passenger'] }}</dd>
+                        </div>
+                        <div class="flex justify-between">
+                            <dt class="text-gray-500 dark:text-gray-400">Seat</dt>
+                            <dd class="text-gray-950 dark:text-white">{{ $lastSale['seat'] }}</dd>
+                        </div>
+                        <div class="flex justify-between">
+                            <dt class="text-gray-500 dark:text-gray-400">Paid</dt>
+                            <dd class="font-semibold text-gray-950 dark:text-white">{{ $lastSale['total'] }} ({{ $lastSale['payment_method'] }})</dd>
+                        </div>
+                    </dl>
+
+                    <div class="mt-4 flex justify-center">
+                        {!! QrCode::size(140)->generate($lastSale['reference']) !!}
+                    </div>
+
+                    <div class="mt-4 print:hidden">
+                        <x-filament::button color="gray" icon="heroicon-o-printer" onclick="window.print()">
+                            Print ticket
+                        </x-filament::button>
+                    </div>
+                </div>
+            @else
+                <div class="filament-section rounded-xl bg-white p-6 text-sm text-gray-500 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:text-gray-400 dark:ring-white/10">
+                    Complete a sale to print the ticket here.
+                </div>
+            @endif
+        </div>
+    </div>
+</x-filament-panels::page>
