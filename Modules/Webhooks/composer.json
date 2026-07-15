@@ -1,0 +1,22 @@
+{
+    "name": "modules/webhooks",
+    "description": "Webhook delivery system for TransitX",
+    "type": "library",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Webhooks\\": "app/",
+            "Modules\\Webhooks\\Database\\Seeders\\": "database/seeders/",
+            "Modules\\Webhooks\\Database\\Factories\\": "database/factories/"
+        }
+    },
+    "require": {
+        "php": ">=8.2"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Webhooks\\Providers\\WebhooksServiceProvider"
+            ]
+        }
+    }
+}

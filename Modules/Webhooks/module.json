@@ -1,0 +1,11 @@
+{
+    "name": "Webhooks",
+    "alias": "webhooks",
+    "description": "Webhook delivery system for external system integration (FR-044)",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Webhooks\\Providers\\WebhooksServiceProvider"
+    ],
+    "files": []
+}

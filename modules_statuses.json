@@ -11,5 +11,6 @@
     "Analytics": true,
     "AI": true,
     "API": true,
+    "Webhooks": true,
     "Website": true
 }
