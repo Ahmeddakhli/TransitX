@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 use Modules\Organization\Models\Concerns\HasBranchScope;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * A physical vehicle owned by a tenant, assigned to a branch.
@@ -34,7 +36,18 @@ class Vehicle extends BaseModel
 {
     use BelongsToTenant;
     use HasBranchScope;
+    use LogsActivity;
     use SoftDeletes;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('vehicle')
+            ->logAll()
+            ->logExcept(['created_at', 'updated_at'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
 
     public const STATUS_ACTIVE = 'active';
     public const STATUS_MAINTENANCE = 'maintenance';

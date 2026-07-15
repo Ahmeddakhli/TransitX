@@ -8,6 +8,8 @@ use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * A polymorphic wallet owned by a Passenger, SalesAgent, or Branch.
@@ -23,8 +25,18 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
 class Wallet extends BaseModel
 {
     use BelongsToTenant;
+    use LogsActivity;
 
     public $timestamps = false;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('wallet')
+            ->logOnly(['balance', 'reserved_balance'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
 
     protected $fillable = [
         'tenant_id',

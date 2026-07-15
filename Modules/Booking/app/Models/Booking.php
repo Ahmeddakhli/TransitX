@@ -12,6 +12,8 @@ use Modules\Fleet\Models\Seat;
 use Modules\Operations\Models\Trip;
 use Modules\Operations\Models\TripStop;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * A seat booking on a trip segment.
@@ -50,7 +52,17 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
 class Booking extends BaseModel
 {
     use BelongsToTenant;
+    use LogsActivity;
     use SoftDeletes;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('booking')
+            ->logOnly(['status', 'paid_amount', 'refunded_amount', 'payment_method', 'total_amount'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
 
     protected $fillable = [
         'tenant_id',

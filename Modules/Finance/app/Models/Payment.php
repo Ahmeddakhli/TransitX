@@ -8,6 +8,8 @@ use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Finance\Enums\PaymentStatus;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * A payment record linked to a wallet transaction via a payment gateway.
@@ -24,6 +26,16 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
 class Payment extends BaseModel
 {
     use BelongsToTenant;
+    use LogsActivity;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('payment')
+            ->logOnly(['status', 'amount', 'gateway', 'gateway_reference'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
 
     protected $fillable = [
         'tenant_id',

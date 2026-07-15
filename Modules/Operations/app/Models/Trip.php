@@ -14,6 +14,8 @@ use Modules\Operations\Enums\TripStatus;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 use Modules\Organization\Models\Concerns\HasBranchScope;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * @property string $id
@@ -39,7 +41,17 @@ class Trip extends BaseModel
 {
     use BelongsToTenant;
     use HasBranchScope;
+    use LogsActivity;
     use SoftDeletes;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('trip')
+            ->logOnly(['status', 'actual_departure', 'actual_arrival', 'cancellation_reason'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
 
     protected $fillable = [
         'tenant_id',
