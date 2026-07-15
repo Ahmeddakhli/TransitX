@@ -9,6 +9,7 @@ use Livewire\Livewire;
 use Modules\Website\Livewire\BookingConfirmation;
 use Modules\Website\Livewire\BookingSearch;
 use Modules\Website\Livewire\Checkout;
+use Modules\Website\Livewire\CmsPageView;
 use Modules\Website\Livewire\ContactForm;
 use Modules\Website\Livewire\NewsletterSubscribe;
 use Modules\Website\Livewire\SeatSelection;
@@ -51,6 +52,7 @@ class WebsiteServiceProvider extends ModuleServiceProvider
         Livewire::component('ticket.lookup', TicketLookup::class);
         Livewire::component('contact.form', ContactForm::class);
         Livewire::component('newsletter.subscribe', NewsletterSubscribe::class);
+        Livewire::component('cms.page.view', CmsPageView::class);
     }
 
     /**

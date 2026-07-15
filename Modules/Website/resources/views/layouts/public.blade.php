@@ -4,7 +4,22 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', config('app.name')) - {{ config('app.name') }}</title>
+
+    <!-- SEO Meta Tags -->
+    <title>{{ $title ?? (View::hasSection('title') ? View::yieldContent('title') : config('app.name')) }} - {{ config('app.name') }}</title>
+    <meta name="description" content="@yield('meta_description', __('website.meta_home_description'))">
+    <meta name="keywords" content="@yield('meta_keywords', __('website.meta_home_keywords'))">
+    <meta property="og:title" content="@yield('og_title', $title ?? config('app.name'))">
+    <meta property="og:description" content="@yield('og_description', __('website.meta_home_description'))">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ config('app.name') }}">
+    <meta property="og:locale" content="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="alternate" hreflang="en" href="{{ url('/en') }}">
+    <link rel="alternate" hreflang="ar" href="{{ url('/ar') }}">
+    <link rel="alternate" hreflang="x-default" href="{{ url('/') }}">
+    <link rel="sitemap" type="application/xml" href="{{ route('website.sitemap') }}">
 
     <!-- Scripts -->
     @if (file_exists(public_path('build/manifest.json')))
@@ -32,6 +47,16 @@
                     <a href="{{ route('website.contact') }}" class="text-gray-700 hover:text-primary-600">
                         {{ __('Contact') }}
                     </a>
+                    <!-- Locale Switcher -->
+                    @if(app()->getLocale() === 'ar')
+                        <a href="{{ route(Route::currentRouteName(), array_merge(Route::current()->parameters(), ['locale' => 'en'])) }}" class="text-sm text-gray-500 hover:text-primary-600 border border-gray-300 rounded px-2 py-1">
+                            English
+                        </a>
+                    @else
+                        <a href="{{ route(Route::currentRouteName(), array_merge(Route::current()->parameters(), ['locale' => 'ar'])) }}" class="text-sm text-gray-500 hover:text-primary-600 border border-gray-300 rounded px-2 py-1">
+                            العربية
+                        </a>
+                    @endif
                 </nav>
             </div>
         </div>
