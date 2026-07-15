@@ -327,7 +327,7 @@
 
 ## Phase 12: Polish & Cross-Cutting Concerns
 
-- [ ] T108 [P] Meilisearch/Scout indexing for stations + routes (fuzzy Arabic search) (research.md Decision 5)
+- [x] T108 [P] Meilisearch/Scout indexing for stations + routes (fuzzy Arabic search) (research.md Decision 5)
 - [ ] T109 [P] Webhook delivery system for external systems (FR-044)
 - [ ] T110 [P] `spatie/laravel-activitylog` on Booking, Wallet, Payment, Trip status, Vehicle, Driver (data-model.md audit requirements)
 - [ ] T111 [P] Rate limiting tuning + security checklist pass per ENG-017 (encrypted national_id verified, presigned URLs only, no mass-assignment leaks)

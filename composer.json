@@ -16,6 +16,7 @@
         "laravel/sanctum": "^4.3",
         "laravel/scout": "^11.3",
         "laravel/tinker": "^2.10.1",
+        "meilisearch/meilisearch-php": "^1.16",
         "nwidart/laravel-modules": "^13.0",
         "simplesoftwareio/simple-qrcode": "^4.2",
         "spatie/laravel-activitylog": "^5.0",

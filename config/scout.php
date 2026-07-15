@@ -142,9 +142,43 @@ return [
         'host' => env('MEILISEARCH_HOST', 'http://localhost:7700'),
         'key' => env('MEILISEARCH_KEY'),
         'index-settings' => [
-            // 'users' => [
-            //     'filterableAttributes'=> ['id', 'name', 'email'],
-            // ],
+            Modules\Geography\Models\Station::class => [
+                'searchableAttributes' => [
+                    'name',
+                    'name_ar',
+                    'code',
+                    'address',
+                    'city_name',
+                    'city_name_ar',
+                ],
+                'filterableAttributes' => [
+                    'type',
+                    'is_active',
+                    'city_id',
+                ],
+                'sortableAttributes' => [
+                    'sort_order',
+                ],
+            ],
+            Modules\Operations\Models\Route::class => [
+                'searchableAttributes' => [
+                    'name',
+                    'name_ar',
+                    'origin_station_name',
+                    'origin_station_name_ar',
+                    'destination_station_name',
+                    'destination_station_name_ar',
+                ],
+                'filterableAttributes' => [
+                    'is_active',
+                    'branch_id',
+                    'tenant_id',
+                ],
+                'sortableAttributes' => [
+                    'distance_km',
+                    'estimated_duration_minutes',
+                ],
+            ],
         ],
     ],
 

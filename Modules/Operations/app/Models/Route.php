@@ -8,6 +8,7 @@ use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Scout\Searchable;
 use Modules\Geography\Models\Station;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
@@ -32,6 +33,7 @@ class Route extends BaseModel
 {
     use BelongsToTenant;
     use HasBranchScope;
+    use Searchable;
     use SoftDeletes;
 
     protected $fillable = [
@@ -87,5 +89,20 @@ class Route extends BaseModel
     public function routeStops(): HasMany
     {
         return $this->hasMany(RouteStop::class)->orderBy('sequence_order');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toSearchableArray(): array
+    {
+        $array = $this->toArray();
+
+        $array['origin_station_name'] = $this->originStation?->name;
+        $array['origin_station_name_ar'] = $this->originStation?->name_ar;
+        $array['destination_station_name'] = $this->destinationStation?->name;
+        $array['destination_station_name_ar'] = $this->destinationStation?->name_ar;
+
+        return $array;
     }
 }

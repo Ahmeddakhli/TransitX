@@ -6,6 +6,7 @@ namespace Modules\Geography\Models;
 
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Laravel\Scout\Searchable;
 
 /**
  * @property string $id
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Station extends BaseModel
 {
+    use Searchable;
     public const TYPE_TERMINAL = 'terminal';
     public const TYPE_HUB = 'hub';
     public const TYPE_ROADSIDE_STOP = 'roadside_stop';
@@ -53,5 +55,18 @@ class Station extends BaseModel
     public function city(): BelongsTo
     {
         return $this->belongsTo(City::class);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toSearchableArray(): array
+    {
+        $array = $this->toArray();
+
+        $array['city_name'] = $this->city?->name;
+        $array['city_name_ar'] = $this->city?->name_ar;
+
+        return $array;
     }
 }
