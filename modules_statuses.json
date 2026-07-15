@@ -10,5 +10,6 @@
     "Reports": true,
     "Analytics": true,
     "AI": true,
-    "API": true
+    "API": true,
+    "Website": true
 }
