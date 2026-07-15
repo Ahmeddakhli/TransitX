@@ -5,6 +5,12 @@ declare(strict_types=1);
 namespace Modules\Website\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Livewire\Livewire;
+use Modules\Website\Livewire\BookingConfirmation;
+use Modules\Website\Livewire\BookingSearch;
+use Modules\Website\Livewire\Checkout;
+use Modules\Website\Livewire\SeatSelection;
+use Modules\Website\Livewire\TicketLookup;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class WebsiteServiceProvider extends ModuleServiceProvider
@@ -20,13 +26,6 @@ class WebsiteServiceProvider extends ModuleServiceProvider
     protected string $nameLower = 'website';
 
     /**
-     * Command classes to register.
-     *
-     * @var string[]
-     */
-    // protected array $commands = [];
-
-    /**
      * Provider classes to register.
      *
      * @var string[]
@@ -35,6 +34,20 @@ class WebsiteServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    /**
+     * Bootstrap module services.
+     */
+    public function boot(): void
+    {
+        parent::boot();
+
+        Livewire::component('booking-search', BookingSearch::class);
+        Livewire::component('booking.seat-selection', SeatSelection::class);
+        Livewire::component('booking.checkout', Checkout::class);
+        Livewire::component('booking.confirmation', BookingConfirmation::class);
+        Livewire::component('ticket.lookup', TicketLookup::class);
+    }
 
     /**
      * Define module schedules.
