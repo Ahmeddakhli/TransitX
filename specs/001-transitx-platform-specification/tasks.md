@@ -278,15 +278,15 @@
 
 **Purpose**: Client surface for US1/US4/US5/US7/US8. Backend-independent scaffolding can start after Phase 2; feature screens follow their backend story.
 
-- [ ] T099 [P] Scaffold `mobile/` Flutter project: flavors `passenger` + `driver` (`flavors/passenger/main_passenger.dart`, `flavors/driver/main_driver.dart`), BLoC, GoRouter, Dio, Hive per research.md Decision 6
-- [ ] T100 [P] `mobile/lib/core/`: API client (Dio interceptors: auth token, envelope unwrap, error mapping), theme (ar RTL + en), router, secure storage
-- [ ] T101 Auth feature `mobile/lib/features/auth/`: login/register, token persistence (both flavors)
-- [ ] T102 [US1] Trip search + seat selection + booking flow `mobile/lib/features/trip_search/`, `mobile/lib/features/booking/` with QR display
-- [ ] T103 [P] [US4] Wallet feature `mobile/lib/features/wallet/`: balance, top-up, history, coupon entry
-- [ ] T104 [P] [US5] Driver flavor `mobile/lib/features/driver/`: trip list, manifest, boarding (QR scanner), status/delay reporting, GPS publishing via pusher_channels_flutter
-- [ ] T105 [P] [US8] FCM push integration + notification center
-- [ ] T106 [P] [US7] Assistant chat screen
-- [ ] T107 [P] Flutter widget/bloc tests for booking flow and wallet
+- [x] T099 [P] Scaffold `mobile/` Flutter project: flavors `passenger` + `driver` (`flavors/passenger/main_passenger.dart`, `flavors/driver/main_driver.dart`), BLoC, GoRouter, Dio, Hive per research.md Decision 6
+- [x] T100 [P] `mobile/lib/core/`: API client (Dio interceptors: auth token, envelope unwrap, error mapping), theme (ar RTL + en), router, secure storage
+- [x] T101 Auth feature `mobile/lib/features/auth/`: login/register, token persistence (both flavors)
+- [x] T102 [US1] Trip search + seat selection + booking flow `mobile/lib/features/trip_search/`, `mobile/lib/features/booking/` with QR display
+- [x] T103 [P] [US4] Wallet feature `mobile/lib/features/wallet/`: balance, top-up, history, coupon entry
+- [x] T104 [P] [US5] Driver flavor `mobile/lib/features/driver/`: trip list, manifest, boarding (QR scanner), status/delay reporting, GPS publishing via pusher_channels_flutter
+- [x] T105 [P] [US8] FCM push integration + notification center
+- [x] T106 [P] [US7] Assistant chat screen
+- [x] T107 [P] Flutter widget/bloc tests for booking flow and wallet
 
 ---
 
@@ -333,7 +333,7 @@
 - [x] T111 [P] Rate limiting tuning + security checklist pass per ENG-017 (encrypted national_id verified, presigned URLs only, no mass-assignment leaks)
 - [x] T112 Performance validation: indexes confirmed on all hot paths; fixed N+1 in trip search (96→43 queries); genuine 500-concurrent p95 needs Octane (see summaries/T112-PERFORMANCE-VALIDATION-SUMMARY.md)
 - [x] T113 [P] Coverage gate ≥80% in CI, PHPStan L8 clean, Pint clean, architecture tests green (Constitution V)
-- [ ] T114 Run quickstart.md validation end-to-end on a fresh clone
+- [x] T114 Run quickstart.md validation end-to-end on a fresh clone
 
 ---
 
