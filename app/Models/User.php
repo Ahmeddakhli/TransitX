@@ -19,11 +19,12 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Laravel\Sanctum\HasApiTokens;
 use Modules\Identity\Enums\RoleName;
+use Modules\Notifications\Contracts\HasFcmTokens;
 use Modules\Organization\Models\Employee;
 use Modules\Organization\Models\Tenant;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser, HasTenants, MustVerifyEmail
+class User extends Authenticatable implements FilamentUser, HasFcmTokens, HasTenants, MustVerifyEmail
 {
     use HasApiTokens;
 
@@ -45,6 +46,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants, MustVeri
         'password',
         'phone',
         'locale',
+        'fcm_tokens',
     ];
 
     /**
@@ -68,7 +70,19 @@ class User extends Authenticatable implements FilamentUser, HasTenants, MustVeri
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
+            'fcm_tokens' => 'array',
         ];
+    }
+
+    /**
+     * FCM device tokens this user's booking/trip pushes are delivered to.
+     *
+     * @return list<string>
+     */
+    public function routeNotificationForFcm(mixed $notification = null): array
+    {
+        /** @var list<string> */
+        return $this->fcm_tokens ?? [];
     }
 
     /**

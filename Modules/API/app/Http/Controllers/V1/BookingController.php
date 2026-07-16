@@ -71,6 +71,7 @@ class BookingController extends Controller
             'dropoff_stop_id' => 'required|string|uuid',
             'payment_method' => 'nullable|string|in:wallet,cash,card,fawry_code,pay_later',
             'currency' => 'nullable|string|size:3',
+            'coupon_code' => 'nullable|string|max:50',
         ]);
 
         $passenger = $this->resolvePassenger($request);
@@ -105,6 +106,7 @@ class BookingController extends Controller
                 toStopSequence: $dropoffStop->sequence_order,
                 paymentMethod: $validated['payment_method'] ?? 'wallet',
                 currency: $validated['currency'] ?? 'EGP',
+                couponCode: $validated['coupon_code'] ?? null,
             );
         } catch (InvalidArgumentException $e) {
             return $this->respondError($e->getMessage(), 422);

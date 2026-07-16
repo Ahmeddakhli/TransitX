@@ -77,8 +77,12 @@ class TripSearchController extends Controller
         }
 
         // ── Find trips for matching routes on the given date ─────
+        // Eager-loading vehicle.seats (id only) batches the seat-count
+        // lookup into a single query across all candidate trips, instead
+        // of SeatAvailabilityService re-fetching trip/vehicle/seats for
+        // each one individually below.
         $trips = Trip::query()
-            ->with(['vehicle.vehicleType', 'tripStops'])
+            ->with(['vehicle.vehicleType', 'vehicle.seats:id,vehicle_id', 'tripStops'])
             ->whereIn('route_id', $matchingRouteIds)
             ->whereDate('departure_date', $departureDate)
             ->where('status', '!=', 'cancelled')
@@ -105,13 +109,14 @@ class TripSearchController extends Controller
             $departureAt = $originTripStop->scheduled_departure ?? $trip->scheduled_departure;
             $arrivalAt = $destinationTripStop->scheduled_arrival ?? $trip->scheduled_arrival;
 
-            $availableSeats = $this->seatAvailability->countAvailableSeats(
+            $vehicle = $trip->vehicle;
+
+            $availableSeats = $vehicle === null ? 0 : $this->seatAvailability->countAvailableSeatsForKnownTotal(
                 tripId: $trip->id,
+                totalSeats: $vehicle->seats->count(),
                 fromStopSequence: $fromSequence,
                 toStopSequence: $toSequence,
             );
-
-            $vehicle = $trip->vehicle;
 
             $result[] = [
                 'id' => $trip->id,

@@ -47,6 +47,25 @@ class SeatAvailabilityService
     }
 
     /**
+     * Count available seats for a trip segment without re-fetching the
+     * trip/vehicle/seats — for callers (e.g. trip search over many
+     * candidate trips) that already know the vehicle's total seat count.
+     * Cuts 3 redundant queries per trip down to the 2 unavoidable ones.
+     */
+    public function countAvailableSeatsForKnownTotal(
+        string $tripId,
+        int $totalSeats,
+        int $fromStopSequence,
+        int $toStopSequence,
+    ): int {
+        $unavailableIds = $this->getBookedSeatIds($tripId, $fromStopSequence, $toStopSequence)
+            ->merge($this->getHeldSeatIds($tripId, $fromStopSequence, $toStopSequence))
+            ->unique();
+
+        return max(0, $totalSeats - $unavailableIds->count());
+    }
+
+    /**
      * Get per-segment availability for all segments of a trip.
      *
      * @return array<int, array{from: int, to: int, available: int}>
