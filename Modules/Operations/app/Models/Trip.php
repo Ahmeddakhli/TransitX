@@ -8,6 +8,7 @@ use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Booking\Models\Booking;
 use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Vehicle;
 use Modules\Operations\Enums\TripStatus;
@@ -25,7 +26,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $vehicle_id
  * @property string $driver_id
  * @property string $reference_number
- * @property string $departure_date
+ * @property \Carbon\Carbon $departure_date
  * @property \Carbon\Carbon $scheduled_departure
  * @property \Carbon\Carbon $scheduled_arrival
  * @property \Carbon\Carbon|null $actual_departure
@@ -124,6 +125,16 @@ class Trip extends BaseModel
     public function tripTemplate(): BelongsTo
     {
         return $this->belongsTo(TripTemplate::class);
+    }
+
+    /**
+     * Bookings sold on this trip — the passenger manifest.
+     *
+     * @return HasMany<Booking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
     }
 
     /**

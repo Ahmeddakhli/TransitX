@@ -44,6 +44,7 @@ class CreateBookingAction
      * @param string|null $couponCode     Optional coupon code to apply discount (FR-030)
      * @param string|null $bookedBy       Staff/agent user who sold the booking; null = self-service (FR-045)
      * @param string|null $salesAgentId   Commissioned sales agent, when sold via the agent network (FR-046)
+     * @param int|null    $roundTripDiscountPercent  Return-leg round-trip discount %, applied to this booking's fare
      *
      * @return Booking
      *
@@ -63,6 +64,7 @@ class CreateBookingAction
         ?string $couponCode = null,
         ?string $bookedBy = null,
         ?string $salesAgentId = null,
+        ?int $roundTripDiscountPercent = null,
     ): Booking {
         return DB::transaction(function () use (
             $tripId,
@@ -78,6 +80,7 @@ class CreateBookingAction
             $couponCode,
             $bookedBy,
             $salesAgentId,
+            $roundTripDiscountPercent,
         ): Booking {
             // ── Load trip with relationships ───────────────────────
             $trip = Trip::query()
@@ -174,6 +177,13 @@ class CreateBookingAction
                 );
 
                 $discountAmount = $couponResult['discount_amount'];
+                $totalAmount = $fareAmount - $discountAmount;
+            }
+
+            // ── Apply round-trip return-leg discount (applied to fare) ──
+            if ($roundTripDiscountPercent !== null && $roundTripDiscountPercent > 0) {
+                $rtDiscount = (int) round($fareAmount * $roundTripDiscountPercent / 100);
+                $discountAmount = min($discountAmount + $rtDiscount, $fareAmount);
                 $totalAmount = $fareAmount - $discountAmount;
             }
 

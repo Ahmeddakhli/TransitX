@@ -35,12 +35,14 @@ class GroupBookingAction
      *     payment_method?: string,
      *     currency?: string,
      * }> $seats
+     * @param  string|null  $couponCode  Optional coupon, redeemed once against the first seat.
+     * @param  int|null  $roundTripDiscountPercent  Return-leg round-trip discount %, applied to every seat.
      *
      * @return array<int, Booking>
      *
      * @throws InvalidArgumentException When any seat is unavailable.
      */
-    public function execute(string $tripId, array $seats): array
+    public function execute(string $tripId, array $seats, ?string $couponCode = null, ?int $roundTripDiscountPercent = null): array
     {
         if (empty($seats)) {
             throw new InvalidArgumentException('At least one seat must be provided.');
@@ -78,10 +80,12 @@ class GroupBookingAction
             $tripId,
             $seats,
             $groupReference,
+            $couponCode,
+            $roundTripDiscountPercent,
         ): array {
             $bookings = [];
 
-            foreach ($seats as $seatReq) {
+            foreach ($seats as $index => $seatReq) {
                 $booking = $this->createBooking->execute(
                     tripId: $tripId,
                     passengerId: $seatReq['passenger_id'],
@@ -93,6 +97,9 @@ class GroupBookingAction
                     paymentMethod: $seatReq['payment_method'] ?? 'wallet',
                     currency: $seatReq['currency'] ?? 'EGP',
                     groupReference: $groupReference,
+                    // Redeem the coupon exactly once, against the first seat.
+                    couponCode: $index === 0 ? $couponCode : null,
+                    roundTripDiscountPercent: $roundTripDiscountPercent,
                 );
 
                 $bookings[] = $booking;

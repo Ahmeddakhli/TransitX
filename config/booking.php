@@ -23,4 +23,15 @@ return [
     |
     */
     'seat_hold_ttl_minutes' => env('SEAT_HOLD_TTL_MINUTES', 10),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Google Maps API Key
+    |--------------------------------------------------------------------------
+    |
+    | The API key for Google Maps JavaScript API, Geocoding API, and
+    | Directions API needed for the trip map and tracking features.
+    |
+    */
+    'google_maps_api_key' => env('GOOGLE_MAPS_API_KEY', ''),
 ];

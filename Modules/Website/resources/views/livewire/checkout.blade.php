@@ -13,17 +13,92 @@
                     <p class="font-medium">{{ $tripData['scheduled_departure'] }}</p>
                 </div>
                 <div>
-                    <p class="text-sm text-gray-500">Seat</p>
-                    <p class="font-medium">{{ $seat['label'] ?? 'Unknown' }}</p>
+                    <p class="text-sm text-gray-500">Seats</p>
+                    <div class="flex flex-wrap gap-1 mt-1">
+                        @foreach($seats as $s)
+                            @php
+                                $passengerGender = $seatGenders[$s['id']] ?? 'male';
+                                $genderIcon = $passengerGender === 'male' ? '♂' : '♀';
+                                $genderColor = $passengerGender === 'male' ? 'text-blue-600' : 'text-rose-500';
+                            @endphp
+                            <span class="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full font-medium">
+                                {{ $s['label'] }}
+                                <span class="ms-1 {{ $genderColor }} text-[10px] font-bold">{{ $genderIcon }}</span>
+                                <span class="ms-0.5 text-blue-500 text-[10px] capitalize">({{ $s['gender'] ?? 'unisex' }})</span>
+                            </span>
+                        @endforeach
+                    </div>
                 </div>
                 <div>
                     <p class="text-sm text-gray-500">Fare</p>
-                    <p class="font-medium">{{ number_format($fareAmount / 100, 2) }} EGP</p>
+                    <p class="font-medium">{{ number_format($fareAmount / 100, 2) }} EGP
+                        <span class="text-xs text-gray-400">({{ count($seats) }} seat{{ count($seats) > 1 ? 's' : '' }})</span>
+                    </p>
                 </div>
             </div>
             <div class="mt-4 pt-4 border-t border-gray-200">
                 <p class="text-sm text-gray-500">Pickup: {{ $pickupStop['station']['name'] ?? 'N/A' }}</p>
                 <p class="text-sm text-gray-500">Dropoff: {{ $dropoffStop['station']['name'] ?? 'N/A' }}</p>
+            </div>
+
+            {{-- Coupon / promo code --}}
+            <div class="mt-4 pt-4 border-t border-gray-200">
+                <label for="couponCode" class="block text-sm font-medium text-gray-700 mb-1">Promo code</label>
+                <div class="flex gap-2">
+                    <input id="couponCode" type="text" wire:model="couponCode" placeholder="Enter code"
+                           @disabled($couponApplied)
+                           class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-100">
+                    @if($couponApplied)
+                        <button type="button" wire:click="removeCoupon"
+                                class="shrink-0 rounded-md bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-300">Remove</button>
+                    @else
+                        <button type="button" wire:click="applyCoupon"
+                                class="shrink-0 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Apply</button>
+                    @endif
+                </div>
+                @if($couponMessage)
+                    <p class="mt-1 text-sm {{ $couponApplied ? 'text-green-600' : 'text-red-600' }}">{{ $couponMessage }}</p>
+                @endif
+            </div>
+
+            {{-- Return leg (round trip) --}}
+            @if($hasReturn)
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <p class="text-sm font-semibold text-gray-700">Return trip</p>
+                    <p class="text-sm text-gray-500">{{ $returnTripData['route_name'] ?? '' }} · {{ $returnTripData['scheduled_departure'] ?? '' }}</p>
+                    <p class="text-sm text-gray-500">{{ count($returnSeats) }} seat{{ count($returnSeats) > 1 ? 's' : '' }}</p>
+                </div>
+            @endif
+
+            {{-- Totals --}}
+            <div class="mt-4 pt-4 border-t border-gray-200 space-y-1 text-sm">
+                <div class="flex justify-between text-gray-600">
+                    <span>{{ $hasReturn ? 'Outbound' : 'Subtotal' }}</span>
+                    <span>{{ number_format($fareAmount / 100, 2) }} EGP</span>
+                </div>
+                @if($hasReturn)
+                    <div class="flex justify-between text-gray-600">
+                        <span>Return</span>
+                        <span>{{ number_format($returnFareAmount / 100, 2) }} EGP</span>
+                    </div>
+                    @if($roundTripDiscount > 0)
+                        <div class="flex justify-between text-green-600">
+                            <span>Round-trip discount ({{ $roundTripDiscountPercent }}%)</span>
+                            <span>- {{ number_format($roundTripDiscount / 100, 2) }} EGP</span>
+                        </div>
+                    @endif
+                @endif
+                @if($discountAmount > 0)
+                    <div class="flex justify-between text-green-600">
+                        <span>Coupon discount</span>
+                        <span>- {{ number_format($discountAmount / 100, 2) }} EGP</span>
+                    </div>
+                @endif
+                <div class="flex justify-between font-semibold text-gray-900 text-base pt-1">
+                    <span>Total</span>
+                    <span>{{ number_format(max(0, $fareAmount + $returnFareAmount - $discountAmount - $roundTripDiscount) / 100, 2) }} EGP</span>
+                </div>
+                <p class="text-xs text-gray-400">Taxes are calculated at booking.</p>
             </div>
         </div>
 
@@ -71,16 +146,16 @@
             <div class="space-y-3">
                 <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
                     <input type="radio" wire:model="paymentMethod" value="cash" class="h-4 w-4 text-blue-600">
-                    <span class="ml-3">
+                    <span class="ms-3">
                         <span class="font-medium">Cash</span>
-                        <span class="text-sm text-gray-500 ml-2">Pay on boarding</span>
+                        <span class="text-sm text-gray-500 ms-2">Pay on boarding</span>
                     </span>
                 </label>
                 <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
                     <input type="radio" wire:model="paymentMethod" value="card" class="h-4 w-4 text-blue-600">
-                    <span class="ml-3">
+                    <span class="ms-3">
                         <span class="font-medium">Card</span>
-                        <span class="text-sm text-gray-500 ml-2">Pay online</span>
+                        <span class="text-sm text-gray-500 ms-2">Pay online</span>
                     </span>
                 </label>
             </div>

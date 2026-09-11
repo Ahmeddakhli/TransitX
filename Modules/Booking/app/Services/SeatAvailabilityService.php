@@ -112,6 +112,18 @@ class SeatAvailabilityService
     }
 
     /**
+     * Get IDs of all unavailable seats (booked or held) for a trip segment.
+     *
+     * @return Collection<int, string>
+     */
+    public function getUnavailableSeatIds(string $tripId, int $fromStopSequence, int $toStopSequence): Collection
+    {
+        return $this->getBookedSeatIds($tripId, $fromStopSequence, $toStopSequence)
+            ->merge($this->getHeldSeatIds($tripId, $fromStopSequence, $toStopSequence))
+            ->unique();
+    }
+
+    /**
      * Get IDs of seats that are booked (overlapping the requested segment).
      *
      * The overlap condition per research.md Decision 2:
@@ -120,7 +132,7 @@ class SeatAvailabilityService
      *
      * @return Collection<int, string>
      */
-    private function getBookedSeatIds(string $tripId, int $fromStopSequence, int $toStopSequence): Collection
+    public function getBookedSeatIds(string $tripId, int $fromStopSequence, int $toStopSequence): Collection
     {
         /** @var \Illuminate\Support\Collection<int, \stdClass> $bookings */
         $bookings = DB::table('bookings')
@@ -142,7 +154,7 @@ class SeatAvailabilityService
      *
      * @return Collection<int, string>
      */
-    private function getHeldSeatIds(string $tripId, int $fromStopSequence, int $toStopSequence): Collection
+    public function getHeldSeatIds(string $tripId, int $fromStopSequence, int $toStopSequence): Collection
     {
         /** @var \Illuminate\Support\Collection<int, \stdClass> $holds */
         $holds = DB::table('seat_holds')
@@ -154,5 +166,28 @@ class SeatAvailabilityService
             ->get();
 
         return $holds->pluck('seat_id');
+    }
+
+    /**
+     * Get booked seat IDs with their associated passenger gender.
+     *
+     * Returns a Collection of objects with 'seat_id' and 'gender' properties
+     * for seats that are booked (overlapping the requested segment).
+     *
+     * @return \Illuminate\Support\Collection<int, \stdClass> Each item has 'seat_id' and 'gender' properties
+     */
+    public function getBookedSeatsWithPassengerGender(string $tripId, int $fromStopSequence, int $toStopSequence): Collection
+    {
+        /** @var \Illuminate\Support\Collection<int, \stdClass> $bookings */
+        $bookings = DB::table('bookings')
+            ->join('passengers', 'bookings.passenger_id', '=', 'passengers.id')
+            ->where('bookings.trip_id', $tripId)
+            ->where('bookings.from_stop_sequence', '<', $toStopSequence)
+            ->where('bookings.to_stop_sequence', '>', $fromStopSequence)
+            ->whereNotIn('bookings.status', ['cancelled', 'refunded'])
+            ->select('bookings.seat_id', 'passengers.gender')
+            ->get();
+
+        return $bookings;
     }
 }

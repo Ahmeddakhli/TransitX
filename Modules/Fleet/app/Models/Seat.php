@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $label
  * @property int $row_number
  * @property string $position
+ * @property string $gender
  * @property bool $is_active
  */
 class Seat extends BaseModel
@@ -30,11 +31,23 @@ class Seat extends BaseModel
         self::POSITION_MIDDLE,
     ];
 
+    public const GENDER_UNISEX = 'unisex';
+    public const GENDER_MALE = 'male';
+    public const GENDER_FEMALE = 'female';
+
+    /** @var list<string> */
+    public const GENDERS = [
+        self::GENDER_UNISEX,
+        self::GENDER_MALE,
+        self::GENDER_FEMALE,
+    ];
+
     protected $fillable = [
         'vehicle_id',
         'label',
         'row_number',
         'position',
+        'gender',
         'is_active',
     ];
 
@@ -42,6 +55,7 @@ class Seat extends BaseModel
     {
         return [
             'row_number' => 'integer',
+            'gender' => 'string',
             'is_active' => 'boolean',
         ];
     }

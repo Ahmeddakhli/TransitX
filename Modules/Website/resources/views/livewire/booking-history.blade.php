@@ -1,0 +1,112 @@
+<div class="max-w-4xl mx-auto py-8">
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">{{ __('My Trips') }}</h1>
+
+    @if($message)
+        <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-4 text-sm">{{ $message }}</div>
+    @endif
+    @if($error)
+        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">{{ $error }}</div>
+    @endif
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+        <div class="flex flex-wrap gap-2 items-center">
+            <button wire:click="clearFilters"
+                class="px-3 py-1.5 text-sm rounded-full {{ empty($statusFilter) ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                {{ __('All') }}
+            </button>
+            @foreach(['pending', 'confirmed', 'boarded', 'completed', 'cancelled', 'refunded'] as $status)
+                <button wire:click="filterByStatus('{{ $status }}')"
+                    class="px-3 py-1.5 text-sm rounded-full {{ $statusFilter === $status ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                    {{ __(ucfirst($status)) }}
+                </button>
+            @endforeach
+        </div>
+    </div>
+
+    <!-- Bookings List -->
+    @if($bookings->count() > 0)
+        <div class="space-y-4">
+            @foreach($bookings as $booking)
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-lg font-semibold text-gray-900">{{ $booking->reference_number }}</p>
+                            <p class="text-sm text-gray-500">
+                                {{ $booking->created_at->format('M d, Y H:i') }}
+                            </p>
+                        </div>
+                        <span class="px-3 py-1 text-xs font-medium rounded-full
+                            @if($booking->status->value === 'completed') bg-green-100 text-green-800
+                            @elseif($booking->status->value === 'cancelled' || $booking->status->value === 'refunded') bg-red-100 text-red-800
+                            @elseif($booking->status->value === 'boarded') bg-blue-100 text-blue-800
+                            @else bg-yellow-100 text-yellow-800
+                            @endif">
+                            {{ $booking->status->label() }}
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                        <div>
+                            <p class="text-gray-500">{{ __('Route') }}</p>
+                            <p class="font-medium">
+                                {{ $booking->pickupStop?->station?->name ?? 'N/A' }}
+                                → {{ $booking->dropoffStop?->station?->name ?? 'N/A' }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-gray-500">{{ __('Date & Time') }}</p>
+                            <p class="font-medium">
+                                {{ $booking->trip?->scheduled_departure?->format('M d, Y H:i') ?? 'N/A' }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-gray-500">{{ __('Seat / Amount') }}</p>
+                            <p class="font-medium">
+                                {{ __('Seat') }} {{ $booking->seat?->seat_number ?? 'N/A' }}
+                                · {{ number_format($booking->total_amount / 100, 2) }} {{ $booking->currency }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Rating prompt for completed bookings -->
+                    @if($booking->status->value === 'completed' && !$booking->rating)
+                        <div class="mt-4 pt-4 border-t border-gray-100">
+                            <a href="{{ route('website.booking.rate', ['bookingId' => $booking->id, 'locale' => app()->getLocale()]) }}" wire:navigate
+                                class="text-primary-600 hover:underline text-sm font-medium">
+                                {{ __('Rate this trip') }} →
+                            </a>
+                        </div>
+                    @endif
+
+                    @if($booking->rating)
+                        <div class="mt-4 pt-4 border-t border-gray-100">
+                            <div class="flex items-center gap-1">
+                                @for($i = 1; $i <= 5; $i++)
+                                    <span class="text-lg {{ $i <= $booking->rating->stars ? 'text-yellow-400' : 'text-gray-300' }}">★</span>
+                                @endfor
+                                @if($booking->rating->comment)
+                                    <span class="text-sm text-gray-500 ml-2">"{{ $booking->rating->comment }}"</span>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+
+        <div class="mt-6">
+            {{ $bookings->links() }}
+        </div>
+    @else
+        <div class="bg-white rounded-lg shadow-md p-8 text-center">
+            <div class="text-5xl mb-4">🎫</div>
+            <h2 class="text-xl font-semibold text-gray-900 mb-2">{{ __('No Trips Found') }}</h2>
+            <p class="text-gray-500 mb-4">{{ __('You have not made any bookings yet.') }}</p>
+            <a href="{{ route('website.booking', ['locale' => app()->getLocale()]) }}" wire:navigate
+                class="inline-block bg-primary-600 text-white font-medium py-2 px-6 rounded-lg hover:bg-primary-700 transition-colors">
+                {{ __('Book a Trip') }}
+            </a>
+        </div>
+    @endif
+</div>

@@ -15,8 +15,8 @@ use Modules\Geography\Models\Station;
  * @property int $sequence_order
  * @property \Carbon\Carbon $scheduled_arrival
  * @property \Carbon\Carbon $scheduled_departure
- * @property string|null $actual_arrival
- * @property string|null $actual_departure
+ * @property \Carbon\Carbon|null $actual_arrival
+ * @property \Carbon\Carbon|null $actual_departure
  * @property bool $pickup_allowed
  * @property bool $dropoff_allowed
  */

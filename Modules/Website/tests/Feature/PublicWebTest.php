@@ -18,6 +18,7 @@ use Modules\Operations\Models\RouteStop;
 use Modules\Organization\Actions\ProvisionTenantAction;
 use Modules\Website\Livewire\ContactForm;
 use Modules\Website\Livewire\NewsletterSubscribe;
+use Modules\Website\Livewire\PrivateBus;
 use Modules\Website\Models\CmsPage;
 use Modules\Website\Models\Inquiry;
 use Modules\Website\Models\NewsletterSubscriber;
@@ -284,4 +285,86 @@ test('locale switcher appears on public pages', function (): void {
 test('invalid locale returns 404', function (): void {
     $this->get('/fr/booking')
         ->assertNotFound();
+});
+
+// ---------------------------------------------------------------------------
+//  Private / charter bus request
+// ---------------------------------------------------------------------------
+
+test('private bus page loads', function (): void {
+    $this->get('/en/private-bus')
+        ->assertOk()
+        ->assertSee('Private Bus');
+});
+
+test('private bus form submits a charter request', function (): void {
+    $from = Station::query()->where('code', 'CAIRO-T')->firstOrFail();
+    $to = Station::query()->where('code', 'ALEX-T')->firstOrFail();
+
+    Livewire::test(PrivateBus::class)
+        ->set('name', 'Group Organizer')
+        ->set('phone', '01000000000')
+        ->set('passengerCount', '35')
+        ->set('originStationId', $from->id)
+        ->set('destinationStationId', $to->id)
+        ->set('travelDate', now()->addWeek()->toDateString())
+        ->set('notes', 'Corporate trip')
+        ->call('submit')
+        ->assertSet('submitted', true);
+
+    $this->assertDatabaseHas('charter_requests', [
+        'name' => 'Group Organizer',
+        'passenger_count' => 35,
+        'status' => 'pending',
+    ]);
+});
+
+test('private bus form validates required fields and distinct stations', function (): void {
+    $from = Station::query()->where('code', 'CAIRO-T')->firstOrFail();
+
+    Livewire::test(PrivateBus::class)
+        ->call('submit')
+        ->assertHasErrors(['name', 'phone', 'passengerCount', 'originStationId', 'destinationStationId', 'travelDate']);
+
+    // Same origin and destination is rejected.
+    Livewire::test(PrivateBus::class)
+        ->set('name', 'X')
+        ->set('phone', '01000000000')
+        ->set('passengerCount', '10')
+        ->set('originStationId', $from->id)
+        ->set('destinationStationId', $from->id)
+        ->set('travelDate', now()->addWeek()->toDateString())
+        ->call('submit')
+        ->assertHasErrors(['destinationStationId']);
+});
+
+// ---------------------------------------------------------------------------
+//  Driver dashboard
+// ---------------------------------------------------------------------------
+
+test('driver dashboard lists the authenticated driver assigned trips', function (): void {
+    $user = \App\Models\User::factory()->create();
+    $this->driver->update(['user_id' => $user->id]);
+
+    // The seeded trip is scheduled for tomorrow -> the "upcoming" window.
+    Livewire::actingAs($user)
+        ->test(\Modules\Website\Livewire\DriverDashboard::class)
+        ->assertOk()
+        ->call('setFilter', 'upcoming')
+        ->assertSee($this->trip->reference_number)
+        ->assertSee('Cairo-Alexandria');
+});
+
+test('driver dashboard shows an empty state for users without a driver profile', function (): void {
+    $user = \App\Models\User::factory()->create();
+
+    Livewire::actingAs($user)
+        ->test(\Modules\Website\Livewire\DriverDashboard::class)
+        ->assertOk()
+        ->assertSee('No driver profile');
+});
+
+test('driver dashboard route requires authentication', function (): void {
+    $this->get(route('website.driver.dashboard', ['locale' => 'en']))
+        ->assertRedirect();
 });

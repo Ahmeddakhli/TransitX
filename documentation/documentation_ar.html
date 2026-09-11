@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TransitX — دليل المنصة</title>
+    <style>
+      :root {
+        --bg: #f6f8fb;
+        --surface: #ffffff;
+        --surface-2: #f0f3f8;
+        --border: #e2e8f0;
+        --text: #1e293b;
+        --muted: #64748b;
+        --brand: #0ea5e9;
+        --brand-dark: #0369a1;
+        --accent: #f59e0b;
+        --ok: #16a34a;
+        --warn: #d97706;
+        --gap: #dc2626;
+        --code-bg: #0f172a;
+        --code-text: #e2e8f0;
+        --sidebar-w: 300px;
+        --radius: 12px;
+        --shadow: 0 1px 3px rgba(15, 23, 42, .08), 0 8px 24px rgba(15, 23, 42, .04);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1120; --surface: #111827; --surface-2: #172033; --border: #223049;
+          --text: #e5edf7; --muted: #94a3b8; --brand: #38bdf8; --brand-dark: #7dd3fc;
+          --code-bg: #060b16; --shadow: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif;
+        background: var(--bg); color: var(--text); line-height: 1.8; -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--brand-dark); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .88em; background: var(--surface-2);
+        border: 1px solid var(--border); padding: .1em .4em; border-radius: 6px; direction: ltr; display: inline-block; }
+      pre { background: var(--code-bg); color: var(--code-text); padding: 16px 18px; border-radius: var(--radius);
+        overflow-x: auto; font-size: .85rem; line-height: 1.6; direction: ltr; text-align: left; }
+      pre code { background: none; border: none; padding: 0; color: inherit; }
+
+      .layout { display: flex; min-height: 100vh; }
+      .sidebar { width: var(--sidebar-w); flex: 0 0 var(--sidebar-w); background: var(--surface);
+        border-inline-end: 1px solid var(--border); position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 0 0 40px; }
+      .brand { padding: 24px 22px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 2; }
+      .brand .logo { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.35rem; }
+      .brand .mark { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+        display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 1.1rem; box-shadow: 0 4px 12px rgba(14,165,233,.35); }
+      .brand .tag { color: var(--muted); font-size: .78rem; margin-top: 6px; }
+      .brand .langlink { margin-top: 12px; font-size: .8rem; }
+      nav.toc { padding: 14px 12px; }
+      nav.toc .group { color: var(--muted); letter-spacing: .04em; font-size: .72rem; font-weight: 700; padding: 16px 12px 6px; }
+      nav.toc a { display: block; padding: 6px 12px; border-radius: 8px; color: var(--text); font-size: .9rem; border-inline-start: 2px solid transparent; }
+      nav.toc a:hover { background: var(--surface-2); text-decoration: none; }
+      nav.toc a.active { color: var(--brand-dark); background: var(--surface-2); border-inline-start-color: var(--brand); font-weight: 600; }
+
+      .content { flex: 1 1 auto; min-width: 0; padding: 0 clamp(20px, 5vw, 72px); }
+      .content-inner { max-width: 900px; margin: 0 auto; padding: 48px 0 120px; }
+      .hero { background: linear-gradient(135deg, var(--brand-dark), var(--brand)); color: #fff; border-radius: 18px;
+        padding: 42px 40px; margin-bottom: 40px; box-shadow: var(--shadow); }
+      .hero h1 { margin: 0 0 10px; font-size: 2.1rem; }
+      .hero p { margin: 0; opacity: .95; font-size: 1.05rem; max-width: 62ch; }
+      .hero .pills { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+      .hero .pills span { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); padding: 5px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+
+      section { scroll-margin-top: 20px; margin-bottom: 52px; }
+      h2 { font-size: 1.55rem; margin: 0 0 6px; padding-bottom: 10px; border-bottom: 2px solid var(--border); }
+      h2 .n { color: var(--brand); font-weight: 800; margin-inline-end: 10px; }
+      h3 { font-size: 1.15rem; margin: 30px 0 8px; }
+      h4 { font-size: .98rem; margin: 20px 0 6px; color: var(--muted); letter-spacing:.03em; }
+      p { margin: 10px 0; }
+      ul, ol { padding-inline-start: 22px; }
+      li { margin: 5px 0; }
+
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow); margin: 16px 0; }
+      .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+      .modcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+      .modcard h4 { color: var(--brand-dark); letter-spacing: 0; font-size: .95rem; margin: 0 0 6px; }
+      .modcard p { margin: 0; font-size: .86rem; color: var(--muted); }
+
+      table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: .9rem; background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+      thead th { background: var(--surface-2); text-align: start; padding: 11px 14px; font-size: .8rem; letter-spacing: .02em; color: var(--muted); border-bottom: 1px solid var(--border); }
+      td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+      tbody tr:last-child td { border-bottom: none; }
+      .table-scroll { overflow-x: auto; }
+
+      .badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+      .b-ok { background: rgba(22,163,74,.14); color: var(--ok); }
+      .b-plus { background: rgba(14,165,233,.16); color: var(--brand-dark); }
+      .b-gap { background: rgba(220,38,38,.14); color: var(--gap); }
+      .b-partial { background: rgba(217,119,6,.16); color: var(--warn); }
+
+      .note { border-inline-start: 4px solid var(--brand); background: var(--surface-2); padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+      .note.warn { border-inline-start-color: var(--accent); }
+      .note strong { color: var(--brand-dark); }
+
+      .kv { display: grid; grid-template-columns: 200px 1fr; gap: 6px 18px; font-size: .9rem; }
+      .kv dt { color: var(--muted); font-weight: 600; }
+      .kv dd { margin: 0; }
+
+      .path { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; color: var(--brand-dark); direction: ltr; display: inline-block; }
+
+      .shot { margin: 20px 0; }
+      .shot img { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); cursor: zoom-in; background: var(--surface); }
+      .shot figcaption { font-size: .8rem; color: var(--muted); margin-top: 8px; text-align: center; }
+      .shots-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 20px 0; }
+      .shots-2 .shot { margin: 0; }
+      @media (max-width: 680px) { .shots-2 { grid-template-columns: 1fr; } }
+      #lb { position: fixed; inset: 0; background: rgba(2,6,23,.85); display: none; align-items: center; justify-content: center; z-index: 100; padding: 24px; cursor: zoom-out; }
+      #lb.open { display: flex; }
+      #lb img { max-width: 96vw; max-height: 92vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+
+      .topbar { display: none; }
+      @media (max-width: 900px) {
+        .sidebar { display: none; }
+        .content { padding: 0 18px; }
+        .topbar { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+        .topbar .mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, var(--brand), var(--brand-dark)); display:grid; place-items:center; color:#fff; font-weight:900; }
+        .kv { grid-template-columns: 1fr; }
+        .shots-2 { grid-template-columns: 1fr; }
+      }
+      footer { border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; padding: 24px 0; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div class="topbar"><span class="mark">T</span><strong>دليل TransitX</strong></div>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo"><span class="mark">T</span> TransitX</div>
+          <div class="tag">منصة نقل متعددة المستأجرين · الدليل</div>
+          <div class="langlink"><a href="documentation.html">English &larr;</a></div>
+        </div>
+        <nav class="toc" id="toc">
+          <div class="group">البداية</div>
+          <a href="#introduction">مقدمة</a>
+          <a href="#key-features">الميزات الرئيسية</a>
+          <a href="#parity">مقارنة الميزات مع BUS365</a>
+          <a href="#architecture">معمارية المنصة</a>
+          <a href="#panels">اللوحات والوصول</a>
+          <a href="#tech">التقنيات المستخدمة</a>
+          <a href="#requirements">المتطلبات</a>
+          <a href="#installation">التثبيت</a>
+
+          <div class="group">لوحة الإدارة (المنصة)</div>
+          <a href="#admin-overview">نظرة عامة على الإدارة</a>
+          <a href="#tenants">المستأجرون (الشركات)</a>
+          <a href="#languages">اللغات والترجمات</a>
+          <a href="#admin-finance">الإشراف المالي</a>
+          <a href="#website-cms">الموقع وإدارة المحتوى</a>
+          <a href="#charter-inquiries">طلبات التأجير والاستفسارات</a>
+
+          <div class="group">لوحة الشركة (المشغّل)</div>
+          <a href="#company-overview">نظرة عامة على الشركة</a>
+          <a href="#org">الشركة والفروع والموظفون</a>
+          <a href="#geography">المحطات والجغرافيا</a>
+          <a href="#fleet">الأسطول والمركبات والمقاعد</a>
+          <a href="#drivers">السائقون والصلاحية</a>
+          <a href="#routes-trips">المسارات والرحلات</a>
+          <a href="#taxes-coupons">الضرائب والكوبونات</a>
+          <a href="#sales">وكلاء المبيعات ومبيعات الكاونتر</a>
+          <a href="#dashboards">العمليات والتحليلات</a>
+          <a href="#reports">التقارير</a>
+
+          <div class="group">تجربة الراكب</div>
+          <a href="#public-web">الموقع العام</a>
+          <a href="#booking-flow">مسار الحجز</a>
+          <a href="#wallet-loyalty">المحفظة والولاء</a>
+          <a href="#tracking">التتبّع المباشر</a>
+          <a href="#mobile">تطبيقات الجوال</a>
+
+          <div class="group">خدمات المنصة</div>
+          <a href="#payments">المدفوعات والبوابات</a>
+          <a href="#api">واجهة البرمجة (v1)</a>
+          <a href="#tenancy">تعدّد المستأجرين والأمان</a>
+          <a href="#notifications">الإشعارات والـ Webhooks</a>
+          <a href="#support">الدعم</a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <div class="content-inner">
+
+          <div class="hero">
+            <h1>دليل منصة TransitX</h1>
+            <p>‏TransitX هو نظام تشغيل سحابي (SaaS) متعدّد المستأجرين لشركات النقل — من جدولة الرحلات وإدارة الأسطول،
+               إلى تحصيل المدفوعات وتحليل الطلب وخدمة الركّاب عبر الويب وتطبيقات الجوال.</p>
+            <div class="pills">
+              <span>Laravel 12</span><span>Filament 5</span><span>معمارية معيارية</span>
+              <span>PostgreSQL 16</span><span>تطبيقات Flutter</span><span>متعدّد المستأجرين</span><span>عربي / إنجليزي</span>
+            </div>
+          </div>
+
+          <section id="introduction">
+            <h2><span class="n">01</span>مقدمة</h2>
+            <p>على عكس سكربت حجز الحافلات لشركة واحدة، فإن TransitX هو المنصة المتكاملة التي تُدير عليها العديد من
+               شركات النقل عملياتها بالكامل. كل شركة هي <strong>مستأجر</strong> معزول له فروعه وأسطوله ومساراته
+               وموظفوه وهويته وبياناته الخاصة — جميعها تشترك في منصة واحدة.</p>
+            <p>يتكوّن النظام من ثلاث واجهات:</p>
+            <div class="grid">
+              <div class="modcard"><h4>لوحة الإدارة (المنصة)</h4><p>تحكّم المشرف العام على <span class="path">/admin</span> — إضافة المستأجرين، إدارة اللغات، الإشراف المالي، ونشر محتوى الموقع.</p></div>
+              <div class="modcard"><h4>لوحة الشركة (المشغّل)</h4><p>المكتب الخلفي للمستأجر على <span class="path">/company</span> — الأسطول والمسارات والرحلات والموظفون والوكلاء ومبيعات الكاونتر والتحليلات والتقارير.</p></div>
+              <div class="modcard"><h4>تطبيقات الراكب والسائق</h4><p>الموقع العام إضافةً إلى تطبيقات Flutter للركّاب (بحث، حجز، محفظة) وللسائقين (كشف الركّاب، الصعود، GPS).</p></div>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/home.png" alt="الصفحة الرئيسية العامة"><figcaption>الموقع العام الموجّه للركّاب (بحث الحجز في الصفحة الرئيسية).</figcaption></figure>
+          </section>
+
+          <section id="key-features">
+            <h2><span class="n">02</span>الميزات الرئيسية</h2>
+            <ol>
+              <li><strong>منصة SaaS متعدّدة المستأجرين</strong> — عزل تام للبيانات لكل شركة، ونطاق فرعي على مستوى الفرع، وهوية مخصّصة لكل مستأجر، وخطط اشتراك.</li>
+              <li><strong>الحجز حسب المقطع مع إعادة استخدام المقعد ديناميكيًا</strong> — يمكن بيع المقعد الواحد لركّاب مختلفين على مقاطع غير متداخلة من الرحلة نفسها.</li>
+              <li><strong>دورة حجز كاملة</strong> — بحث → اختيار المقعد → الدفع → التأكيد، مع الإلغاء والاسترداد والتقييم والفاتورة (PDF) وتذاكر QR الإلكترونية.</li>
+              <li><strong>حجز ذهاب وعودة مُجمّع</strong> — حجز الذهاب والعودة في دفعة واحدة تحت مرجع مجموعة مشترك، مع خصم رحلة الذهاب والعودة.</li>
+              <li><strong>محفظة رقمية</strong> — شحن الرصيد، وسجل المعاملات، والدفع من المحفظة، والاسترداد التلقائي عند الإلغاء.</li>
+              <li><strong>برنامج ولاء</strong> — نقاط تُكتسب على الحجوزات وقابلة للاستبدال بمكافآت.</li>
+              <li><strong>كوبونات وضرائب</strong> — أكواد خصم بحدود استخدام ونطاقات تواريخ؛ وتعريفات ضريبية تُطبَّق تلقائيًا عند الدفع.</li>
+              <li><strong>إدارة الأسطول</strong> — المركبات وأنواعها، وتخطيطات مقاعد مخصّصة، ووسائل الراحة، وتنبيهات انتهاء المستندات (الصلاحية/الرخصة).</li>
+              <li><strong>جدولة العمليات</strong> — مسارات بمحطات مرتّبة، وقوالب رحلات، ورحلات مجدولة، وكشوف ركّاب مباشرة.</li>
+              <li><strong>تتبّع GPS مباشر</strong> — بثّ موقع الرحلة لحظيًا للركّاب عبر WebSockets (Laravel Reverb).</li>
+              <li><strong>تجربة السائق على الجوال</strong> — الرحلات المُسندة، وكشف الركّاب، ومسح QR للصعود، وتحديثات الحالة وموقع GPS.</li>
+              <li><strong>مبيعات الكاونتر والوكلاء</strong> — حجوزات الكاونتر للزائرين، ووكلاء مبيعات بسجلات عمولة وتسويات.</li>
+              <li><strong>التحليلات والتقارير</strong> — لوحة العمليات، ولوحة التحليلات، وتقرير الكاونتر اليومي، وأداء السائقين، ومُنشئ التقارير.</li>
+              <li><strong>مساعد حجز بالذكاء الاصطناعي</strong> — مساعدة حوارية للبحث عن الرحلات وحجزها.</li>
+              <li><strong>موقع عام ونظام إدارة محتوى</strong> — أقسام الصفحة الرئيسية، والمدوّنة، والصفحات القابلة للتحرير (من نحن/الأسئلة الشائعة/الشروط)، والنشرة البريدية، والتواصل، وطلبات التأجير الخاص.</li>
+              <li><strong>ثنائي اللغة</strong> — الإنجليزية والعربية (RTL) مع مدير ترجمات كامل.</li>
+              <li><strong>بوابات الدفع</strong> — Paymob وFawry وStripe (موجّهة لمصر، بطاقة + محفظة موبايل).</li>
+              <li><strong>منصّة للمطوّرين</strong> — واجهة REST مُصدَّرة (v1) بمصادقة Sanctum وWebhooks صادرة للتكاملات الخارجية.</li>
+            </ol>
+          </section>
+
+          <section id="parity">
+            <h2><span class="n">03</span>مقارنة الميزات مع BUS365</h2>
+            <p>كل قدرة في نظام BUS365 المرجعي موجودة في TransitX. يربط الجدول كل وحدة من BUS365 بما يقابلها في TransitX.
+               المفتاح:
+               <span class="badge b-ok">مُغطّى</span>
+               <span class="badge b-plus">موسّع</span>
+               <span class="badge b-partial">جزئي</span>
+               <span class="badge b-gap">غير مبني</span>.</p>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>ميزة BUS365</th><th>المقابل في TransitX</th><th>الحالة</th></tr></thead>
+              <tbody>
+                <tr><td>لوحة الإدارة (رحلات، حجوزات، رسوم دخل/مصروف)</td><td>لوحة العمليات + لوحة التحليلات (الشركة) ونظرة عامة للمنصة (الإدارة)</td><td><span class="badge b-plus">موسّع</span></td></tr>
+                <tr><td>حجز/إلغاء/استرداد التذاكر</td><td>وحدة الحجز + مسار الويب + مبيعات الكاونتر؛ إلغاء، استرداد للمحفظة، تقييمات</td><td><span class="badge b-plus">موسّع</span></td></tr>
+                <tr><td>قائمة الرحلة / كشف الركّاب</td><td>كشف ركّاب الرحلة + لوحة السائق المباشرة</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>وقت الحجز (إزالة غير المدفوع)</td><td>حجوزات مقاعد مؤقتة بانتهاء تلقائي</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>الوكيل (إضافة/تعديل، معاملات، عمولة)</td><td>وحدة المبيعات — وكيل، سجل عمولة، تسوية وكيل</td><td><span class="badge b-plus">موسّع</span></td></tr>
+                <tr><td>قائمة الحسابات / المعاملات</td><td>المالية — المدفوعات، المحفظة، معاملات المحفظة</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>قائمة الركّاب</td><td>نموذج الراكب في الحجز + حسابات المستخدمين</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>الموظف / نوع الموظف</td><td>المؤسسة — مورد الموظف (بنطاق الفرع)</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>الدور / الصلاحية / القوائم</td><td>‏spatie/laravel-permission (سياسات وبذور)؛ تنقّل Filament</td><td><span class="badge b-partial">جزئي</span></td></tr>
+                <tr><td>التقارير (التذاكر المباعة، تقرير الوكيل)</td><td>وحدة التقارير — مُنشئ التقارير، تقرير الكاونتر اليومي، أداء السائقين</td><td><span class="badge b-plus">موسّع</span></td></tr>
+                <tr><td>قائمة الاستفسارات</td><td>الموقع — مورد الاستفسارات + نموذج التواصل</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>الموقع / الموقف / الجدول</td><td>الجغرافيا (دولة/محافظة/مدينة/حي/محطة) + العمليات (مسارات/رحلات)</td><td><span class="badge b-plus">موسّع</span></td></tr>
+                <tr><td>طريقة الدفع / البوابة</td><td>بوابات المالية — Paymob، Fawry، Stripe</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>قائمة الأسطول / المركبات</td><td>الأسطول — مركبة، نوع مركبة، مقعد، تخطيط مقاعد</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>قائمة الصلاحية (مستندات المركبة)</td><td>فحوص انتهاء المستندات للمركبات ورخص السائقين</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>قائمة المرافق</td><td>وسائل راحة المركبة / إعداد تخطيط المقاعد</td><td><span class="badge b-partial">جزئي</span></td></tr>
+                <tr><td>الرحلة / الرحلة الفرعية</td><td>مسارات بمحطات مرتّبة + حجز بالمقطع مع إعادة استخدام المقعد</td><td><span class="badge b-plus">موسّع</span></td></tr>
+                <tr><td>قائمة التقييمات</td><td>تقييمات الحجز + صفحة تقييم الحجز للراكب</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>الكوبون</td><td>المالية — مورد الكوبون (حدود استخدام، نطاق تواريخ)</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>الضريبة</td><td>المالية — تعريف ضريبي (يُطبَّق تلقائيًا عند الدفع)</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>المدوّنة</td><td>الموقع — مورد التدوينة + مدوّنة عامة</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>الصفحات (من نحن/الخصوصية/الكوكيز/الشروط/الأسئلة)</td><td>الموقع — مورد صفحة المحتوى + عرض عام للصفحة</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>أقسام الواجهة / الإعلانات / التذييل</td><td>الموقع — مورد قسم الصفحة الرئيسية</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>اللغة / نصوص اللغة</td><td>الإدارة — موردا اللغة والترجمة (عربي/إنجليزي، RTL)</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>إعداد الموقع / البريد / التواصل / الاشتراك</td><td>إدارة محتوى الموقع + قنوات الإشعارات + مشترك النشرة</td><td><span class="badge b-ok">مُغطّى</span></td></tr>
+                <tr><td>نسخ قاعدة البيانات / إعادة الضبط</td><td>على مستوى البنية التحتية / تُدار من المنصة (لا شاشة داخل التطبيق)</td><td><span class="badge b-gap">غير مبني</span></td></tr>
+              </tbody>
+            </table>
+            </div>
+            <div class="note">
+              <strong>الخلاصة:</strong> TransitX يُعدّ مجموعة فائقة (superset) صارمة من BUS365. فبعد تحقيق التكافؤ يضيف
+              تعدّد المستأجرين، والمحفظة الرقمية، والولاء، وتتبّع GPS المباشر، وتطبيقات جوال أصلية (راكب وسائق)،
+              ومساعد ذكاء اصطناعي، وطلبات التأجير الخاص، والدفع بالأقساط، وسياسات الأمتعة، وواجهة REST عامة، وWebhooks
+              صادرة. البندان الوحيدان من BUS365 دون واجهة مخصّصة هما <em>نسخ قاعدة البيانات / إعادة الضبط</em>
+              (يُدار على مستوى البنية التحتية) ومحرّر <em>الأدوار/الصلاحيات</em> المستقل (تُنفّذ الأدوار عبر صلاحيات
+              spatie والسياسات).
+            </div>
+          </section>
+
+          <section id="architecture">
+            <h2><span class="n">04</span>معمارية المنصة</h2>
+            <p>‏TransitX هو تطبيق Laravel <strong>معياري متجانس</strong> (باستخدام <code>nwidart/laravel-modules</code>).
+               تنقسم منطق الأعمال إلى 15 وحدة مستقلّة ضمن <span class="path">Modules/</span>، لكل منها نماذجها
+               وترحيلاتها وخدماتها — وعند اللزوم موارد Filament ومساراتها.</p>
+            <div class="grid">
+              <div class="modcard"><h4>Organization</h4><p>نواة التأجير: المستأجرون، الشركات، الفروع، الموظفون، ونطاق المستأجر والفرع.</p></div>
+              <div class="modcard"><h4>Geography</h4><p>بيانات مرجعية: الدول، المحافظات، المدن، الأحياء، المحطات.</p></div>
+              <div class="modcard"><h4>Fleet</h4><p>المركبات وأنواعها، المقاعد، تخطيطات المقاعد، السائقون، فحص انتهاء المستندات.</p></div>
+              <div class="modcard"><h4>Operations</h4><p>المسارات، محطات المسار، الرحلات، محطات الرحلة، قوالب الرحلات (الجدولة).</p></div>
+              <div class="modcard"><h4>Booking</h4><p>الحجوزات، الركّاب، حجوزات المقاعد المؤقتة، التقييمات، الأمتعة، الأقساط.</p></div>
+              <div class="modcard"><h4>Finance</h4><p>المدفوعات، المحافظ، الكوبونات، الضرائب، نقاط ومكافآت الولاء، البوابات.</p></div>
+              <div class="modcard"><h4>Sales</h4><p>مبيعات الكاونتر/الوكلاء: وكلاء المبيعات، سجل العمولة، التسويات.</p></div>
+              <div class="modcard"><h4>Analytics</h4><p>مقاييس الرحلات والتجميعات اليومية التي تُغذّي اللوحات.</p></div>
+              <div class="modcard"><h4>Reports</h4><p>مُنشئ التقارير ودعم التقارير التشغيلية.</p></div>
+              <div class="modcard"><h4>Notifications</h4><p>تسليم متعدّد القنوات (دفع / SMS / بريد) مع الإعدادات والسجلات.</p></div>
+              <div class="modcard"><h4>AI</h4><p>مساعد حجز حواري (<span class="path">/assistant/chat</span>).</p></div>
+              <div class="modcard"><h4>Identity</h4><p>مساعِدات المصادقة ورموز OTP.</p></div>
+              <div class="modcard"><h4>API</h4><p>بنية واجهة برمجة v1 للجوال/الشركاء.</p></div>
+              <div class="modcard"><h4>Webhooks</h4><p>تسليم Webhooks صادرة إلى الأنظمة الخارجية.</p></div>
+              <div class="modcard"><h4>Website</h4><p>الموقع العام: مسار الحجز، المدوّنة، المحتوى، التأجير، النشرة، التواصل.</p></div>
+            </div>
+          </section>
+
+          <section id="panels">
+            <h2><span class="n">05</span>اللوحات والوصول</h2>
+            <p>تخدم لوحتا Filament جمهورين مختلفين، ولكلٍّ منهما شاشة تسجيل دخول خاصة.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-login.png" alt="تسجيل دخول لوحة الإدارة"><figcaption>دخول لوحة الإدارة (المنصة) — <span class="path">/admin/login</span></figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-login.png" alt="تسجيل دخول لوحة الشركة"><figcaption>دخول لوحة الشركة (المشغّل) — <span class="path">/company/login</span></figcaption></figure>
+            </div>
+            <div class="card">
+              <h3>لوحة الإدارة (المنصة) — <span class="path">/admin</span></h3>
+              <p>لمشغّل المنصة (المشرف العام). دون نطاق مستأجر — يرى المنصة بأكملها. يدير المستأجرين واللغات/الترجمات
+                 والإشراف المالي وكل محتوى الموقع.</p>
+              <dl class="kv">
+                <dt>المزوّد</dt><dd><span class="path">app/Providers/Filament/AdminPanelProvider.php</span></dd>
+                <dt>المعرّف / المسار</dt><dd><code>admin</code> · <span class="path">/admin</span></dd>
+                <dt>السمة</dt><dd>كهرماني</dd>
+              </dl>
+            </div>
+            <div class="card">
+              <h3>لوحة الشركة (المشغّل) — <span class="path">/company</span></h3>
+              <p>لشركات النقل. <strong>متعدّدة المستأجرين</strong> — كل شركة ترى بياناتها فقط، ويُحدَّد المستأجر عبر
+                 اللاحقة (slug) في الرابط. ويُقيَّد مديرو الفروع ببيانات فرعهم فقط.</p>
+              <dl class="kv">
+                <dt>المزوّد</dt><dd><span class="path">app/Providers/Filament/CompanyPanelProvider.php</span></dd>
+                <dt>المعرّف / المسار</dt><dd><code>company</code> · <span class="path">/company</span></dd>
+                <dt>التأجير</dt><dd>مرتبط بـ <code>Modules\Organization\Models\Tenant</code> عبر slug + وسيط <code>BindFilamentTenant</code></dd>
+                <dt>السمة</dt><dd>سماوي</dd>
+              </dl>
+            </div>
+            <div class="note"><strong>حسابات تطوير (مُبذّرة):</strong> <code>admin@transitx.test</code> و
+              <code>demo@transitx.test</code> — كلمة المرور <code>password</code>.</div>
+          </section>
+
+          <section id="tech">
+            <h2><span class="n">06</span>التقنيات المستخدمة</h2>
+            <h4>الواجهة الخلفية</h4>
+            <ul>
+              <li><strong>PHP 8.2+</strong> · إطار <strong>Laravel 12</strong></li>
+              <li><strong>Filament 5.6</strong> (لوحتا الإدارة/الشركة، مبنيّتان على Livewire)</li>
+              <li><strong>nwidart/laravel-modules 13</strong> (معماري معياري متجانس)</li>
+              <li><strong>Sanctum</strong> (مصادقة API)، <strong>Horizon</strong> (الطوابير)، <strong>Reverb</strong> (WebSockets / التتبّع المباشر)</li>
+              <li><strong>Scout + Meilisearch</strong> (بحث تقريبي للمحطات/المسارات)، <strong>Laravel AI</strong> (المساعد)</li>
+              <li>حزم Spatie: permission، media-library، activity-log، laravel-data</li>
+              <li><strong>dompdf</strong> (الفواتير/التذاكر)، <strong>simple-qrcode</strong> (تذاكر QR)</li>
+            </ul>
+            <h4>الواجهة الأمامية والجوال</h4>
+            <ul>
+              <li><strong>Livewire</strong> + <strong>Blade</strong> للموقع العام</li>
+              <li><strong>Vite 7</strong> + <strong>Tailwind CSS 4</strong></li>
+              <li><strong>Flutter 3.5+</strong> تطبيقات جوال (Bloc، go_router، dio، Hive) — نكهتا الراكب والسائق</li>
+            </ul>
+            <h4>البيانات والبنية التحتية</h4>
+            <ul>
+              <li><strong>PostgreSQL 16</strong> (نسخة قراءة اختيارية)، <strong>Redis 7</strong> (تخزين مؤقت/طوابير)</li>
+              <li><strong>Meilisearch</strong> (البحث)، <strong>Reverb</strong> (البثّ)</li>
+            </ul>
+          </section>
+
+          <section id="requirements">
+            <h2><span class="n">07</span>المتطلبات</h2>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>المكوّن</th><th>المُوصى به</th></tr></thead>
+              <tbody>
+                <tr><td>PHP</td><td>8.2+ (يُفضّل 8.4) مع Composer</td></tr>
+                <tr><td>قاعدة البيانات</td><td>PostgreSQL 16 (SQLite مدعوم للتطوير المحلي)</td></tr>
+                <tr><td>التخزين المؤقت / الطوابير</td><td>Redis 7</td></tr>
+                <tr><td>البحث</td><td>Meilisearch 1.x</td></tr>
+                <tr><td>WebSockets</td><td>Laravel Reverb</td></tr>
+                <tr><td>Node.js</td><td>18+ / 20+ (بناء Vite 7)</td></tr>
+                <tr><td>الجوال</td><td>Flutter SDK 3.5+ (لبناء التطبيقات)</td></tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
+
+          <section id="installation">
+            <h2><span class="n">08</span>التثبيت</h2>
+            <ol>
+              <li>استنسخ المشروع وثبّت اعتماديات PHP:
+                <pre><code>composer install</code></pre>
+              </li>
+              <li>انسخ ملف البيئة وولّد مفتاح التطبيق:
+                <pre><code>cp .env.example .env
+php artisan key:generate</code></pre>
+              </li>
+              <li>اضبط <code>.env</code> — عيّن قاعدة البيانات (<code>DB_CONNECTION=pgsql</code> للإنتاج، أو
+                  <code>sqlite</code> للتطوير المحلي)، وRedis، وMeilisearch، وReverb، والبريد، ومفاتيح بوابات الدفع
+                  (Paymob / Fawry / Stripe).</li>
+              <li>نفّذ الترحيلات والبذور:
+                <pre><code>php artisan migrate --seed</code></pre>
+              </li>
+              <li>ابنِ أصول الواجهة الأمامية:
+                <pre><code>npm install
+npm run build</code></pre>
+              </li>
+              <li>شغّل الخدمات المطلوبة (كلٌّ في عمليته):
+                <pre><code>php artisan serve          # الويب
+php artisan reverb:start   # التتبّع المباشر / WebSockets
+php artisan horizon        # الطوابير
+php artisan scout:import   # (اختياري) فهرسة النماذج القابلة للبحث</code></pre>
+              </li>
+              <li>سجّل الدخول إلى لوحة <strong>الإدارة</strong> على <span class="path">/admin</span> وأنشئ أول مستأجر،
+                  ثم سجّل الدخول إلى لوحة <strong>الشركة</strong> على <span class="path">/company</span>.</li>
+              <li><em>(اختياري)</em> ابنِ تطبيقات الجوال من <span class="path">mobile/</span> باستخدام نكهتَي
+                  <code>passenger</code> و<code>driver</code>.</li>
+            </ol>
+            <div class="note warn"><strong>بوابات الجودة:</strong> يأتي المشروع باختبارات Pest، وتحليل PHPStan
+              (larastan) الساكن، ونمط الشيفرة Pint. نفّذ <code>php artisan test</code> و
+              <code>vendor/bin/phpstan analyse</code> و<code>vendor/bin/pint</code> قبل النشر.</div>
+          </section>
+
+          <section id="admin-overview">
+            <h2><span class="n">09</span>لوحة الإدارة (المنصة)</h2>
+            <p>لوحة الإدارة على <span class="path">/admin</span> هي مركز تحكّم المشرف العام. تتضمّن لوحتها أدوات
+               على مستوى المنصة — <strong>نظرة عامة على المنصة</strong> وجدول <strong>أداء المستأجرين</strong> —
+               إضافةً إلى صفحة <strong>تقارير المنصة</strong>.</p>
+            <figure class="shot"><img src="assets/screenshots/admin-dashboard.png" alt="لوحة الإدارة مع نظرة عامة على المنصة"><figcaption>لوحة الإدارة: مؤشّرات على مستوى المنصة وأداء كل مستأجر.</figcaption></figure>
+            <figure class="shot"><img src="assets/screenshots/admin-platform-reports.png" alt="صفحة تقارير المنصة"><figcaption>تقارير المنصة — تقارير عبر المستأجرين.</figcaption></figure>
+          </section>
+
+          <section id="tenants">
+            <h3>المستأجرون (الشركات)</h3>
+            <p>أضِف شركة نقل جديدة بإنشاء <strong>مستأجر</strong>. كل مستأجر بيئة معزولة تمامًا. تُدار المستأجرون تحت
+               <strong>Tenants</strong> في لوحة الإدارة؛ ثم يسجّل مدير الشركة الدخول إلى لوحة الشركة لإعداد الفروع
+               والموظفين والمسارات والأسطول.</p>
+            <figure class="shot"><img src="assets/screenshots/admin-tenants.png" alt="قائمة المستأجرين"><figcaption>قائمة المستأجرين — إضافة الشركات وإدارتها على المنصة.</figcaption></figure>
+          </section>
+
+          <section id="languages">
+            <h3>اللغات والترجمات</h3>
+            <p>يأتي TransitX ثنائي اللغة (الإنجليزية والعربية مع RTL). أدِر اللغات المتاحة تحت <strong>Languages</strong>،
+               وحرّر كل نصوص الواجهة تحت <strong>Translations</strong> — وهو ما يقابل قائمتَي اللغة ونصوص اللغة في BUS365.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-languages.png" alt="قائمة اللغات"><figcaption>اللغات</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-translations.png" alt="مدير الترجمات"><figcaption>نصوص الترجمة</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="admin-finance">
+            <h3>الإشراف المالي</h3>
+            <p>موارد المالية على مستوى المنصة مُسجّلة في لوحة الإدارة: <strong>المدفوعات</strong> و<strong>المحافظ</strong>
+               و<strong>الكوبونات</strong>. استخدمها لمراجعة المعاملات عبر المستأجرين وإدارة أكواد الخصم.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-payments.png" alt="قائمة المدفوعات"><figcaption>المدفوعات</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-coupons.png" alt="قائمة الكوبونات"><figcaption>الكوبونات</figcaption></figure>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/admin-wallets.png" alt="قائمة المحافظ"><figcaption>محافظ الركّاب.</figcaption></figure>
+          </section>
+
+          <section id="website-cms">
+            <h3>الموقع وإدارة المحتوى</h3>
+            <p>يُدار كل محتوى الموقع العام من لوحة الإدارة:</p>
+            <ul>
+              <li><strong>أقسام الصفحة الرئيسية</strong> — ما يقابل الأقسام One–Seven في BUS365، واللافتات/الإعلانات، ومحتوى التذييل.</li>
+              <li><strong>صفحات المحتوى</strong> — من نحن، الخدمات، الأسئلة الشائعة، الشروط، الخصوصية، الكوكيز، وأي صفحة مخصّصة.</li>
+              <li><strong>التدوينات</strong> — مدوّنة كاملة بـ slugs.</li>
+              <li><strong>مشتركو النشرة</strong> — يُلتقطون من نموذج الاشتراك العام.</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-homepage-sections.png" alt="أقسام الصفحة الرئيسية"><figcaption>أقسام الصفحة الرئيسية</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-cms-pages.png" alt="صفحات المحتوى"><figcaption>صفحات المحتوى</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-blog-posts.png" alt="التدوينات"><figcaption>التدوينات</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-newsletter.png" alt="مشتركو النشرة"><figcaption>مشتركو النشرة</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="charter-inquiries">
+            <h3>طلبات التأجير والاستفسارات</h3>
+            <p><strong>طلبات التأجير</strong> تجمع استفسارات الحافلات الخاصة المُرسلة من نموذج
+               <span class="path">/private-bus</span> العام (مسار الحالة: قيد الانتظار → تم التواصل → عرض سعر → مؤكّد →
+               ملغى). و<strong>الاستفسارات</strong> تجمع رسائل نموذج التواصل العامة.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-charter-requests.png" alt="طلبات التأجير"><figcaption>طلبات التأجير</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-inquiries.png" alt="الاستفسارات"><figcaption>الاستفسارات</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="company-overview">
+            <h2><span class="n">10</span>لوحة الشركة (المشغّل)</h2>
+            <p>لوحة الشركة على <span class="path">/company</span> هي حيث تُدير شركة النقل عملياتها. كل شيء مُقيَّد
+               بالمستأجر — لا يرى المشغّلون سوى بياناتهم.</p>
+            <figure class="shot"><img src="assets/screenshots/company-dashboard.png" alt="لوحة الشركة"><figcaption>لوحة الشركة للمستأجر المُختار.</figcaption></figure>
+          </section>
+
+          <section id="org">
+            <h3>الشركة والفروع والموظفون</h3>
+            <ul>
+              <li><strong>الشركة</strong> — ملف المشغّل وإعداداته.</li>
+              <li><strong>الفروع</strong> — المكاتب/المستودعات الفعلية؛ ويُقيَّد مديرو الفروع ببيانات فرعهم.</li>
+              <li><strong>الموظفون</strong> — سجلات الطاقم (ما يقابل الموظف ونوع الموظف في BUS365).</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-branches.png" alt="الفروع"><figcaption>الفروع</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-employees.png" alt="الموظفون"><figcaption>الموظفون</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="geography">
+            <h3>المحطات والجغرافيا</h3>
+            <p>أدِر <strong>المحطات</strong> (ما يقابل الموقع/الموقف في BUS365). تقع المحطات ضمن تسلسل جغرافي
+               دولة → محافظة → مدينة → حي، وهي نقاط الصعود/النزول التي تتكوّن منها المسارات.</p>
+            <figure class="shot"><img src="assets/screenshots/company-stations.png" alt="قائمة المحطات"><figcaption>المحطات — نقاط الصعود/النزول المستخدمة لبناء المسارات.</figcaption></figure>
+          </section>
+
+          <section id="fleet">
+            <h3>الأسطول والمركبات وتخطيطات المقاعد</h3>
+            <ul>
+              <li><strong>المركبات</strong> — كل حافلة/مركبة بمستنداتها ووسائل راحتها (المرافق).</li>
+              <li><strong>أنواع المركبات</strong> — فئات تُستخدم لتصفية البحث وقواعد الأجرة.</li>
+              <li><strong>تخطيطات المقاعد</strong> — خرائط مقاعد مرئية تُستخدم لاختيار المقعد عند الحجز.</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-vehicles.png" alt="المركبات"><figcaption>المركبات</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-vehicle-types.png" alt="أنواع المركبات"><figcaption>أنواع المركبات</figcaption></figure>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/company-seat-layouts.png" alt="تخطيطات المقاعد"><figcaption>تخطيطات المقاعد — خرائط مقاعد مرئية.</figcaption></figure>
+          </section>
+
+          <section id="drivers">
+            <h3>السائقون والصلاحية</h3>
+            <p>أدِر <strong>السائقين</strong> وأسنِدهم إلى الرحلات. يُشغّل TransitX فحص انتهاء المستندات
+               (<span class="path">Modules/Fleet/app/Console/CheckExpiringDocumentsCommand.php</span>) الذي يُبرز شهادات
+               صلاحية المركبات ورخص السائقين المقتربة من الانتهاء — وهو ما يقابل قائمة الصلاحية في BUS365، ولكن آليًا.</p>
+            <figure class="shot"><img src="assets/screenshots/company-drivers.png" alt="قائمة السائقين"><figcaption>السائقون — الإسناد وتتبّع انتهاء المستندات.</figcaption></figure>
+          </section>
+
+          <section id="routes-trips">
+            <h3>المسارات والرحلات</h3>
+            <ul>
+              <li><strong>المسارات</strong> — قائمة محطات مرتّبة بإزاحات المغادرة (تحلّ محلّ الرحلة + الرحلة الفرعية في BUS365؛ كل مقطع بين محطتين قابل للحجز).</li>
+              <li><strong>الرحلات</strong> — تشغيل مجدول لمسار بمركبة وسائق مُسندين في تاريخ/وقت. تُحسب إتاحة المقاعد لكل مقطع، ما يتيح إعادة استخدام المقعد ديناميكيًا.</li>
+              <li>تتيح قوالب الرحلات توليد الجداول المتكرّرة بسرعة.</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-routes.png" alt="المسارات"><figcaption>المسارات</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-trips.png" alt="الرحلات"><figcaption>الرحلات</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="taxes-coupons">
+            <h3>الضرائب والكوبونات</h3>
+            <p>عرّف <strong>تعريفات الضرائب</strong> التي تُطبَّق تلقائيًا على الأجرة عند الدفع، وأنشئ <strong>كوبونات</strong>
+               بقيم خصم وحدود استخدام ونطاقات صلاحية. (تُدار الكوبونات من لوحة الإدارة وتُحترم عبر مسار الحجز.)</p>
+            <figure class="shot"><img src="assets/screenshots/company-taxes.png" alt="تعريفات الضرائب"><figcaption>تعريفات الضرائب — تُطبَّق تلقائيًا عند الدفع.</figcaption></figure>
+          </section>
+
+          <section id="sales">
+            <h3>وكلاء المبيعات ومبيعات الكاونتر</h3>
+            <ul>
+              <li><strong>وكلاء المبيعات</strong> — وكلاء بنسبة عمولة (بالنقاط الأساسية)؛ كل عملية بيع تُسجّل قيدًا غير قابل للتعديل في سجل العمولة، ويُسوّى عبر تسويات الوكيل.</li>
+              <li><strong>مبيعات الكاونتر</strong> — صفحة مخصّصة لحجوزات الزائرين على كاونتر الفرع.</li>
+              <li><strong>تقرير الكاونتر اليومي</strong> — مطابقة نهاية اليوم لموظّفي الكاونتر.</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-sales-agents.png" alt="وكلاء المبيعات"><figcaption>وكلاء المبيعات</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-counter-sales.png" alt="مبيعات الكاونتر"><figcaption>مبيعات الكاونتر</figcaption></figure>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/company-counter-report.png" alt="تقرير الكاونتر اليومي"><figcaption>تقرير الكاونتر اليومي — مطابقة نهاية اليوم.</figcaption></figure>
+          </section>
+
+          <section id="dashboards">
+            <h3>لوحتا العمليات والتحليلات</h3>
+            <ul>
+              <li><strong>لوحة العمليات</strong> — عرض مباشر لرحلات اليوم والحجوزات وكشوف الركّاب.</li>
+              <li><strong>لوحة التحليلات</strong> — اتجاهات الإيرادات والطلب من مقاييس الرحلات والتجميعات اليومية (رسوم الدخل/المصروف في BUS365، وأكثر).</li>
+            </ul>
+            <figure class="shot"><img src="assets/screenshots/company-operations.png" alt="لوحة العمليات المباشرة"><figcaption>لوحة العمليات المباشرة — الرحلات النشطة مع حالة كل رحلة.</figcaption></figure>
+            <figure class="shot"><img src="assets/screenshots/company-analytics.png" alt="لوحة التحليلات"><figcaption>لوحة التحليلات — اتجاهات الإيرادات والطلب.</figcaption></figure>
+          </section>
+
+          <section id="reports">
+            <h3>التقارير</h3>
+            <p>إلى جانب اللوحات، تقدّم لوحة الشركة <strong>مُنشئ تقارير</strong>، وتقرير <strong>أداء السائقين</strong>،
+               و<strong>تقرير الكاونتر اليومي</strong> — تغطّي تقريرَي التذاكر المباعة والوكيل في BUS365، وتتجاوزهما.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-reports.png" alt="مُنشئ التقارير"><figcaption>مُنشئ التقارير</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-driver-performance.png" alt="أداء السائقين"><figcaption>أداء السائقين</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="public-web">
+            <h2><span class="n">11</span>الموقع العام</h2>
+            <p>الموقع الموجّه للركّاب مبني بـ Livewire ويُقدَّم تحت بادئة لغة اختيارية
+               (<span class="path">/{locale?}</span>، en|ar). أهمّ الصفحات العامة:</p>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>الصفحة</th><th>المسار</th></tr></thead>
+              <tbody>
+                <tr><td>الرئيسية</td><td><span class="path">/</span></td></tr>
+                <tr><td>الدخول / التسجيل</td><td><span class="path">/login</span> · <span class="path">/register</span></td></tr>
+                <tr><td>بحث الحجز</td><td><span class="path">/booking</span></td></tr>
+                <tr><td>اختيار المقعد</td><td><span class="path">/booking/seats/{trip}</span></td></tr>
+                <tr><td>الدفع</td><td><span class="path">/booking/checkout/{trip}</span></td></tr>
+                <tr><td>تأكيد الحجز</td><td><span class="path">/booking/confirmation/{bookingId}</span></td></tr>
+                <tr><td>الاستعلام عن تذكرة</td><td><span class="path">/ticket/lookup</span></td></tr>
+                <tr><td>رحلاتي / السجل</td><td><span class="path">/my-trips</span></td></tr>
+                <tr><td>تقييم حجز</td><td><span class="path">/my-trips/{bookingId}/rate</span></td></tr>
+                <tr><td>المحفظة</td><td><span class="path">/wallet</span></td></tr>
+                <tr><td>الولاء</td><td><span class="path">/loyalty</span></td></tr>
+                <tr><td>تتبّع الرحلة مباشرة</td><td><span class="path">/tracking/{tripId}</span></td></tr>
+                <tr><td>المدوّنة</td><td><span class="path">/blog</span> · <span class="path">/blog/{slug}</span></td></tr>
+                <tr><td>صفحات المحتوى</td><td><span class="path">/page/{slug}</span></td></tr>
+                <tr><td>الحافلة الخاصة / التأجير</td><td><span class="path">/private-bus</span></td></tr>
+                <tr><td>التواصل</td><td><span class="path">/contact</span></td></tr>
+              </tbody>
+            </table>
+            </div>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/blog.png" alt="المدوّنة العامة"><figcaption>المدوّنة</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/private-bus.png" alt="نموذج طلب الحافلة الخاصة"><figcaption>طلب الحافلة الخاصة / التأجير</figcaption></figure>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/contact.png" alt="نموذج التواصل"><figcaption>نموذج التواصل — يغذّي قائمة الاستفسارات في الإدارة.</figcaption></figure>
+          </section>
+
+          <section id="booking-flow">
+            <h3>مسار الحجز</h3>
+            <ol>
+              <li><strong>البحث</strong> — المصدر والوجهة والتاريخ؛ مع خيار الذهاب والعودة. يمكن تصفية النتائج حسب نوع المركبة ووقت اليوم والحدّ الأقصى للأجرة، وترتيبها.</li>
+              <li><strong>اختيار المقعد</strong> — اختر المقاعد على خريطة مقاعد المركبة للمقطع المحدّد.</li>
+              <li><strong>الدفع</strong> — طبّق كوبونًا، وتُضاف الضرائب تلقائيًا، واختر الدفع (محفظة أو بوابة). تُدمج مقاطع الذهاب والعودة في دفعة واحدة بمرجع مجموعة مشترك وخصم ذهاب وعودة.</li>
+              <li><strong>التأكيد</strong> — مرجع الحجز وتعيين المقعد وتذكرة QR إلكترونية مع طباعة / حفظ PDF.</li>
+            </ol>
+            <figure class="shot"><img src="assets/screenshots/booking.png" alt="بحث الحجز"><figcaption>بحث الحجز — المصدر والوجهة والتاريخ وخيار الذهاب والعودة.</figcaption></figure>
+          </section>
+
+          <section id="wallet-loyalty">
+            <h3>المحفظة والولاء</h3>
+            <p>يشحن الركّاب <strong>محفظة رقمية</strong>، ويدفعون للحجوزات من الرصيد، ويطّلعون على سجل المعاملات الكامل.
+               وتُسترد الإلغاءات تلقائيًا إلى المحفظة. ويمنح برنامج <strong>الولاء</strong> نقاطًا على الحجوزات قابلة
+               للاستبدال بمكافآت.</p>
+          </section>
+
+          <section id="tracking">
+            <h3>التتبّع المباشر</h3>
+            <p>بمجرّد أن يُعلّم السائق الرحلة بأنها انطلقت، يُبثّ موقعها عبر GPS لحظيًا (Laravel Reverb) إلى صفحة تتبّع
+               الراكب على <span class="path">/tracking/{tripId}</span>.</p>
+          </section>
+
+          <section id="mobile">
+            <h3>تطبيقات الجوال</h3>
+            <p>يتشارك تطبيقا Flutter شيفرة واحدة عبر النكهات:</p>
+            <ul>
+              <li><strong>تطبيق الراكب</strong> — المصادقة، بحث الرحلات واختيار المقاعد، الدفع، حجوزاتي، تذكرة QR، المحفظة، الإشعارات، مساعد الذكاء الاصطناعي.</li>
+              <li><strong>تطبيق السائق</strong> — رحلات اليوم المُسندة، كشف الركّاب، ماسح QR للصعود، تحديثات حالة الرحلة، بثّ GPS.</li>
+            </ul>
+            <p>يستخدم الزمن الحقيقي قنوات بروتوكول Pusher (مرتبطة بـ Reverb)؛ والدفع عبر Firebase؛ وQR عبر
+               qr_flutter / mobile_scanner؛ وGPS عبر geolocator.</p>
+          </section>
+
+          <section id="payments">
+            <h2><span class="n">12</span>المدفوعات والبوابات</h2>
+            <p>تُعالَج المدفوعات في وحدة المالية عبر واجهة بوابة موحّدة. ثلاث بوابات مدمجة (موجّهة لمصر، إضافةً للبطاقات):</p>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>البوابة</th><th>الاستخدام</th><th>Webhook</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Paymob</strong></td><td>بطاقة + محفظة موبايل (iframe)</td><td><span class="path">POST /api/v1/payments/webhooks/paymob</span></td></tr>
+                <tr><td><strong>Fawry</strong></td><td>مرجع/نقدي وبطاقة</td><td><span class="path">POST /api/v1/payments/webhooks/fawry</span></td></tr>
+                <tr><td><strong>Stripe</strong></td><td>بطاقات دولية</td><td><span class="path">POST /api/v1/payments/webhooks/stripe</span></td></tr>
+              </tbody>
+            </table>
+            </div>
+            <p>تُضبط مفاتيح البوابات في <code>config/services.php</code> عبر <code>.env</code>. وتدعم المحفظة الشحن
+               عبر هذه البوابات، وتُسجّل كل حركة كمعاملة محفظة.</p>
+          </section>
+
+          <section id="api">
+            <h2><span class="n">13</span>واجهة البرمجة (v1)</h2>
+            <p>تُشغّل واجهة REST مُصدَّرة (بمصادقة Sanctum) تطبيقات الجوال وتكاملات الشركاء. تقع المسارات تحت
+               <span class="path">routes/api/v1/</span> بالبادئة <span class="path">api/v1</span>.</p>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>المجموعة</th><th>الغرض</th></tr></thead>
+              <tbody>
+                <tr><td>auth</td><td>الدخول، التسجيل، إرسال/تحقق OTP، الخروج</td></tr>
+                <tr><td>booking</td><td>سرد/إنشاء/إلغاء الحجوزات، إضافة دفعة، تقييم، صعود، فاتورة، سياسة الأمتعة</td></tr>
+                <tr><td>operations</td><td>سرد الرحلات، إتاحة مقاعد الرحلة</td></tr>
+                <tr><td>geography / locations</td><td>سرد المحطات؛ مشاركة/جلب/إيقاف GPS الرحلة المباشر</td></tr>
+                <tr><td>driver</td><td>رحلات السائق، الكشف، تحديث حالة الرحلة، بثّ GPS</td></tr>
+                <tr><td>finance</td><td>webhooks الدفع، طرق الدفع، شحن/رصيد/معاملات المحفظة</td></tr>
+                <tr><td>sales</td><td>حجوزات الكاونتر، تقرير الكاونتر اليومي</td></tr>
+                <tr><td>organization</td><td>سرد الفروع وتفاصيلها</td></tr>
+                <tr><td>notifications</td><td>تسجيل/إزالة رموز أجهزة الدفع</td></tr>
+                <tr><td>ai</td><td>محادثة المساعد</td></tr>
+                <tr><td>webhooks</td><td>إدارة Webhooks، سرد عمليات التسليم، تدوير السرّ</td></tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
+
+          <section id="tenancy">
+            <h2><span class="n">14</span>تعدّد المستأجرين والأمان</h2>
+            <ul>
+              <li>المستأجر هو <code>Modules\Organization\Models\Tenant</code>؛ وتحلّه لوحة الشركة عبر slug الرابط.</li>
+              <li>تستخدم النماذج المملوكة للمستأجر سمة <code>BelongsToTenant</code> التي تضيف نطاقًا عامًا وتملأ <code>tenant_id</code> تلقائيًا عند الإنشاء — فيُعزل كل استعلام تلقائيًا للمستأجر الحالي.</li>
+              <li>يقيّد النطاق الفرعي على مستوى الفرع (<code>HasBranchScope</code>) مديري الفروع بفرعهم.</li>
+              <li>يُعيد الوصول عبر المستأجرين من الـ API استجابة <strong>غير موجود</strong> — فلا يكشف النظام أن مورد مستأجر آخر موجود أصلًا.</li>
+              <li>تعمل مستمعات الطوابير دون مستأجر مرتبط، لذا تُقيّد المهام الخلفية نفسها صراحةً بمعرّف مستأجر الحدث.</li>
+            </ul>
+          </section>
+
+          <section id="notifications">
+            <h2><span class="n">15</span>الإشعارات والـ Webhooks</h2>
+            <p>تسلّم وحدة <strong>Notifications</strong> الرسائل عبر قنوات الدفع وSMS والبريد مع إعداد لكل قناة وسجلات
+               تسليم. وترسل وحدة <strong>Webhooks</strong> الأحداث الصادرة إلى الأنظمة الخارجية، مع إدارة كاملة وسجل
+               تسليم وتدوير للسرّ — لتكامل TransitX مع أدوات الشركة القائمة.</p>
+          </section>
+
+          <section id="support">
+            <h2><span class="n">16</span>الدعم</h2>
+            <p>معايير هندسة TransitX موثّقة في <span class="path">docs/Engineering/</span> (ENG-000 … ENG-024). وتوجد
+               مواصفة المنصة تحت <span class="path">specs/001-transitx-platform-specification/</span>.</p>
+            <p>بوابات الجودة: <code>php artisan test</code>، <code>vendor/bin/phpstan analyse</code>،
+               <code>vendor/bin/pint</code>. ويُشغّل التكامل المستمر Pint وPHPStan وبوابة تغطية 80%.</p>
+          </section>
+
+          <footer>
+            دليل منصة TransitX · منصة نقل سحابية متعدّدة المستأجرين مبنية على Laravel 12 وFilament 5.
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <div id="lb"><img src="" alt="" /></div>
+
+    <script>
+      (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a[href^="#"]'));
+        var map = {};
+        links.forEach(function (a) {
+          var el = document.getElementById(a.getAttribute('href').slice(1));
+          if (el) map[el.id] = a;
+        });
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              links.forEach(function (l) { l.classList.remove('active'); });
+              if (map[entry.target.id]) map[entry.target.id].classList.add('active');
+            }
+          });
+        }, { rootMargin: '-10% 0px -80% 0px', threshold: 0 });
+        Object.keys(map).forEach(function (id) { observer.observe(document.getElementById(id)); });
+      })();
+      (function () {
+        var lb = document.getElementById('lb'), lbImg = lb.querySelector('img');
+        document.querySelectorAll('.shot img').forEach(function (img) {
+          img.addEventListener('click', function () { lbImg.src = img.src; lb.classList.add('open'); });
+        });
+        lb.addEventListener('click', function () { lb.classList.remove('open'); lbImg.src = ''; });
+      })();
+    </script>
+  </body>
+</html>

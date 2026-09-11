@@ -38,6 +38,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.operational' => EnsureTenantIsOperational::class,
             'set.locale' => SetLocale::class,
         ]);
+
+        $middleware->redirectGuestsTo(fn () => route('website.login', ['locale' => app()->getLocale()]));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

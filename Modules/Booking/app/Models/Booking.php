@@ -156,6 +156,14 @@ class Booking extends BaseModel
     }
 
     /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne<Rating, $this>
+     */
+    public function rating(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Rating::class);
+    }
+
+    /**
      * Transition status with guard check.
      *
      * @throws \InvalidArgumentException

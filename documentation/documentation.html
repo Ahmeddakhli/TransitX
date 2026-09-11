@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TransitX — Platform Documentation</title>
+    <style>
+      :root {
+        --bg: #f6f8fb;
+        --surface: #ffffff;
+        --surface-2: #f0f3f8;
+        --border: #e2e8f0;
+        --text: #1e293b;
+        --muted: #64748b;
+        --brand: #0ea5e9;
+        --brand-dark: #0369a1;
+        --accent: #f59e0b;
+        --ok: #16a34a;
+        --warn: #d97706;
+        --gap: #dc2626;
+        --code-bg: #0f172a;
+        --code-text: #e2e8f0;
+        --sidebar-w: 300px;
+        --radius: 12px;
+        --shadow: 0 1px 3px rgba(15, 23, 42, .08), 0 8px 24px rgba(15, 23, 42, .04);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1120;
+          --surface: #111827;
+          --surface-2: #172033;
+          --border: #223049;
+          --text: #e5edf7;
+          --muted: #94a3b8;
+          --brand: #38bdf8;
+          --brand-dark: #7dd3fc;
+          --code-bg: #060b16;
+          --shadow: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--brand-dark); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      code {
+        font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+        font-size: .88em;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        padding: .1em .4em;
+        border-radius: 6px;
+      }
+      pre {
+        background: var(--code-bg);
+        color: var(--code-text);
+        padding: 16px 18px;
+        border-radius: var(--radius);
+        overflow-x: auto;
+        font-size: .85rem;
+        line-height: 1.6;
+      }
+      pre code { background: none; border: none; padding: 0; color: inherit; }
+
+      .layout { display: flex; min-height: 100vh; }
+      .sidebar {
+        width: var(--sidebar-w);
+        flex: 0 0 var(--sidebar-w);
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        padding: 0 0 40px;
+      }
+      .brand {
+        padding: 24px 22px 18px;
+        border-bottom: 1px solid var(--border);
+        position: sticky; top: 0;
+        background: var(--surface);
+        z-index: 2;
+      }
+      .brand .logo { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.35rem; letter-spacing: -.02em; }
+      .brand .mark {
+        width: 38px; height: 38px; border-radius: 10px;
+        background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+        display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 1.1rem;
+        box-shadow: 0 4px 12px rgba(14,165,233,.35);
+      }
+      .brand .tag { color: var(--muted); font-size: .78rem; margin-top: 6px; }
+      .brand .langlink { margin-top: 12px; font-size: .8rem; }
+      nav.toc { padding: 14px 12px; }
+      nav.toc .group { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: .68rem; font-weight: 700; padding: 16px 12px 6px; }
+      nav.toc a { display: block; padding: 6px 12px; border-radius: 8px; color: var(--text); font-size: .88rem; border-left: 2px solid transparent; }
+      nav.toc a:hover { background: var(--surface-2); text-decoration: none; }
+      nav.toc a.active { color: var(--brand-dark); background: var(--surface-2); border-left-color: var(--brand); font-weight: 600; }
+
+      .content { flex: 1 1 auto; min-width: 0; padding: 0 clamp(20px, 5vw, 72px); }
+      .content-inner { max-width: 900px; margin: 0 auto; padding: 48px 0 120px; }
+      .hero {
+        background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+        color: #fff; border-radius: 18px; padding: 42px 40px; margin-bottom: 40px; box-shadow: var(--shadow);
+      }
+      .hero h1 { margin: 0 0 10px; font-size: 2.2rem; letter-spacing: -.03em; }
+      .hero p { margin: 0; opacity: .95; font-size: 1.05rem; max-width: 60ch; }
+      .hero .pills { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+      .hero .pills span { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); padding: 5px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+
+      section { scroll-margin-top: 20px; margin-bottom: 52px; }
+      h2 { font-size: 1.6rem; letter-spacing: -.02em; margin: 0 0 6px; padding-bottom: 10px; border-bottom: 2px solid var(--border); }
+      h2 .n { color: var(--brand); font-weight: 800; margin-right: 10px; }
+      h3 { font-size: 1.15rem; margin: 30px 0 8px; }
+      h4 { font-size: .98rem; margin: 20px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing:.05em; }
+      p { margin: 10px 0; }
+      ul, ol { padding-left: 22px; }
+      li { margin: 5px 0; }
+
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow); margin: 16px 0; }
+      .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+      .modcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+      .modcard h4 { color: var(--brand-dark); text-transform: none; letter-spacing: 0; font-size: .95rem; margin: 0 0 6px; }
+      .modcard p { margin: 0; font-size: .86rem; color: var(--muted); }
+
+      table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: .9rem; background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+      thead th { background: var(--surface-2); text-align: left; padding: 11px 14px; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-bottom: 1px solid var(--border); }
+      td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+      tbody tr:last-child td { border-bottom: none; }
+      .table-scroll { overflow-x: auto; }
+
+      .badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+      .b-ok { background: rgba(22,163,74,.14); color: var(--ok); }
+      .b-plus { background: rgba(14,165,233,.16); color: var(--brand-dark); }
+      .b-gap { background: rgba(220,38,38,.14); color: var(--gap); }
+      .b-partial { background: rgba(217,119,6,.16); color: var(--warn); }
+
+      .note { border-left: 4px solid var(--brand); background: var(--surface-2); padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+      .note.warn { border-left-color: var(--accent); }
+      .note strong { color: var(--brand-dark); }
+
+      .kv { display: grid; grid-template-columns: 190px 1fr; gap: 6px 18px; font-size: .9rem; }
+      .kv dt { color: var(--muted); font-weight: 600; }
+      .kv dd { margin: 0; }
+
+      .path { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: .82rem; color: var(--brand-dark); }
+
+      /* Screenshots */
+      .shot { margin: 20px 0; }
+      .shot img { width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); cursor: zoom-in; background: var(--surface); }
+      .shot figcaption { font-size: .8rem; color: var(--muted); margin-top: 8px; text-align: center; }
+      .shots-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 20px 0; }
+      .shots-2 .shot { margin: 0; }
+      @media (max-width: 680px) { .shots-2 { grid-template-columns: 1fr; } }
+      /* Lightbox */
+      #lb { position: fixed; inset: 0; background: rgba(2,6,23,.85); display: none; align-items: center; justify-content: center; z-index: 100; padding: 24px; cursor: zoom-out; }
+      #lb.open { display: flex; }
+      #lb img { max-width: 96vw; max-height: 92vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+
+      .topbar { display: none; }
+      @media (max-width: 900px) {
+        .sidebar { display: none; }
+        .content { padding: 0 18px; }
+        .topbar { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+        .topbar .mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, var(--brand), var(--brand-dark)); display:grid; place-items:center; color:#fff; font-weight:900; }
+        .kv { grid-template-columns: 1fr; }
+        .shots-2 { grid-template-columns: 1fr; }
+      }
+      footer { border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; padding: 24px 0; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div class="topbar"><span class="mark">T</span><strong>TransitX Documentation</strong></div>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo"><span class="mark">T</span> TransitX</div>
+          <div class="tag">Multi-Tenant Transportation Platform · Documentation</div>
+          <div class="langlink"><a href="documentation_ar.html">العربية &rarr;</a></div>
+        </div>
+        <nav class="toc" id="toc">
+          <div class="group">Getting Started</div>
+          <a href="#introduction">Introduction</a>
+          <a href="#key-features">Key Features</a>
+          <a href="#parity">Feature Parity vs BUS365</a>
+          <a href="#architecture">Platform Architecture</a>
+          <a href="#panels">Panels &amp; Access</a>
+          <a href="#tech">Technologies Used</a>
+          <a href="#requirements">Requirements</a>
+          <a href="#installation">Installation</a>
+
+          <div class="group">Admin (Platform) Panel</div>
+          <a href="#admin-overview">Admin Overview</a>
+          <a href="#tenants">Tenants (Companies)</a>
+          <a href="#languages">Languages &amp; Translations</a>
+          <a href="#admin-finance">Finance Oversight</a>
+          <a href="#website-cms">Website &amp; CMS</a>
+          <a href="#charter-inquiries">Charter &amp; Inquiries</a>
+
+          <div class="group">Company (Operator) Panel</div>
+          <a href="#company-overview">Company Overview</a>
+          <a href="#org">Company, Branches &amp; Employees</a>
+          <a href="#geography">Stations &amp; Geography</a>
+          <a href="#fleet">Fleet, Vehicles &amp; Seats</a>
+          <a href="#drivers">Drivers &amp; Fitness</a>
+          <a href="#routes-trips">Routes &amp; Trips</a>
+          <a href="#taxes-coupons">Taxes &amp; Coupons</a>
+          <a href="#sales">Sales Agents &amp; Counter Sales</a>
+          <a href="#dashboards">Operations &amp; Analytics</a>
+          <a href="#reports">Reports</a>
+
+          <div class="group">Passenger Experience</div>
+          <a href="#public-web">Public Website</a>
+          <a href="#booking-flow">Booking Flow</a>
+          <a href="#wallet-loyalty">Wallet &amp; Loyalty</a>
+          <a href="#tracking">Live Tracking</a>
+          <a href="#mobile">Mobile Apps</a>
+
+          <div class="group">Platform Services</div>
+          <a href="#payments">Payments &amp; Gateways</a>
+          <a href="#api">API (v1)</a>
+          <a href="#tenancy">Multi-Tenancy &amp; Security</a>
+          <a href="#notifications">Notifications &amp; Webhooks</a>
+          <a href="#support">Support</a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <div class="content-inner">
+
+          <div class="hero">
+            <h1>TransitX Platform Documentation</h1>
+            <p>TransitX is a multi-tenant SaaS operating system for transportation companies — from scheduling
+               trips and managing fleets to collecting payments, analyzing demand, and serving passengers through
+               web and mobile apps.</p>
+            <div class="pills">
+              <span>Laravel 12</span><span>Filament 5</span><span>Modular Monolith</span>
+              <span>PostgreSQL 16</span><span>Flutter Apps</span><span>Multi-Tenant</span><span>EN / AR</span>
+            </div>
+          </div>
+
+          <section id="introduction">
+            <h2><span class="n">01</span>Introduction</h2>
+            <p>Unlike a single-company bus booking script, TransitX is the end-to-end platform that many
+               transportation businesses run their entire operation on. Each company is an isolated
+               <strong>tenant</strong> with its own branches, fleet, routes, staff, branding, and data — all sharing
+               one platform.</p>
+            <p>The system is organized into three surfaces:</p>
+            <div class="grid">
+              <div class="modcard"><h4>Admin (Platform) Panel</h4><p>Super-admin control at <span class="path">/admin</span> — onboard tenants, manage languages, oversee finance, publish website &amp; CMS content.</p></div>
+              <div class="modcard"><h4>Company (Operator) Panel</h4><p>Tenant back office at <span class="path">/company</span> — fleet, routes, trips, staff, agents, counter sales, analytics &amp; reports.</p></div>
+              <div class="modcard"><h4>Passenger &amp; Driver Apps</h4><p>Public website plus Flutter mobile apps for passengers (search, book, wallet) and drivers (manifest, boarding, GPS).</p></div>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/home.png" alt="TransitX public homepage"><figcaption>The passenger-facing public website (booking search on the homepage).</figcaption></figure>
+          </section>
+
+          <section id="key-features">
+            <h2><span class="n">02</span>Key Features</h2>
+            <ol>
+              <li><strong>Multi-tenant SaaS</strong> — complete data isolation per company, branch-level sub-scoping, per-tenant branding, subscription plans.</li>
+              <li><strong>Segment-based booking with dynamic seat reuse</strong> — one physical seat can be sold to different passengers on non-overlapping legs of the same trip.</li>
+              <li><strong>Full booking lifecycle</strong> — search → seat selection → checkout → confirmation, plus cancel, refund, rating, invoice (PDF) and QR e-tickets.</li>
+              <li><strong>Round-trip &amp; combined booking</strong> — outbound + return booked in one payment under a shared group reference, with round-trip discount.</li>
+              <li><strong>Digital wallet</strong> — top-up, transaction history, wallet-paid bookings, automatic refunds on cancellation.</li>
+              <li><strong>Loyalty program</strong> — points earned on bookings, redeemable rewards.</li>
+              <li><strong>Coupons &amp; taxes</strong> — discount codes with usage limits and date ranges; configurable tax definitions applied automatically at checkout.</li>
+              <li><strong>Fleet management</strong> — vehicles, vehicle types, custom seat layouts, amenities, and expiring-document (fitness/license) alerts.</li>
+              <li><strong>Operations scheduling</strong> — routes with ordered stops, trip templates, scheduled trips, live trip manifests.</li>
+              <li><strong>Live GPS tracking</strong> — real-time trip location broadcast to passengers via WebSockets (Laravel Reverb).</li>
+              <li><strong>Driver mobile experience</strong> — assigned trips, passenger manifest, QR boarding scan, trip-status &amp; GPS updates.</li>
+              <li><strong>Counter &amp; agent sales</strong> — walk-in counter bookings, sales agents with commission ledgers and settlements.</li>
+              <li><strong>Analytics &amp; reporting</strong> — operations dashboard, analytics dashboard, daily counter report, driver performance, report builder.</li>
+              <li><strong>AI booking assistant</strong> — conversational help for finding and booking trips.</li>
+              <li><strong>Public website &amp; CMS</strong> — homepage sections, blog, editable pages (About/FAQ/Terms/etc.), newsletter, contact, and charter/private-bus requests.</li>
+              <li><strong>Bilingual</strong> — English &amp; Arabic (RTL) with a full translation manager.</li>
+              <li><strong>Payment gateways</strong> — Paymob, Fawry, and Stripe (Egypt-focused, card + mobile wallet).</li>
+              <li><strong>Developer platform</strong> — versioned REST API (v1) with Sanctum auth and outbound webhooks for external integrations.</li>
+            </ol>
+          </section>
+
+          <section id="parity">
+            <h2><span class="n">03</span>Feature Parity vs BUS365</h2>
+            <p>Every capability from the BUS365 reference system is present in TransitX. The table maps each BUS365
+               module to its TransitX equivalent. Legend:
+               <span class="badge b-ok">Covered</span>
+               <span class="badge b-plus">Extended</span>
+               <span class="badge b-partial">Partial</span>
+               <span class="badge b-gap">Not built</span>.</p>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>BUS365 Feature</th><th>TransitX Equivalent</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Admin Dashboard (trips, bookings, income/expense charts)</td><td>Operations Dashboard + Analytics Dashboard (Company) &amp; Platform Overview (Admin)</td><td><span class="badge b-plus">Extended</span></td></tr>
+                <tr><td>Ticket Booking / Cancel / Refund</td><td>Booking module + web funnel + counter sales; cancel, refund-to-wallet, ratings</td><td><span class="badge b-plus">Extended</span></td></tr>
+                <tr><td>Journey List / manifest</td><td>Trip manifest + live driver dashboard</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Booking Time (auto-remove unpaid)</td><td>Seat holds with automatic expiry</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Agent (add/edit, transactions, commission)</td><td>Sales module — SalesAgent, CommissionEntry ledger, AgentSettlement</td><td><span class="badge b-plus">Extended</span></td></tr>
+                <tr><td>Account / Transaction List</td><td>Finance — Payments, Wallet, WalletTransaction</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Passenger List</td><td>Booking Passenger model + user accounts</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Employee / Employee Type</td><td>Organization — Employee resource (branch-scoped)</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Role / Permission / Menu List</td><td>spatie/laravel-permission (policies &amp; seeders); Filament navigation</td><td><span class="badge b-partial">Partial</span></td></tr>
+                <tr><td>Reports (Ticket Sold, Agent Report)</td><td>Reports module — Report Builder, Daily Counter Report, Driver Performance</td><td><span class="badge b-plus">Extended</span></td></tr>
+                <tr><td>Inquiry List</td><td>Website — Inquiry resource + Contact form</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Location / Stand / Schedule List</td><td>Geography (Country/Governorate/City/District/Station) + Operations (Routes/Trips)</td><td><span class="badge b-plus">Extended</span></td></tr>
+                <tr><td>Payment Method / Gateway</td><td>Finance payment gateways — Paymob, Fawry, Stripe</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Fleet / Vehicle List</td><td>Fleet — Vehicle, VehicleType, Seat, SeatLayout</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Fitness List (vehicle documents)</td><td>Expiring-document checks for vehicles &amp; driver licenses</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Facility List</td><td>Vehicle amenities / seat-layout configuration</td><td><span class="badge b-partial">Partial</span></td></tr>
+                <tr><td>Trip / Sub-Trip</td><td>Routes with ordered stops + segment (leg) booking with dynamic seat reuse</td><td><span class="badge b-plus">Extended</span></td></tr>
+                <tr><td>Rating List</td><td>Booking ratings + passenger Rate-Booking page</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Coupon</td><td>Finance — Coupon resource (usage limits, date range)</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Tax</td><td>Finance — TaxDefinition (auto-applied at checkout)</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Blog</td><td>Website — BlogPost resource + public blog</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Pages (About/Privacy/Cookie/Terms/FAQ)</td><td>Website — CmsPage resource + public page view</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Frontend Sections / Advertisement / Footer</td><td>Website — HomepageSection resource</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Language / Language String</td><td>Admin — Language + Translation resources (EN/AR, RTL)</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Webconfig / Email / Social / Subscribe</td><td>Website CMS + Notifications channels + NewsletterSubscriber</td><td><span class="badge b-ok">Covered</span></td></tr>
+                <tr><td>Db Backup / Factory Reset</td><td>Infrastructure / platform-managed (no in-app screen)</td><td><span class="badge b-gap">Not built</span></td></tr>
+              </tbody>
+            </table>
+            </div>
+            <div class="note">
+              <strong>Net result:</strong> TransitX is a strict superset of BUS365. Beyond parity it adds
+              multi-tenancy, digital wallet, loyalty, live GPS tracking, native mobile apps (passenger &amp; driver),
+              AI assistant, charter/private-bus requests, installment payments, luggage policies, a public REST API,
+              and outbound webhooks. The only BUS365 items without a dedicated UI are <em>DB Backup / Factory Reset</em>
+              (handled at the infrastructure layer) and a standalone <em>Role/Permission editor</em> (roles are enforced
+              through spatie permissions and policies).
+            </div>
+          </section>
+
+          <section id="architecture">
+            <h2><span class="n">04</span>Platform Architecture</h2>
+            <p>TransitX is a Laravel <strong>modular monolith</strong> (using <code>nwidart/laravel-modules</code>).
+               Business logic is split into 15 self-contained modules under <span class="path">Modules/</span>, each
+               with its own models, migrations, services, and — where relevant — Filament resources and routes.</p>
+            <div class="grid">
+              <div class="modcard"><h4>Organization</h4><p>Tenancy core: tenants, companies, branches, employees, tenant &amp; branch scoping.</p></div>
+              <div class="modcard"><h4>Geography</h4><p>Reference data: countries, governorates, cities, districts, stations.</p></div>
+              <div class="modcard"><h4>Fleet</h4><p>Vehicles, vehicle types, seats, seat layouts, drivers, document expiry checks.</p></div>
+              <div class="modcard"><h4>Operations</h4><p>Routes, route stops, trips, trip stops, trip templates (scheduling).</p></div>
+              <div class="modcard"><h4>Booking</h4><p>Bookings, passengers, seat holds, ratings, luggage, installments.</p></div>
+              <div class="modcard"><h4>Finance</h4><p>Payments, wallets, coupons, taxes, loyalty points &amp; rewards, gateways.</p></div>
+              <div class="modcard"><h4>Sales</h4><p>Counter/agent sales: sales agents, commission ledger, settlements.</p></div>
+              <div class="modcard"><h4>Analytics</h4><p>Trip metrics &amp; daily aggregate rollups feeding dashboards.</p></div>
+              <div class="modcard"><h4>Reports</h4><p>Report builder and operational reporting support.</p></div>
+              <div class="modcard"><h4>Notifications</h4><p>Multi-channel delivery (push / SMS / email) config &amp; logs.</p></div>
+              <div class="modcard"><h4>AI</h4><p>Conversational booking assistant (<span class="path">/assistant/chat</span>).</p></div>
+              <div class="modcard"><h4>Identity</h4><p>Authentication helpers &amp; OTP codes.</p></div>
+              <div class="modcard"><h4>API</h4><p>Versioned v1 mobile/partner API infrastructure.</p></div>
+              <div class="modcard"><h4>Webhooks</h4><p>Outbound webhook delivery to external systems.</p></div>
+              <div class="modcard"><h4>Website</h4><p>Public site: booking funnel, blog, CMS, charter, newsletter, contact.</p></div>
+            </div>
+          </section>
+
+          <section id="panels">
+            <h2><span class="n">05</span>Panels &amp; Access</h2>
+            <p>Two Filament panels serve two audiences. Both use their own login screen.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-login.png" alt="Admin panel login"><figcaption>Admin (platform) login — <span class="path">/admin/login</span></figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-login.png" alt="Company panel login"><figcaption>Company (operator) login — <span class="path">/company/login</span></figcaption></figure>
+            </div>
+            <div class="card">
+              <h3>Admin (Platform) Panel — <span class="path">/admin</span></h3>
+              <p>For the platform operator (super admin). No tenant scoping — sees the whole platform. Manages tenants,
+                 languages/translations, finance oversight, and all website/CMS content.</p>
+              <dl class="kv">
+                <dt>Provider</dt><dd><span class="path">app/Providers/Filament/AdminPanelProvider.php</span></dd>
+                <dt>Panel id / path</dt><dd><code>admin</code> · <span class="path">/admin</span></dd>
+                <dt>Theme</dt><dd>Amber</dd>
+              </dl>
+            </div>
+            <div class="card">
+              <h3>Company (Operator) Panel — <span class="path">/company</span></h3>
+              <p>For transportation companies. <strong>Multi-tenant</strong> — each company sees only its own data,
+                 resolved by tenant slug in the URL. Branch managers are further limited to their branch.</p>
+              <dl class="kv">
+                <dt>Provider</dt><dd><span class="path">app/Providers/Filament/CompanyPanelProvider.php</span></dd>
+                <dt>Panel id / path</dt><dd><code>company</code> · <span class="path">/company</span></dd>
+                <dt>Tenancy</dt><dd>Bound to <code>Modules\Organization\Models\Tenant</code> via slug + <code>BindFilamentTenant</code> middleware</dd>
+                <dt>Theme</dt><dd>Sky</dd>
+              </dl>
+            </div>
+            <div class="note"><strong>Dev logins (seeded):</strong> <code>admin@transitx.test</code> and
+              <code>demo@transitx.test</code> — password <code>password</code>.</div>
+          </section>
+
+          <section id="tech">
+            <h2><span class="n">06</span>Technologies Used</h2>
+            <h4>Backend</h4>
+            <ul>
+              <li><strong>PHP 8.2+</strong> · <strong>Laravel 12</strong> framework</li>
+              <li><strong>Filament 5.6</strong> (admin/company panels, built on Livewire)</li>
+              <li><strong>nwidart/laravel-modules 13</strong> (modular monolith)</li>
+              <li><strong>Laravel Sanctum</strong> (API auth), <strong>Horizon</strong> (queues), <strong>Reverb</strong> (WebSockets / live tracking)</li>
+              <li><strong>Laravel Scout + Meilisearch</strong> (fuzzy station/route search), <strong>Laravel AI</strong> (assistant)</li>
+              <li>Spatie: permission, media-library, activity-log, laravel-data</li>
+              <li><strong>dompdf</strong> (invoices/tickets), <strong>simple-qrcode</strong> (QR e-tickets)</li>
+            </ul>
+            <h4>Frontend &amp; Mobile</h4>
+            <ul>
+              <li><strong>Livewire</strong> + <strong>Blade</strong> for the public website</li>
+              <li><strong>Vite 7</strong> + <strong>Tailwind CSS 4</strong></li>
+              <li><strong>Flutter 3.5+</strong> mobile apps (Bloc, go_router, dio, Hive) — passenger &amp; driver flavors</li>
+            </ul>
+            <h4>Data &amp; Infrastructure</h4>
+            <ul>
+              <li><strong>PostgreSQL 16</strong> (optional read replica), <strong>Redis 7</strong> (cache/queues)</li>
+              <li><strong>Meilisearch</strong> (search), <strong>Reverb</strong> (broadcasting)</li>
+            </ul>
+          </section>
+
+          <section id="requirements">
+            <h2><span class="n">07</span>Requirements</h2>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>Component</th><th>Recommended</th></tr></thead>
+              <tbody>
+                <tr><td>PHP</td><td>8.2+ (8.4 recommended) with Composer</td></tr>
+                <tr><td>Database</td><td>PostgreSQL 16 (SQLite supported for local dev)</td></tr>
+                <tr><td>Cache / Queue</td><td>Redis 7</td></tr>
+                <tr><td>Search</td><td>Meilisearch 1.x</td></tr>
+                <tr><td>WebSockets</td><td>Laravel Reverb</td></tr>
+                <tr><td>Node.js</td><td>18+ / 20+ (Vite 7 build)</td></tr>
+                <tr><td>Mobile</td><td>Flutter SDK 3.5+ (for building the apps)</td></tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
+
+          <section id="installation">
+            <h2><span class="n">08</span>Installation</h2>
+            <ol>
+              <li>Clone the project and install PHP dependencies:
+                <pre><code>composer install</code></pre>
+              </li>
+              <li>Copy the environment file and generate an app key:
+                <pre><code>cp .env.example .env
+php artisan key:generate</code></pre>
+              </li>
+              <li>Configure <code>.env</code> — set your database (<code>DB_CONNECTION=pgsql</code> for production, or
+                  <code>sqlite</code> for local dev), Redis, Meilisearch, Reverb, mail, and payment-gateway keys
+                  (Paymob / Fawry / Stripe).</li>
+              <li>Run migrations and seeders:
+                <pre><code>php artisan migrate --seed</code></pre>
+              </li>
+              <li>Build front-end assets:
+                <pre><code>npm install
+npm run build</code></pre>
+              </li>
+              <li>Start the required services (each in its own process):
+                <pre><code>php artisan serve          # web
+php artisan reverb:start   # live tracking / WebSockets
+php artisan horizon        # queues
+php artisan scout:import   # (optional) index searchable models</code></pre>
+              </li>
+              <li>Sign in to the <strong>Admin</strong> panel at <span class="path">/admin</span> and create your first
+                  tenant, then sign in to the <strong>Company</strong> panel at <span class="path">/company</span>.</li>
+              <li><em>(Optional)</em> Build the mobile apps from <span class="path">mobile/</span> using the
+                  <code>passenger</code> and <code>driver</code> flavors.</li>
+            </ol>
+            <div class="note warn"><strong>Quality gates:</strong> the project ships with Pest tests, PHPStan
+              (larastan) static analysis, and Pint code style. Run <code>php artisan test</code>,
+              <code>vendor/bin/phpstan analyse</code>, and <code>vendor/bin/pint</code> before deploying.</div>
+          </section>
+
+          <section id="admin-overview">
+            <h2><span class="n">09</span>Admin (Platform) Panel</h2>
+            <p>The Admin panel at <span class="path">/admin</span> is the super-admin control center. Its dashboard
+               includes platform-wide widgets — a <strong>Platform Overview</strong> and a
+               <strong>Tenant Performance</strong> table — plus a <strong>Platform Reports</strong> page.</p>
+            <figure class="shot"><img src="assets/screenshots/admin-dashboard.png" alt="Admin dashboard with platform overview"><figcaption>Admin dashboard: platform-wide KPIs and per-tenant performance.</figcaption></figure>
+            <figure class="shot"><img src="assets/screenshots/admin-platform-reports.png" alt="Platform reports page"><figcaption>Platform Reports — cross-tenant reporting.</figcaption></figure>
+          </section>
+
+          <section id="tenants">
+            <h3>Tenants (Companies)</h3>
+            <p>Onboard a new transportation company by creating a <strong>Tenant</strong>. Each tenant is a fully
+               isolated environment. Manage tenants under <strong>Tenants</strong> in the Admin panel; the company's
+               own admin then signs in to the Company panel to configure branches, employees, routes and fleet.</p>
+            <figure class="shot"><img src="assets/screenshots/admin-tenants.png" alt="Tenants list"><figcaption>Tenants list — onboard and manage companies on the platform.</figcaption></figure>
+          </section>
+
+          <section id="languages">
+            <h3>Languages &amp; Translations</h3>
+            <p>TransitX ships bilingual (English &amp; Arabic with RTL). Manage available languages under
+               <strong>Languages</strong>, and edit every UI string under <strong>Translations</strong> — the
+               equivalent of BUS365's Language &amp; Language String lists.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-languages.png" alt="Languages list"><figcaption>Languages</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-translations.png" alt="Translations manager"><figcaption>Translation strings</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="admin-finance">
+            <h3>Finance Oversight</h3>
+            <p>Platform-level finance resources are registered on the Admin panel: <strong>Payments</strong>,
+               <strong>Wallets</strong>, and <strong>Coupons</strong>. Use these to review transactions across
+               tenants and manage discount codes.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-payments.png" alt="Payments list"><figcaption>Payments</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-coupons.png" alt="Coupons list"><figcaption>Coupons</figcaption></figure>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/admin-wallets.png" alt="Wallets list"><figcaption>Passenger wallets.</figcaption></figure>
+          </section>
+
+          <section id="website-cms">
+            <h3>Website &amp; CMS</h3>
+            <p>All public-site content is managed from the Admin panel:</p>
+            <ul>
+              <li><strong>Homepage Sections</strong> — the equivalent of BUS365 Section One–Seven, banners/advertisement, and footer content.</li>
+              <li><strong>CMS Pages</strong> — About, Services, FAQ, Terms, Privacy, Cookie, and any custom page.</li>
+              <li><strong>Blog Posts</strong> — full blog with slugs.</li>
+              <li><strong>Newsletter Subscribers</strong> — captured from the public subscribe form.</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-homepage-sections.png" alt="Homepage sections"><figcaption>Homepage Sections</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-cms-pages.png" alt="CMS pages"><figcaption>CMS Pages</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-blog-posts.png" alt="Blog posts"><figcaption>Blog Posts</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-newsletter.png" alt="Newsletter subscribers"><figcaption>Newsletter Subscribers</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="charter-inquiries">
+            <h3>Charter Requests &amp; Inquiries</h3>
+            <p><strong>Charter Requests</strong> collects private-bus enquiries submitted from the public
+               <span class="path">/private-bus</span> form (status pipeline: pending → contacted → quoted → confirmed →
+               cancelled). <strong>Inquiries</strong> collects general contact-form messages.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/admin-charter-requests.png" alt="Charter requests"><figcaption>Charter Requests</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/admin-inquiries.png" alt="Inquiries"><figcaption>Inquiries</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="company-overview">
+            <h2><span class="n">10</span>Company (Operator) Panel</h2>
+            <p>The Company panel at <span class="path">/company</span> is where a transportation company runs its
+               operation. Everything is tenant-scoped — operators only ever see their own data.</p>
+            <figure class="shot"><img src="assets/screenshots/company-dashboard.png" alt="Company dashboard"><figcaption>Company dashboard for the selected tenant.</figcaption></figure>
+          </section>
+
+          <section id="org">
+            <h3>Company, Branches &amp; Employees</h3>
+            <ul>
+              <li><strong>Company</strong> — the operator's own profile &amp; settings.</li>
+              <li><strong>Branches</strong> — physical offices/depots; branch managers are limited to their branch's data.</li>
+              <li><strong>Employees</strong> — staff records (equivalent to BUS365 Employee &amp; Employee Type).</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-branches.png" alt="Branches"><figcaption>Branches</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-employees.png" alt="Employees"><figcaption>Employees</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="geography">
+            <h3>Stations &amp; Geography</h3>
+            <p>Manage <strong>Stations</strong> (the equivalent of BUS365 Location/Stand). Stations sit within a
+               geographic hierarchy of country → governorate → city → district, and are the pickup/dropoff points that
+               make up routes.</p>
+            <figure class="shot"><img src="assets/screenshots/company-stations.png" alt="Stations list"><figcaption>Stations — pickup/dropoff points used to build routes.</figcaption></figure>
+          </section>
+
+          <section id="fleet">
+            <h3>Fleet, Vehicles &amp; Seat Layouts</h3>
+            <ul>
+              <li><strong>Vehicles</strong> — each bus/vehicle with its documents and amenities (facilities).</li>
+              <li><strong>Vehicle Types</strong> — categories used for search filtering and fare rules.</li>
+              <li><strong>Seat Layouts</strong> — visual seat maps used for seat selection at booking.</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-vehicles.png" alt="Vehicles"><figcaption>Vehicles</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-vehicle-types.png" alt="Vehicle types"><figcaption>Vehicle Types</figcaption></figure>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/company-seat-layouts.png" alt="Seat layouts"><figcaption>Seat Layouts — visual seat maps.</figcaption></figure>
+          </section>
+
+          <section id="drivers">
+            <h3>Drivers &amp; Fitness</h3>
+            <p>Manage <strong>Drivers</strong> and assign them to trips. TransitX runs an expiring-document check
+               (<span class="path">Modules/Fleet/app/Console/CheckExpiringDocumentsCommand.php</span>) that flags
+               vehicle fitness certificates and driver licenses approaching expiry — the equivalent of BUS365's
+               Fitness List, automated.</p>
+            <figure class="shot"><img src="assets/screenshots/company-drivers.png" alt="Drivers list"><figcaption>Drivers — assignment and document-expiry tracking.</figcaption></figure>
+          </section>
+
+          <section id="routes-trips">
+            <h3>Routes &amp; Trips</h3>
+            <ul>
+              <li><strong>Routes</strong> — an ordered list of stops with departure offsets (replaces BUS365 Trip + Sub-Trip; each leg between stops is a bookable segment).</li>
+              <li><strong>Trips</strong> — a scheduled run of a route with an assigned vehicle and driver on a date/time. Seat availability is computed per segment, enabling dynamic seat reuse.</li>
+              <li>Trip templates allow repeating schedules to be generated quickly.</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-routes.png" alt="Routes"><figcaption>Routes</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-trips.png" alt="Trips"><figcaption>Trips</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="taxes-coupons">
+            <h3>Taxes &amp; Coupons</h3>
+            <p>Define <strong>Tax Definitions</strong> that are automatically applied to fares at checkout, and create
+               <strong>Coupons</strong> with discount values, usage limits, and validity date ranges. (Coupons are
+               administered from the Admin panel and honored across the booking funnel.)</p>
+            <figure class="shot"><img src="assets/screenshots/company-taxes.png" alt="Tax definitions"><figcaption>Tax Definitions — applied automatically at checkout.</figcaption></figure>
+          </section>
+
+          <section id="sales">
+            <h3>Sales Agents &amp; Counter Sales</h3>
+            <ul>
+              <li><strong>Sales Agents</strong> — agents with a commission rate (basis points); every sale records an immutable commission-ledger entry, settled via agent settlements.</li>
+              <li><strong>Counter Sales</strong> — a dedicated page for walk-in bookings made at a branch counter.</li>
+              <li><strong>Daily Counter Report</strong> — end-of-day reconciliation for counter staff.</li>
+            </ul>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-sales-agents.png" alt="Sales agents"><figcaption>Sales Agents</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-counter-sales.png" alt="Counter sales"><figcaption>Counter Sales</figcaption></figure>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/company-counter-report.png" alt="Daily counter report"><figcaption>Daily Counter Report — end-of-day reconciliation.</figcaption></figure>
+          </section>
+
+          <section id="dashboards">
+            <h3>Operations &amp; Analytics Dashboards</h3>
+            <ul>
+              <li><strong>Operations Dashboard</strong> — live view of today's trips, bookings, and manifests.</li>
+              <li><strong>Analytics Dashboard</strong> — revenue and demand trends built from trip metrics &amp; daily aggregates (the BUS365 income/expense charts, extended).</li>
+            </ul>
+            <figure class="shot"><img src="assets/screenshots/company-operations.png" alt="Live operations dashboard"><figcaption>Live Operations Dashboard — active trips with status per trip.</figcaption></figure>
+            <figure class="shot"><img src="assets/screenshots/company-analytics.png" alt="Analytics dashboard"><figcaption>Analytics Dashboard — revenue &amp; demand trends.</figcaption></figure>
+          </section>
+
+          <section id="reports">
+            <h3>Reports</h3>
+            <p>Beyond the dashboards, the Company panel offers a <strong>Report Builder</strong>, a
+               <strong>Driver Performance</strong> report, and the <strong>Daily Counter Report</strong> — covering
+               BUS365's Ticket Sold and Agent reports and going further.</p>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/company-reports.png" alt="Report builder"><figcaption>Report Builder</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/company-driver-performance.png" alt="Driver performance"><figcaption>Driver Performance</figcaption></figure>
+            </div>
+          </section>
+
+          <section id="public-web">
+            <h2><span class="n">11</span>Public Website</h2>
+            <p>The passenger-facing site is built with Livewire and served under an optional locale prefix
+               (<span class="path">/{locale?}</span>, en|ar). Key public pages:</p>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>Page</th><th>Route</th></tr></thead>
+              <tbody>
+                <tr><td>Home</td><td><span class="path">/</span></td></tr>
+                <tr><td>Login / Register</td><td><span class="path">/login</span> · <span class="path">/register</span></td></tr>
+                <tr><td>Booking search</td><td><span class="path">/booking</span></td></tr>
+                <tr><td>Seat selection</td><td><span class="path">/booking/seats/{trip}</span></td></tr>
+                <tr><td>Checkout</td><td><span class="path">/booking/checkout/{trip}</span></td></tr>
+                <tr><td>Booking confirmation</td><td><span class="path">/booking/confirmation/{bookingId}</span></td></tr>
+                <tr><td>Ticket lookup</td><td><span class="path">/ticket/lookup</span></td></tr>
+                <tr><td>My trips / history</td><td><span class="path">/my-trips</span></td></tr>
+                <tr><td>Rate a booking</td><td><span class="path">/my-trips/{bookingId}/rate</span></td></tr>
+                <tr><td>Wallet</td><td><span class="path">/wallet</span></td></tr>
+                <tr><td>Loyalty</td><td><span class="path">/loyalty</span></td></tr>
+                <tr><td>Live trip tracking</td><td><span class="path">/tracking/{tripId}</span></td></tr>
+                <tr><td>Blog</td><td><span class="path">/blog</span> · <span class="path">/blog/{slug}</span></td></tr>
+                <tr><td>CMS pages</td><td><span class="path">/page/{slug}</span></td></tr>
+                <tr><td>Private bus / charter</td><td><span class="path">/private-bus</span></td></tr>
+                <tr><td>Contact</td><td><span class="path">/contact</span></td></tr>
+              </tbody>
+            </table>
+            </div>
+            <div class="shots-2">
+              <figure class="shot"><img src="assets/screenshots/blog.png" alt="Public blog"><figcaption>Blog</figcaption></figure>
+              <figure class="shot"><img src="assets/screenshots/private-bus.png" alt="Private bus / charter request form"><figcaption>Private Bus / Charter request</figcaption></figure>
+            </div>
+            <figure class="shot"><img src="assets/screenshots/contact.png" alt="Contact form"><figcaption>Contact form — feeds the admin Inquiries list.</figcaption></figure>
+          </section>
+
+          <section id="booking-flow">
+            <h3>Booking Flow</h3>
+            <ol>
+              <li><strong>Search</strong> — origin, destination, date; optional round-trip. Results can be filtered by vehicle type, time of day, and max fare, and sorted.</li>
+              <li><strong>Seat selection</strong> — pick seats on the vehicle's seat map for the chosen segment.</li>
+              <li><strong>Checkout</strong> — apply a coupon, taxes are added automatically, choose payment (wallet or gateway). Round-trip legs are combined into a single payment with a shared group reference and round-trip discount.</li>
+              <li><strong>Confirmation</strong> — booking reference, seat assignment, and a QR e-ticket with Print / Save-PDF.</li>
+            </ol>
+            <figure class="shot"><img src="assets/screenshots/booking.png" alt="Booking search"><figcaption>Booking search — origin, destination, date, and round-trip option.</figcaption></figure>
+          </section>
+
+          <section id="wallet-loyalty">
+            <h3>Wallet &amp; Loyalty</h3>
+            <p>Passengers top up a <strong>digital wallet</strong>, pay for bookings from the balance, and view full
+               transaction history. Cancellations refund automatically to the wallet. The <strong>loyalty</strong>
+               program awards points on bookings that can be redeemed for rewards.</p>
+          </section>
+
+          <section id="tracking">
+            <h3>Live Tracking</h3>
+            <p>Once a driver marks a trip as departed, its GPS location broadcasts in real time (Laravel Reverb) to the
+               passenger tracking page at <span class="path">/tracking/{tripId}</span>.</p>
+          </section>
+
+          <section id="mobile">
+            <h3>Mobile Apps</h3>
+            <p>Two Flutter apps share one codebase via flavors:</p>
+            <ul>
+              <li><strong>Passenger app</strong> — auth, trip search &amp; seat selection, checkout, my bookings, QR ticket, wallet, notifications, AI assistant.</li>
+              <li><strong>Driver app</strong> — today's assigned trips, passenger manifest, QR boarding scanner, trip-status updates, GPS push.</li>
+            </ul>
+            <p>Realtime uses Pusher-protocol channels (mapped to Reverb); push via Firebase; QR via qr_flutter /
+               mobile_scanner; GPS via geolocator.</p>
+          </section>
+
+          <section id="payments">
+            <h2><span class="n">12</span>Payments &amp; Gateways</h2>
+            <p>Payments are handled by the Finance module through a common gateway interface. Three gateways are
+               integrated (Egypt-focused, plus cards):</p>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>Gateway</th><th>Use</th><th>Webhook</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Paymob</strong></td><td>Card + mobile wallet (iframe)</td><td><span class="path">POST /api/v1/payments/webhooks/paymob</span></td></tr>
+                <tr><td><strong>Fawry</strong></td><td>Reference/cash &amp; card</td><td><span class="path">POST /api/v1/payments/webhooks/fawry</span></td></tr>
+                <tr><td><strong>Stripe</strong></td><td>International cards</td><td><span class="path">POST /api/v1/payments/webhooks/stripe</span></td></tr>
+              </tbody>
+            </table>
+            </div>
+            <p>Gateway keys are configured in <code>config/services.php</code> via <code>.env</code>. The wallet
+               supports top-up through these gateways and records every movement as a wallet transaction.</p>
+          </section>
+
+          <section id="api">
+            <h2><span class="n">13</span>API (v1)</h2>
+            <p>A versioned REST API (Sanctum-authenticated) powers the mobile apps and partner integrations. Routes
+               live under <span class="path">routes/api/v1/</span> with prefix <span class="path">api/v1</span>.</p>
+            <div class="table-scroll">
+            <table>
+              <thead><tr><th>Group</th><th>Purpose</th></tr></thead>
+              <tbody>
+                <tr><td>auth</td><td>Login, register, OTP send/verify, logout</td></tr>
+                <tr><td>booking</td><td>List/create/cancel bookings, add payment, rate, board, invoice, luggage policy</td></tr>
+                <tr><td>operations</td><td>List trips, trip seat availability</td></tr>
+                <tr><td>geography / locations</td><td>Stations list; live trip GPS share/get/stop</td></tr>
+                <tr><td>driver</td><td>Driver trips, manifest, trip-status update, GPS push</td></tr>
+                <tr><td>finance</td><td>Payment webhooks, payment methods, wallet top-up / balance / transactions</td></tr>
+                <tr><td>sales</td><td>Counter bookings, daily counter report</td></tr>
+                <tr><td>organization</td><td>Branches list &amp; detail</td></tr>
+                <tr><td>notifications</td><td>Register / remove push device tokens</td></tr>
+                <tr><td>ai</td><td>Assistant chat</td></tr>
+                <tr><td>webhooks</td><td>CRUD webhooks, list deliveries, rotate secret</td></tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
+
+          <section id="tenancy">
+            <h2><span class="n">14</span>Multi-Tenancy &amp; Security</h2>
+            <ul>
+              <li>The tenant is <code>Modules\Organization\Models\Tenant</code>; the Company panel resolves it by URL slug.</li>
+              <li>Tenant-owned models use the <code>BelongsToTenant</code> trait, which adds a global scope and auto-fills <code>tenant_id</code> on create — so every query is isolated to the current tenant automatically.</li>
+              <li>Branch-level sub-scoping (<code>HasBranchScope</code>) further limits branch managers to their branch.</li>
+              <li>Cross-tenant access via the API returns <strong>Not Found</strong> — the system never reveals that another tenant's resource exists.</li>
+              <li>Queue listeners run with no bound tenant, so background jobs scope explicitly by the event's tenant id.</li>
+            </ul>
+          </section>
+
+          <section id="notifications">
+            <h2><span class="n">15</span>Notifications &amp; Webhooks</h2>
+            <p>The <strong>Notifications</strong> module delivers messages across push, SMS, and email channels with
+               per-channel configuration and delivery logs. The <strong>Webhooks</strong> module sends outbound events
+               to external systems, with full CRUD, delivery history, and secret rotation — for integrating TransitX
+               with a company's existing tools.</p>
+          </section>
+
+          <section id="support">
+            <h2><span class="n">16</span>Support</h2>
+            <p>TransitX engineering standards are documented in <span class="path">docs/Engineering/</span>
+               (ENG-000 … ENG-024). The platform specification lives under
+               <span class="path">specs/001-transitx-platform-specification/</span>.</p>
+            <p>Quality gates: <code>php artisan test</code>, <code>vendor/bin/phpstan analyse</code>,
+               <code>vendor/bin/pint</code>. CI runs Pint, PHPStan, and an 80% coverage gate.</p>
+          </section>
+
+          <footer>
+            TransitX Platform Documentation · Multi-tenant transportation SaaS built on Laravel 12 &amp; Filament 5.
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <div id="lb"><img src="" alt="" /></div>
+
+    <script>
+      // Active-section highlighting
+      (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a[href^="#"]'));
+        var map = {};
+        links.forEach(function (a) {
+          var el = document.getElementById(a.getAttribute('href').slice(1));
+          if (el) map[el.id] = a;
+        });
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              links.forEach(function (l) { l.classList.remove('active'); });
+              if (map[entry.target.id]) map[entry.target.id].classList.add('active');
+            }
+          });
+        }, { rootMargin: '-10% 0px -80% 0px', threshold: 0 });
+        Object.keys(map).forEach(function (id) { observer.observe(document.getElementById(id)); });
+      })();
+      // Lightbox
+      (function () {
+        var lb = document.getElementById('lb'), lbImg = lb.querySelector('img');
+        document.querySelectorAll('.shot img').forEach(function (img) {
+          img.addEventListener('click', function () { lbImg.src = img.src; lb.classList.add('open'); });
+        });
+        lb.addEventListener('click', function () { lb.classList.remove('open'); lbImg.src = ''; });
+      })();
+    </script>
+  </body>
+</html>

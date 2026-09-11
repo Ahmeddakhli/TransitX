@@ -11,7 +11,7 @@
         </div>
 
         <!-- E-Ticket -->
-        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+        <div id="ticket-printable" class="bg-white rounded-lg shadow-sm p-6 mb-6">
             <h2 class="text-lg font-semibold text-gray-900 mb-4">E-Ticket</h2>
 
             <div class="border rounded-lg p-4 bg-gray-50">
@@ -70,6 +70,14 @@
                 </div>
             </div>
 
+            {{-- QR code --}}
+            @if($qrDataUri)
+                <div class="mt-6 flex flex-col items-center">
+                    <img src="{{ $qrDataUri }}" alt="E-ticket QR code" class="h-40 w-40" />
+                    <p class="mt-2 text-xs text-gray-500">Show this code when boarding · {{ $booking['reference'] }}</p>
+                </div>
+            @endif
+
             <div class="mt-4 pt-4 border-t border-gray-200">
                 <p class="text-xs text-gray-400">
                     Booked on: {{ $booking['created_at'] }}<br>
@@ -78,8 +86,35 @@
             </div>
         </div>
 
+        {{-- Other legs / tickets in this booking (e.g. round-trip return) --}}
+        @if(count($relatedBookings) > 0)
+            <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Also in this booking</h2>
+                <div class="space-y-3">
+                    @foreach($relatedBookings as $rb)
+                        <div class="flex items-center justify-between border rounded-lg p-3 bg-gray-50">
+                            <div>
+                                <p class="font-medium text-gray-900">{{ $rb['route'] }}</p>
+                                <p class="text-sm text-gray-500">{{ $rb['departure'] }} · Seat {{ $rb['seat'] }} · Ref {{ $rb['reference'] }}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-medium text-gray-900">{{ number_format($rb['total'] / 100, 2) }} EGP</p>
+                                @if($rb['discount'] > 0)
+                                    <p class="text-xs text-green-600">- {{ number_format($rb['discount'] / 100, 2) }} EGP</p>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <!-- Actions -->
-        <div class="flex justify-center space-x-4">
+        <div class="flex flex-wrap justify-center gap-4 print:hidden">
+            <button type="button" onclick="window.print()"
+                    class="px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 shadow-md transition-all duration-150">
+                Print / Save PDF
+            </button>
             <a href="{{ route('website.home') }}"
                class="px-6 py-3 bg-gray-600 text-white rounded-lg font-semibold hover:bg-gray-700 shadow-md transition-all duration-150">
                 Back to Home
@@ -90,4 +125,14 @@
             </a>
         </div>
     </div>
+
+    {{-- Print styling: show only the ticket, hide site chrome --}}
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #ticket-printable, #ticket-printable * { visibility: visible; }
+            #ticket-printable { position: absolute; inset: 0; margin: 0; }
+            header, footer, nav { display: none !important; }
+        }
+    </style>
 </div>

@@ -17,7 +17,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string $tenant_id
  * @property string $user_id
  * @property string|null $national_id
- * @property string|null $date_of_birth
+ * @property \Carbon\Carbon|null $date_of_birth
  * @property string|null $gender
  */
 class Passenger extends BaseModel
