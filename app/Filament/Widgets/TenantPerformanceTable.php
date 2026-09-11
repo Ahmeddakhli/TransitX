@@ -46,7 +46,10 @@ class TenantPerformanceTable extends Widget
 
         // Trips per tenant (last 30 days), split total vs cancelled.
         $trips = Trip::query()
-            ->whereBetween('departure_date', [$from, $to])
+            // departure_date is a datetime, so a bare "$to" date string excludes
+            // the whole of the final day. Spanned the same way as the bookings
+            // query below.
+            ->whereBetween('departure_date', [$from . ' 00:00:00', $to . ' 23:59:59'])
             ->selectRaw('tenant_id, count(*) as total, '.
                 "sum(case when status = ? then 1 else 0 end) as cancelled", [TripStatus::Cancelled->value])
             ->groupBy('tenant_id')
