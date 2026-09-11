@@ -36,7 +36,7 @@ class PlatformOverview extends StatsOverviewWidget
         $totalTenants = Tenant::query()->count();
 
         $tripsToday = Trip::query()
-            ->where('departure_date', $today)
+            ->whereDate('departure_date', $today)
             ->where('status', '!=', TripStatus::Cancelled)
             ->count();
 
@@ -47,12 +47,12 @@ class PlatformOverview extends StatsOverviewWidget
         ];
 
         $bookingsToday = Booking::query()
-            ->whereHas('trip', fn ($q) => $q->where('departure_date', $today))
+            ->whereHas('trip', fn ($q) => $q->whereDate('departure_date', $today))
             ->whereIn('status', $paidStatuses)
             ->count();
 
         $revenueToday = (int) Booking::query()
-            ->whereHas('trip', fn ($q) => $q->where('departure_date', $today))
+            ->whereHas('trip', fn ($q) => $q->whereDate('departure_date', $today))
             ->whereIn('status', $paidStatuses)
             ->sum('total_amount');
 

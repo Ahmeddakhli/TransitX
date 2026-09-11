@@ -126,13 +126,13 @@ class AnalyticsDashboard extends Page
     {
         // ── Trips scheduled today (excluding cancelled) ──────────
         $tripsScheduled = Trip::query()
-            ->where('departure_date', $today)
+            ->whereDate('departure_date', $today)
             ->where('status', '!=', TripStatus::Cancelled)
             ->count();
 
         // ── Passengers boarded today ─────────────────────────────
         $passengersBoarded = Booking::query()
-            ->whereHas('trip', fn ($q) => $q->where('departure_date', $today))
+            ->whereHas('trip', fn ($q) => $q->whereDate('departure_date', $today))
             ->where('status', BookingStatus::Boarded)
             ->count();
 
@@ -144,13 +144,13 @@ class AnalyticsDashboard extends Page
 
         // ── Revenue collected today ──────────────────────────────
         $revenueCollected = (int) Booking::query()
-            ->whereHas('trip', fn ($q) => $q->where('departure_date', $today))
+            ->whereHas('trip', fn ($q) => $q->whereDate('departure_date', $today))
             ->whereIn('status', $soldStatuses)
             ->sum('total_amount');
 
         // ── Seats sold ───────────────────────────────────────────
         $seatsSold = Booking::query()
-            ->whereHas('trip', fn ($q) => $q->where('departure_date', $today))
+            ->whereHas('trip', fn ($q) => $q->whereDate('departure_date', $today))
             ->whereIn('status', $soldStatuses)
             ->count();
 
@@ -160,7 +160,7 @@ class AnalyticsDashboard extends Page
         // version hydrated every trip and every seat row just to count them.
         // Stays on the Trip query builder so TenantOwnedScope still applies.
         $seatsAvailable = Trip::query()
-            ->where('trips.departure_date', $today)
+            ->whereDate('trips.departure_date', $today)
             ->where('trips.status', '!=', TripStatus::Cancelled)
             ->join('seats', 'seats.vehicle_id', '=', 'trips.vehicle_id')
             ->where('seats.is_active', true)
