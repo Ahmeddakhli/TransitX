@@ -8,6 +8,7 @@ use App\Http\Concerns\ApiResponds;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Modules\Booking\Models\Passenger;
 use Modules\Finance\Enums\PaymentStatus;
 use Modules\Finance\Models\Payment;
@@ -51,7 +52,10 @@ class PaymentGatewayController extends Controller
     public function topUp(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'gateway' => 'required|string|in:fake,paymob,fawry,stripe',
+            // Derived from what is actually registered, so a driver that is not
+            // available in this environment (e.g. the fake one in production)
+            // is not an accepted value either.
+            'gateway' => ['required', 'string', Rule::in(array_keys($this->gatewayManager->all()))],
             'amount' => 'required|integer|min:100', // Minimum 1 unit in minor currency
             'currency' => 'nullable|string|size:3',
             'redirect_url' => 'nullable|string|url',

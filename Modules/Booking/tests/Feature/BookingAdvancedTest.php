@@ -485,3 +485,47 @@ test('CancelExpiredPayLaterJob does not cancel non-pay-later bookings', function
 
     Carbon::setTestNow();
 });
+
+test('an expired pay-later booking returns its seat to sale once the job runs', function (): void {
+    Carbon::setTestNow(Carbon::now());
+
+    $availability = app(\Modules\Booking\Services\SeatAvailabilityService::class);
+
+    Booking::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'trip_id' => $this->trip->id,
+        'passenger_id' => $this->passenger->id,
+        'seat_id' => $this->seat->id,
+        'pickup_stop_id' => $this->pickupStopId,
+        'dropoff_stop_id' => $this->dropoffStopId,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+        'reference_number' => 'TX-BK-LEAK-0001',
+        'qr_code' => base64_encode('test'),
+        'status' => \Modules\Booking\Enums\BookingStatus::Pending,
+        'fare_type' => 'adult',
+        'fare_amount' => 15000,
+        'discount_amount' => 0,
+        'tax_amount' => 0,
+        'total_amount' => 15000,
+        'paid_amount' => 0,
+        'refunded_amount' => 0,
+        'currency' => 'EGP',
+        'payment_method' => 'pay_later',
+        'pay_later_expires_at' => Carbon::now()->subHour(),
+    ]);
+
+    // Availability counts any non-cancelled booking as sold, so while the
+    // expired booking stands the seat is unsellable even though nobody paid.
+    expect($availability->getBookedSeatIds($this->trip->id, 1, 2)->all())
+        ->toContain($this->seat->id);
+
+    (new CancelExpiredPayLaterJob())->handle();
+
+    // This is the part that only happens because the job is now scheduled:
+    // without it the seat stayed blocked forever (SC-016).
+    expect($availability->getBookedSeatIds($this->trip->id, 1, 2)->all())
+        ->not->toContain($this->seat->id);
+
+    Carbon::setTestNow();
+});

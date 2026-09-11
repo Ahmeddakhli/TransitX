@@ -145,20 +145,21 @@
             <h2 class="text-lg font-semibold text-gray-900 mb-4">Payment Method</h2>
             <div class="space-y-3">
                 <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
-                    <input type="radio" wire:model="paymentMethod" value="cash" class="h-4 w-4 text-blue-600">
+                    <input type="radio" wire:model="paymentMethod" value="pay_later" class="h-4 w-4 text-blue-600">
                     <span class="ms-3">
-                        <span class="font-medium">Cash</span>
-                        <span class="text-sm text-gray-500 ms-2">Pay on boarding</span>
+                        <span class="font-medium">Pay on boarding</span>
+                        <span class="text-sm text-gray-500 ms-2">Seat is held until the cutoff</span>
                     </span>
                 </label>
                 <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
-                    <input type="radio" wire:model="paymentMethod" value="card" class="h-4 w-4 text-blue-600">
+                    <input type="radio" wire:model="paymentMethod" value="wallet" class="h-4 w-4 text-blue-600">
                     <span class="ms-3">
-                        <span class="font-medium">Card</span>
-                        <span class="text-sm text-gray-500 ms-2">Pay online</span>
+                        <span class="font-medium">Wallet</span>
+                        <span class="text-sm text-gray-500 ms-2">Pay now from your balance</span>
                     </span>
                 </label>
             </div>
+            @error('paymentMethod') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
         </div>
 
         <!-- Submit -->

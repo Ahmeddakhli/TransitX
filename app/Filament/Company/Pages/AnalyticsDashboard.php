@@ -7,6 +7,7 @@ namespace App\Filament\Company\Pages;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\Cache;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
 use Modules\Identity\Enums\RoleName;
@@ -87,56 +88,91 @@ class AnalyticsDashboard extends Page
         return '30s';
     }
 
+    /**
+     * How long the dashboard aggregates are cached.
+     *
+     * The page polls every 30s per open tab and each refresh costs five
+     * aggregate queries, so without this a handful of managers watching the
+     * dashboard is a constant query load. SC-010 allows metrics to be up to
+     * one minute stale; 30s stays well inside that.
+     */
+    private const STATS_TTL = 30;
+
     public function loadTodayStats(): void
     {
         $today = now()->toDateString();
 
+        /** @var array{tripsScheduled: int, passengersBoarded: int, revenueCollected: int, seatsSold: int, seatsAvailable: int} $stats */
+        $stats = Cache::remember(
+            // Scoped per tenant: these are tenant-owned aggregates and the
+            // cache is shared across every manager in that tenant.
+            'analytics:today:' . (auth()->user()?->tenantId() ?? 'none') . ':' . $today,
+            self::STATS_TTL,
+            fn (): array => $this->computeTodayStats($today),
+        );
+
+        $this->tripsScheduled = $stats['tripsScheduled'];
+        $this->passengersBoarded = $stats['passengersBoarded'];
+        $this->revenueCollected = $stats['revenueCollected'];
+        $this->seatsSold = $stats['seatsSold'];
+        $this->seatsAvailable = max(1, $stats['seatsAvailable']); // avoid division by zero
+        $this->occupancyRate = round(($this->seatsSold / $this->seatsAvailable) * 100, 1);
+    }
+
+    /**
+     * @return array{tripsScheduled: int, passengersBoarded: int, revenueCollected: int, seatsSold: int, seatsAvailable: int}
+     */
+    private function computeTodayStats(string $today): array
+    {
         // ── Trips scheduled today (excluding cancelled) ──────────
-        $this->tripsScheduled = Trip::query()
+        $tripsScheduled = Trip::query()
             ->where('departure_date', $today)
             ->where('status', '!=', TripStatus::Cancelled)
             ->count();
 
         // ── Passengers boarded today ─────────────────────────────
-        $this->passengersBoarded = Booking::query()
+        $passengersBoarded = Booking::query()
             ->whereHas('trip', fn ($q) => $q->where('departure_date', $today))
             ->where('status', BookingStatus::Boarded)
             ->count();
 
+        $soldStatuses = [
+            BookingStatus::Confirmed,
+            BookingStatus::Boarded,
+            BookingStatus::Completed,
+        ];
+
         // ── Revenue collected today ──────────────────────────────
-        $this->revenueCollected = (int) Booking::query()
+        $revenueCollected = (int) Booking::query()
             ->whereHas('trip', fn ($q) => $q->where('departure_date', $today))
-            ->whereIn('status', [
-                BookingStatus::Confirmed,
-                BookingStatus::Boarded,
-                BookingStatus::Completed,
-            ])
+            ->whereIn('status', $soldStatuses)
             ->sum('total_amount');
 
         // ── Seats sold ───────────────────────────────────────────
-        $this->seatsSold = (int) Booking::query()
+        $seatsSold = Booking::query()
             ->whereHas('trip', fn ($q) => $q->where('departure_date', $today))
-            ->whereIn('status', [
-                BookingStatus::Confirmed,
-                BookingStatus::Boarded,
-                BookingStatus::Completed,
-            ])
+            ->whereIn('status', $soldStatuses)
             ->count();
 
         // ── Seats available (sum of vehicle seat counts) ─────────
-        $this->seatsAvailable = (int) Trip::query()
-            ->where('departure_date', $today)
-            ->where('status', '!=', TripStatus::Cancelled)
-            ->with('vehicle.seats')
-            ->get()
-            ->sum(fn (Trip $trip) => $trip->vehicle?->seats?->count() ?? 0);
+        // Counted in the database, still per trip so a vehicle running two
+        // trips today contributes its seats twice, as before. The previous
+        // version hydrated every trip and every seat row just to count them.
+        // Stays on the Trip query builder so TenantOwnedScope still applies.
+        $seatsAvailable = Trip::query()
+            ->where('trips.departure_date', $today)
+            ->where('trips.status', '!=', TripStatus::Cancelled)
+            ->join('seats', 'seats.vehicle_id', '=', 'trips.vehicle_id')
+            ->where('seats.is_active', true)
+            ->count('seats.id');
 
-        if ($this->seatsAvailable < 1) {
-            $this->seatsAvailable = 1; // avoid division by zero
-        }
-
-        // ── Occupancy rate ───────────────────────────────────────
-        $this->occupancyRate = round(($this->seatsSold / $this->seatsAvailable) * 100, 1);
+        return [
+            'tripsScheduled' => $tripsScheduled,
+            'passengersBoarded' => $passengersBoarded,
+            'revenueCollected' => $revenueCollected,
+            'seatsSold' => $seatsSold,
+            'seatsAvailable' => $seatsAvailable,
+        ];
     }
 
     /**

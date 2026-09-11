@@ -69,7 +69,11 @@ class BookingController extends Controller
             'seat_id' => 'required|string|uuid',
             'pickup_stop_id' => 'required|string|uuid',
             'dropoff_stop_id' => 'required|string|uuid',
-            'payment_method' => 'nullable|string|in:wallet,cash,card,fawry_code,pay_later',
+            // Self-service booking may only use methods this endpoint can settle.
+            // cash / card / fawry_code are counter-sale methods: staff collect the
+            // money and CreateCounterSaleAction confirms the booking. Accepting
+            // them here handed passengers an unpaid booking.
+            'payment_method' => 'nullable|string|in:wallet,pay_later',
             'currency' => 'nullable|string|size:3',
             'coupon_code' => 'nullable|string|max:50',
         ]);

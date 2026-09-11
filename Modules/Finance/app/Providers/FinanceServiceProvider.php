@@ -54,8 +54,12 @@ class FinanceServiceProvider extends ModuleServiceProvider
         $this->app->singleton(PaymentGatewayManager::class, function (): PaymentGatewayManager {
             $manager = new PaymentGatewayManager();
 
-            // Register the fake driver for development/testing.
-            $manager->register(new FakePaymentGateway());
+            // Register the fake driver for development/testing only. It settles
+            // payments instantly without contacting anyone, so registering it in
+            // production would let any caller mint wallet balance.
+            if (! $this->app->environment('production')) {
+                $manager->register(new FakePaymentGateway());
+            }
 
             // Register the Paymob driver.
             $manager->register(new PaymobGateway());

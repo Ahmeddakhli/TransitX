@@ -47,7 +47,7 @@ class Checkout extends Component
     public string $phone = '';
 
     // Payment
-    public string $paymentMethod = 'cash';
+    public string $paymentMethod = 'pay_later';
 
     // Fare info
     public int $fareAmount = 0;
@@ -120,7 +120,11 @@ class Checkout extends Component
             'lastName' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:20'],
-            'paymentMethod' => ['required', 'in:cash,card'],
+            // Only methods that actually settle. "card" is deliberately absent
+            // until online card checkout is routed through PaymentGatewayManager:
+            // CreateBookingAction cannot charge a card, so accepting it here
+            // produced confirmed bookings that were never paid for.
+            'paymentMethod' => ['required', 'in:wallet,pay_later'],
         ];
     }
 

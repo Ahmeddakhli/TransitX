@@ -5,10 +5,26 @@ declare(strict_types=1);
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Modules\Booking\Jobs\CancelExpiredPayLaterJob;
+use Modules\Booking\Jobs\HoldExpiryJob;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// Release seat holds whose expiry has passed (SC-015: within 60 seconds).
+// Availability queries already ignore expired holds, so this is the cleanup
+// that stops seat_holds growing without bound.
+Schedule::job(new HoldExpiryJob())
+    ->everyMinute()
+    ->withoutOverlapping();
+
+// Cancel unpaid pay-later bookings past their cutoff and return the seat to
+// sale (SC-016). Without this the booking keeps its non-cancelled status and
+// SeatAvailabilityService counts it as sold forever.
+Schedule::job(new CancelExpiredPayLaterJob())
+    ->everyMinute()
+    ->withoutOverlapping();
 
 // Send push reminders to passengers 2 hours before departure.
 Schedule::command('trip-reminder:send')

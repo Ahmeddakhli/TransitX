@@ -368,3 +368,49 @@ test('driver dashboard route requires authentication', function (): void {
     $this->get(route('website.driver.dashboard', ['locale' => 'en']))
         ->assertRedirect();
 });
+
+// ---------------------------------------------------------------------------
+//  Checkout payment methods
+// ---------------------------------------------------------------------------
+
+test('checkout only accepts payment methods that are actually settled', function (): void {
+    // CreateBookingAction settles wallet (debits immediately) and pay_later
+    // (Pending until the scheduled cutoff job). It has no branch for card or
+    // fawry_code, so accepting those produced bookings nothing ever charged;
+    // cash is a counter-sale method that staff collect in person.
+    $rules = (new ReflectionMethod(\Modules\Website\Livewire\Checkout::class, 'rules'))
+        ->invoke(new \Modules\Website\Livewire\Checkout());
+
+    expect($rules['paymentMethod'])->toContain('in:wallet,pay_later');
+});
+
+test('the API rejects self-service bookings with uncharged payment methods', function (): void {
+    $passengerUser = \App\Models\User::query()->create([
+        'name' => 'API Passenger',
+        'email' => 'api.passenger@test.test',
+        'password' => bcrypt('password'),
+        'phone' => '01000000123',
+    ]);
+
+    \Modules\Booking\Models\Passenger::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'user_id' => $passengerUser->id,
+        'first_name' => 'API',
+        'last_name' => 'Passenger',
+        'phone' => '01000000123',
+    ]);
+
+    foreach (['card', 'cash', 'fawry_code'] as $method) {
+        $this->actingAs($passengerUser, 'sanctum')
+            ->postJson('/api/v1/bookings', [
+                'trip_id' => $this->trip->id,
+                // Validation rejects the method before any of these are looked up.
+                'seat_id' => (string) \Illuminate\Support\Str::uuid(),
+                'pickup_stop_id' => (string) \Illuminate\Support\Str::uuid(),
+                'dropoff_stop_id' => (string) \Illuminate\Support\Str::uuid(),
+                'payment_method' => $method,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('payment_method');
+    }
+});

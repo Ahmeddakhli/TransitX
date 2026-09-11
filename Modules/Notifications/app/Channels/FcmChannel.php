@@ -48,8 +48,26 @@ class FcmChannel
 
         // Resolve Firebase Messaging on-the-fly so the channel doesn't
         // crash when the package is not installed (e.g. in tests).
+        //
+        // Outside testing this is a delivery failure, not a benign skip: the
+        // notification had real recipients and silently reached none of them.
+        // Install kreait/laravel-firebase and configure the service account,
+        // or drop 'fcm' from the notification's via().
         if (! class_exists('Kreait\Firebase\Messaging\CloudMessage')) {
-            Log::warning('FCM package not installed — skipping notification');
+            $context = [
+                'notification' => $notification::class,
+                'recipients' => is_string($tokens) ? 1 : count($tokens),
+            ];
+
+            if (app()->environment('testing')) {
+                Log::debug('FCM package not installed — skipping notification', $context);
+            } else {
+                Log::error(
+                    'FCM push dropped: kreait/laravel-firebase is not installed. '
+                    . 'Install and configure it, or remove the fcm channel from this notification.',
+                    $context,
+                );
+            }
 
             return;
         }
