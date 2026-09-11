@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Company\Pages;
 
+use App\Models\User;
 use App\Support\Money;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use InvalidArgumentException;
 use Modules\Fleet\Models\Seat;
+use Modules\Identity\Enums\RoleName;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Operations\Models\Trip;
 use Modules\Operations\Models\TripStop;
@@ -202,5 +204,17 @@ class CounterSales extends Page
             ->body("Booking {$booking->reference_number} confirmed.")
             ->success()
             ->send();
+    }
+
+    /**
+     * Selling at the counter is branch-staff work, mirroring
+     * CounterSaleController::STAFF_ROLES.
+     */
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && ($user->is_platform_admin || $user->hasAnyPanelRole([RoleName::CompanyAdmin, RoleName::BranchManager, RoleName::Dispatcher]));
     }
 }

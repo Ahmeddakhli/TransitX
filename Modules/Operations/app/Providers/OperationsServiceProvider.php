@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Modules\Operations\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Gate;
+use Modules\Operations\Models\Route;
+use Modules\Operations\Models\Trip;
+use Modules\Operations\Policies\RoutePolicy;
+use Modules\Operations\Policies\TripPolicy;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class OperationsServiceProvider extends ModuleServiceProvider
@@ -24,7 +29,9 @@ class OperationsServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [
+        \Modules\Operations\Commands\SimulateTripTrackingCommand::class,
+    ];
 
     /**
      * Provider classes to register.
@@ -35,6 +42,14 @@ class OperationsServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Route::class, RoutePolicy::class);
+        Gate::policy(Trip::class, TripPolicy::class);
+    }
 
     /**
      * Define module schedules.

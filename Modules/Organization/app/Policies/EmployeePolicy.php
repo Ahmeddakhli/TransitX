@@ -6,6 +6,7 @@ namespace Modules\Organization\Policies;
 
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Modules\Identity\Enums\RoleName;
 use Modules\Organization\Models\Employee;
 
 class EmployeePolicy
@@ -13,11 +14,16 @@ class EmployeePolicy
     use HandlesAuthorization;
 
     /**
-     * All employee roles can view employees (filtered by branch scope).
+     * Only the roles that manage people can browse the employee roster —
+     * drivers, dispatchers and accountants have no business there.
      */
     public function viewAny(User $user): bool
     {
-        return $user->employee()->exists();
+        if ($user->is_platform_admin) {
+            return true;
+        }
+
+        return $user->hasAnyPanelRole([RoleName::CompanyAdmin, RoleName::BranchManager]);
     }
 
     /**
@@ -26,7 +32,11 @@ class EmployeePolicy
      */
     public function view(User $user, Employee $employee): bool
     {
-        if ($user->hasAnyRole(['Super Admin', 'Company Admin'])) {
+        if (! $this->viewAny($user)) {
+            return false;
+        }
+
+        if ($user->is_platform_admin || $user->hasAnyRole(['Super Admin', 'Company Admin'])) {
             return true;
         }
 

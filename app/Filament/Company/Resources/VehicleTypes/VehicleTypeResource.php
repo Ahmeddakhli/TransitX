@@ -20,6 +20,11 @@ class VehicleTypeResource extends Resource
 {
     protected static ?string $model = VehicleType::class;
 
+    // Vehicle types are global reference data (no tenant_id column), so this
+    // resource is not scoped to the current tenant. Without this, Filament
+    // tries to resolve a non-existent VehicleType->tenant relationship.
+    protected static bool $isScopedToTenant = false;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     public static function form(Schema $schema): Schema

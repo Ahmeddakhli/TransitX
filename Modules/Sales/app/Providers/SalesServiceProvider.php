@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\Sales\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Gate;
+use Modules\Sales\Models\SalesAgent;
+use Modules\Sales\Policies\SalesAgentPolicy;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class SalesServiceProvider extends ModuleServiceProvider
@@ -35,6 +38,13 @@ class SalesServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(SalesAgent::class, SalesAgentPolicy::class);
+    }
 
     /**
      * Define module schedules.

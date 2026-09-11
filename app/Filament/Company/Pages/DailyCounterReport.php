@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Company\Pages;
 
+use App\Models\User;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
+use Modules\Identity\Enums\RoleName;
 
 /**
  * Daily counter sales grouped by seller (employee or agent) with cash
@@ -57,5 +59,16 @@ class DailyCounterReport extends Page
             ])
             ->get()
             ->all();
+    }
+
+    /**
+     * Cash reconciliation — management and finance only.
+     */
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && ($user->is_platform_admin || $user->hasAnyPanelRole([RoleName::CompanyAdmin, RoleName::BranchManager, RoleName::Accountant]));
     }
 }

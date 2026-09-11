@@ -18,6 +18,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Laravel\Sanctum\HasApiTokens;
+use Modules\Booking\Models\Passenger;
+use Modules\Fleet\Models\Driver;
 use Modules\Identity\Enums\RoleName;
 use Modules\Notifications\Contracts\HasFcmTokens;
 use Modules\Organization\Models\Employee;
@@ -94,6 +96,22 @@ class User extends Authenticatable implements FilamentUser, HasFcmTokens, HasTen
     }
 
     /**
+     * @return HasOne<Passenger, $this>
+     */
+    public function passenger(): HasOne
+    {
+        return $this->hasOne(Passenger::class);
+    }
+
+    /**
+     * @return HasOne<Driver, $this>
+     */
+    public function driver(): HasOne
+    {
+        return $this->hasOne(Driver::class);
+    }
+
+    /**
      * The tenant this user acts within. A user is either a Passenger or an
      * Employee; both carry the tenant link. Queried without the tenant global
      * scope because this runs before the tenant context is bound.
@@ -119,6 +137,63 @@ class User extends Authenticatable implements FilamentUser, HasFcmTokens, HasTen
     public function isBranchManager(): bool
     {
         return $this->hasRole(RoleName::BranchManager->value);
+    }
+
+    /**
+     * The Driver record id linked to this user, or null when the user is not
+     * a driver. Read without global scopes so it also resolves before the
+     * tenant context is bound.
+     */
+    public function driverId(): ?string
+    {
+        return $this->driver()->withoutGlobalScopes()->value('id');
+    }
+
+    /**
+     * Role names effective for authorization in the currently bound tenant.
+     *
+     * A user linked to a Driver record but carrying no role assignment is
+     * treated as a Driver: the domain link is the stronger signal, and it
+     * keeps a driver created without an explicit role assignment from
+     * silently falling through to the default-deny branch.
+     *
+     * @return list<string>
+     */
+    public function panelRoles(): array
+    {
+        /** @var list<string> $names */
+        $names = $this->getRoleNames()->all();
+
+        if ($names === [] && $this->driverId() !== null) {
+            return [RoleName::Driver->value];
+        }
+
+        return $names;
+    }
+
+    /**
+     * Whether the user holds any of the given roles in the current tenant.
+     *
+     * @param  list<RoleName>  $roles
+     */
+    public function hasAnyPanelRole(array $roles): bool
+    {
+        $wanted = array_map(fn (RoleName $role): string => $role->value, $roles);
+
+        return array_intersect($wanted, $this->panelRoles()) !== [];
+    }
+
+    /**
+     * A driver with no management role. Such users may only ever see their
+     * own trips, the passengers on those trips, and their own performance.
+     */
+    public function isDriverOnly(): bool
+    {
+        if ($this->is_platform_admin) {
+            return false;
+        }
+
+        return $this->panelRoles() === [RoleName::Driver->value];
     }
 
     /**

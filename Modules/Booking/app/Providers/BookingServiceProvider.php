@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\Booking\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Gate;
+use Modules\Booking\Models\Booking;
+use Modules\Booking\Policies\BookingPolicy;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class BookingServiceProvider extends ModuleServiceProvider
@@ -35,6 +38,13 @@ class BookingServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Booking::class, BookingPolicy::class);
+    }
 
     /**
      * Define module schedules.

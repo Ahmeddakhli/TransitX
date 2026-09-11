@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\Finance\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Gate;
+use Modules\Finance\Models\TaxDefinition;
+use Modules\Finance\Policies\TaxDefinitionPolicy;
 use Modules\Finance\Services\PaymentGateway\FakePaymentGateway;
 use Modules\Finance\Services\PaymentGateway\FawryGateway;
 use Modules\Finance\Services\PaymentGateway\PaymentGatewayManager;
@@ -65,6 +68,13 @@ class FinanceServiceProvider extends ModuleServiceProvider
 
             return $manager;
         });
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(TaxDefinition::class, TaxDefinitionPolicy::class);
     }
 
     /**

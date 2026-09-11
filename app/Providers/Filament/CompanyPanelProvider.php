@@ -29,6 +29,7 @@ class CompanyPanelProvider extends PanelProvider
         return $panel
             ->id('company')
             ->path('company')
+            ->viteTheme('resources/css/filament/company/theme.css')
             ->login()
             ->brandName('TransitX')
             ->colors([

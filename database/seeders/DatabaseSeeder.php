@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Modules\Geography\Database\Seeders\GeographyDatabaseSeeder;
 use Modules\Identity\Database\Seeders\RoleSeeder;
 use Modules\Organization\Actions\ProvisionTenantAction;
 
@@ -17,6 +18,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(RoleSeeder::class);
+
+        $this->call(LanguageSeeder::class);
 
         $superAdmin = User::factory()->create([
             'name' => 'Platform Super Admin',
@@ -33,5 +36,11 @@ class DatabaseSeeder extends Seeder
                 adminPassword: 'password',
             );
         }
+
+        // Seed geography data (Egypt country, governorates, cities, stations)
+        $this->call(GeographyDatabaseSeeder::class);
+
+        // Seed comprehensive demo data for all website functions
+        $this->call(DemoDataSeeder::class);
     }
 }

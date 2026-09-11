@@ -1,5 +1,5 @@
 <x-filament-panels::page
-    :polling-interval="$getPollingInterval()"
+    :polling-interval="$this->getPollingInterval()"
 >
     <div class="space-y-6">
         {{-- Real-time stats summary cards --}}

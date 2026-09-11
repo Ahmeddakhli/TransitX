@@ -7,8 +7,10 @@ namespace Modules\Organization\Providers;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
 use Modules\Organization\Models\Branch;
+use Modules\Organization\Models\Company;
 use Modules\Organization\Models\Employee;
 use Modules\Organization\Policies\BranchPolicy;
+use Modules\Organization\Policies\CompanyPolicy;
 use Modules\Organization\Policies\EmployeePolicy;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
@@ -46,6 +48,7 @@ class OrganizationServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Gate::policy(Branch::class, BranchPolicy::class);
+        Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(Employee::class, EmployeePolicy::class);
     }
 

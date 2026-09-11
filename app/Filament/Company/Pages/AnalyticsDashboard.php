@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Company\Pages;
 
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
+use Modules\Identity\Enums\RoleName;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Operations\Models\Trip;
 
@@ -135,5 +137,16 @@ class AnalyticsDashboard extends Page
 
         // ── Occupancy rate ───────────────────────────────────────
         $this->occupancyRate = round(($this->seatsSold / $this->seatsAvailable) * 100, 1);
+    }
+
+    /**
+     * Company-wide analytics — management and finance only.
+     */
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && ($user->is_platform_admin || $user->hasAnyPanelRole([RoleName::CompanyAdmin, RoleName::BranchManager, RoleName::Accountant]));
     }
 }

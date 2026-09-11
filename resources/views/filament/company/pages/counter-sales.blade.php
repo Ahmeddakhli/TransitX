@@ -1,4 +1,36 @@
 <x-filament-panels::page>
+    {{-- Restrict printing to the ticket only. Without this, window.print()
+         prints the whole panel (sidebar, notifications, etc.). --}}
+    <style>
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+
+            #printable-ticket,
+            #printable-ticket * {
+                visibility: visible !important;
+            }
+
+            #printable-ticket {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                max-width: 320px;
+                margin: 0 auto;
+                box-shadow: none !important;
+                --tw-ring-shadow: 0 0 #0000 !important;
+                background: #fff !important;
+                color: #000 !important;
+            }
+
+            #printable-ticket * {
+                color: #000 !important;
+            }
+        }
+    </style>
+
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Sale form --}}
         <div class="lg:col-span-2">

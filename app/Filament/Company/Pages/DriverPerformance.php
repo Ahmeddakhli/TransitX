@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Company\Pages;
 
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
+use Modules\Identity\Enums\RoleName;
 use Modules\Reports\Services\DriverPerformanceService;
 
 /**
@@ -58,10 +60,68 @@ class DriverPerformance extends Page
     public function loadStats(): void
     {
         $service = app(DriverPerformanceService::class);
+        $user = auth()->user();
+
+        // A driver sees their own row only; managers see the whole roster.
+        if ($user instanceof User && $user->isDriverOnly()) {
+            $driverId = $user->driverId();
+
+            $own = $driverId === null
+                ? []
+                : $service->forDriver(
+                    $driverId,
+                    $this->dateFrom ?: now()->subDays(30)->toDateString(),
+                    $this->dateTo ?: now()->toDateString(),
+                );
+
+            $this->driverStats = $own === [] ? [] : [$own];
+
+            return;
+        }
+
         $this->driverStats = $service->forAllDrivers(
             $this->dateFrom ?: null,
             $this->dateTo ?: null,
         );
+    }
+
+    /**
+     * Managers review the whole roster; a driver may open the page too, but
+     * loadStats() narrows it to their own row.
+     */
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && ($user->is_platform_admin || $user->hasAnyPanelRole([
+                RoleName::CompanyAdmin,
+                RoleName::BranchManager,
+                RoleName::Dispatcher,
+                RoleName::Driver,
+            ]));
+    }
+
+    /**
+     * Drivers get a self-referential title so the scoped view is not mistaken
+     * for the company-wide roster.
+     */
+    public function getTitle(): string
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->isDriverOnly()
+            ? __('My Performance')
+            : __('Driver Performance');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && $user->isDriverOnly()
+            ? __('My Performance')
+            : __('Driver Performance');
     }
 
     /**

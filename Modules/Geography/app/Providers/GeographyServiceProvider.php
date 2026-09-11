@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\Geography\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Gate;
+use Modules\Geography\Models\Station;
+use Modules\Geography\Policies\StationPolicy;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class GeographyServiceProvider extends ModuleServiceProvider
@@ -35,6 +38,13 @@ class GeographyServiceProvider extends ModuleServiceProvider
         EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        Gate::policy(Station::class, StationPolicy::class);
+    }
 
     /**
      * Define module schedules.

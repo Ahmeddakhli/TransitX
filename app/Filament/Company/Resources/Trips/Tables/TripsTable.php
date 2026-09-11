@@ -9,6 +9,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ViewAction;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
@@ -47,6 +48,10 @@ class TripsTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
+                // Both actions hide themselves when the TripPolicy denies them,
+                // so a driver is left with the read-only view.
+                ViewAction::make()
+                    ->icon(Heroicon::OutlinedEye),
                 EditAction::make()
                     ->icon(Heroicon::OutlinedPencil),
             ])

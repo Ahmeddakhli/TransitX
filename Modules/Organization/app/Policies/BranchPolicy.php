@@ -6,6 +6,7 @@ namespace Modules\Organization\Policies;
 
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Modules\Identity\Enums\RoleName;
 use Modules\Organization\Models\Branch;
 
 class BranchPolicy
@@ -13,13 +14,32 @@ class BranchPolicy
     use HandlesAuthorization;
 
     /**
+     * Roles that may list branches. Drivers are deliberately excluded — a
+     * driver has no reason to browse the company's branch structure.
+     *
+     * @return list<RoleName>
+     */
+    private function readers(): array
+    {
+        return [
+            RoleName::CompanyAdmin,
+            RoleName::BranchManager,
+            RoleName::Dispatcher,
+            RoleName::Accountant,
+        ];
+    }
+
+    /**
      * Company admins and above can view any branch in their tenant.
      * Branch managers can only view their own branch.
      */
     public function viewAny(User $user): bool
     {
-        // All employee roles can list branches (filtered by scope)
-        return $user->employee()->exists();
+        if ($user->is_platform_admin) {
+            return true;
+        }
+
+        return $user->hasAnyPanelRole($this->readers());
     }
 
     /**
@@ -28,8 +48,14 @@ class BranchPolicy
      */
     public function view(User $user, Branch $branch): bool
     {
+        // Roles with no branch access at all (e.g. Driver) are refused first,
+        // otherwise the own-branch fallback below would let them through.
+        if (! $this->viewAny($user)) {
+            return false;
+        }
+
         // Company admins and above can view any branch in their tenant
-        if ($user->hasAnyRole(['Super Admin', 'Company Admin'])) {
+        if ($user->is_platform_admin || $user->hasAnyRole(['Super Admin', 'Company Admin'])) {
             return true;
         }
 

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Company\Pages;
 
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
+use Modules\Identity\Enums\RoleName;
 use Modules\Reports\Services\ReportBuilderService;
 
 /**
@@ -149,5 +151,16 @@ class ReportBuilder extends Page
     public static function formatMoney(int $piastres): string
     {
         return number_format($piastres / 100, 2).' EGP';
+    }
+
+    /**
+     * Company-wide revenue and occupancy reporting — never drivers.
+     */
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && ($user->is_platform_admin || $user->hasAnyPanelRole([RoleName::CompanyAdmin, RoleName::BranchManager, RoleName::Accountant]));
     }
 }

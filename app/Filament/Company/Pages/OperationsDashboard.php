@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Company\Pages;
 
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\On;
+use Modules\Identity\Enums\RoleName;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Operations\Models\Trip;
 
@@ -105,5 +107,16 @@ class OperationsDashboard extends Page
             'activeTrips' => $this->activeTrips,
             'tripCounts' => $this->tripCounts,
         ];
+    }
+
+    /**
+     * The live board is a dispatch tool; drivers use their own trip view.
+     */
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User
+            && ($user->is_platform_admin || $user->hasAnyPanelRole([RoleName::CompanyAdmin, RoleName::BranchManager, RoleName::Dispatcher]));
     }
 }
