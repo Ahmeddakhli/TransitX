@@ -7,4 +7,5 @@ return [
     App\Providers\Filament\AdminPanelProvider::class,
     App\Providers\Filament\CompanyPanelProvider::class,
     App\Providers\HorizonServiceProvider::class,
+    App\Providers\TranslationServiceProvider::class,
 ];
