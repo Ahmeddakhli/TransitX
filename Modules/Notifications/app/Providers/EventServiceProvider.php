@@ -6,9 +6,15 @@ namespace Modules\Notifications\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Modules\Booking\Events\BookingConfirmed;
+use Modules\Booking\Events\BookingCreated;
+use Modules\Booking\Events\BookingRefunded;
 use Modules\Notifications\Listeners\SendBookingConfirmationListener;
+use Modules\Notifications\Listeners\SendBookingCreatedListener;
+use Modules\Notifications\Listeners\SendBookingRefundedListener;
+use Modules\Notifications\Listeners\SendDriverTripAssignedListener;
 use Modules\Notifications\Listeners\SendTripCancelledNotificationListener;
 use Modules\Notifications\Listeners\SendTripDelayedNotificationListener;
+use Modules\Operations\Events\DriverAssignedToTrip;
 use Modules\Operations\Events\TripStatusChanged;
 
 class EventServiceProvider extends ServiceProvider
@@ -19,8 +25,17 @@ class EventServiceProvider extends ServiceProvider
      * @var array<string, array<int, string>>
      */
     protected $listen = [
+        BookingCreated::class => [
+            SendBookingCreatedListener::class,
+        ],
         BookingConfirmed::class => [
             SendBookingConfirmationListener::class,
+        ],
+        BookingRefunded::class => [
+            SendBookingRefundedListener::class,
+        ],
+        DriverAssignedToTrip::class => [
+            SendDriverTripAssignedListener::class,
         ],
         TripStatusChanged::class => [
             SendTripDelayedNotificationListener::class,

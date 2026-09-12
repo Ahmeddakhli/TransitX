@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Vehicle;
 use Modules\Operations\Enums\TripStatus;
+use Modules\Operations\Events\DriverAssignedToTrip;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\Trip;
 use Modules\Operations\Models\TripStop;
@@ -148,6 +149,14 @@ class ScheduleTripAction
 
             // eager-load tripStops for the return value
             $trip->load('tripStops');
+
+            // Tell the driver they are driving this. Dispatched after commit
+            // so the listener cannot read a trip that does not exist yet, and
+            // so a failed transaction never notifies anyone about a trip that
+            // was rolled back.
+            DB::afterCommit(static function () use ($trip, $tenantId, $driverId): void {
+                DriverAssignedToTrip::dispatch($trip->id, $tenantId, $driverId);
+            });
 
             return $trip;
         });

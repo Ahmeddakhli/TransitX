@@ -9,6 +9,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,11 +23,12 @@ use Modules\Booking\Models\Passenger;
 use Modules\Fleet\Models\Driver;
 use Modules\Identity\Enums\RoleName;
 use Modules\Notifications\Contracts\HasFcmTokens;
+use Modules\Notifications\Contracts\HasSmsPhone;
 use Modules\Organization\Models\Employee;
 use Modules\Organization\Models\Tenant;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser, HasFcmTokens, HasTenants, MustVerifyEmail
+class User extends Authenticatable implements FilamentUser, HasFcmTokens, HasLocalePreference, HasSmsPhone, HasTenants, MustVerifyEmail
 {
     use HasApiTokens;
 
@@ -85,6 +87,42 @@ class User extends Authenticatable implements FilamentUser, HasFcmTokens, HasTen
     {
         /** @var list<string> */
         return $this->fcm_tokens ?? [];
+    }
+
+    /**
+     * Where this user's SMS notifications go.
+     *
+     * This was the reason every SMS in the system silently reached nobody:
+     * SmsChannel's first guard is `$notifiable instanceof HasSmsPhone`, and
+     * **no model in the codebase implemented it**. Trip-delay and trip-cancel
+     * notifications returned at that line, every time, for every recipient —
+     * and the tests stayed green because they all used Notification::fake(),
+     * which intercepts before any channel runs.
+     */
+    public function routeNotificationForSms(mixed $notification = null): ?string
+    {
+        $phone = trim((string) ($this->phone ?? ''));
+
+        return $phone === '' ? null : $phone;
+    }
+
+    /**
+     * The language this user has actually chosen.
+     *
+     * `users.locale` has existed since the first migration and nothing ever
+     * read it. Laravel resolves `__()` at send time, which for a queued
+     * notification is whatever locale the worker booted with — the
+     * application default, for everybody. A user who picked English received
+     * Arabic. Laravel's NotificationSender honours this contract, so
+     * implementing it is the whole fix.
+     */
+    public function preferredLocale(): ?string
+    {
+        $locale = (string) ($this->locale ?? '');
+
+        // Fall through to the application default rather than trusting a
+        // value that is no longer a supported locale.
+        return in_array($locale, ['ar', 'en'], true) ? $locale : null;
     }
 
     /**

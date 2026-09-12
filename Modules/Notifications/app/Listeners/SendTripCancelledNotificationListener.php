@@ -78,6 +78,7 @@ class SendTripCancelledNotificationListener implements ShouldQueue
                 toStop: $toStop,
                 reason: $event->reason,
                 refundStatus: $refundStatus,
+                tenant: (string) $trip->tenant_id,
             );
 
             Notification::send($user, $notification);

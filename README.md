@@ -97,6 +97,12 @@ not a raw palette utility. The token file carries the measured contrast rules â€
 for instance white on the brand warning is 2.15:1 and fails AA, so warning
 fills carry navy text.
 
+**Only list a notification channel that can actually deliver.** The base
+`TransitXNotification` always includes `database` and filters optional channels
+through `ChannelAvailability`. This is not ceremony: three notifications
+declared `fcm`/`sms` in `via()`, neither channel could deliver, every send
+reported success, and nobody was notified for the life of the project.
+
 **Horizon only supports the redis driver.** With `QUEUE_CONNECTION=database`
 the jobs land in the `jobs` table, Horizon watches redis, nothing reports an
 error, and seat inventory silently stops being released.
@@ -111,6 +117,7 @@ error, and seat inventory silently stops being released.
 | [`docs/ui-ux.md`](docs/ui-ux.md) | Design system, accessibility, front-end performance |
 | [`docs/performance.md`](docs/performance.md) | Indexing, query plans, benchmarks |
 | [`docs/translations.md`](docs/translations.md) | Arabic-first localisation |
+| [`docs/notifications.md`](docs/notifications.md) | Event matrix, channels, delivery and retention |
 | [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) | Findings, fixed and open |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Containers, roles, rollout |
 | [`docs/BACKUP_AND_RESTORE.md`](docs/BACKUP_AND_RESTORE.md) | Exercised, not just written |

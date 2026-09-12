@@ -19,6 +19,10 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
         Route::get('/my-trips', \Modules\Website\Livewire\BookingHistory::class)->name('website.booking.history');
         Route::get('/my-trips/{bookingId}/rate', \Modules\Website\Livewire\RateBooking::class)->name('website.booking.rate');
         Route::get('/loyalty', \Modules\Website\Livewire\Loyalty::class)->name('website.loyalty');
+        // The in-app notification centre. Until now nothing persisted a
+        // notification, so there was nowhere for this to point.
+        Route::get('/notifications', \Modules\Notifications\Livewire\NotificationCentre::class)
+            ->name('website.notifications');
 
         // Driver home dashboard — lists the authenticated driver's assigned trips.
         Route::get('/driver', \Modules\Website\Livewire\DriverDashboard::class)->name('website.driver.dashboard');

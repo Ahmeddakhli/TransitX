@@ -6,8 +6,10 @@ namespace Modules\Notifications\Providers;
 
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Notification;
+use Modules\Notifications\Channels\DedupedDatabaseChannel;
 use Modules\Notifications\Channels\FcmChannel;
 use Modules\Notifications\Channels\SmsChannel;
+use Modules\Notifications\Console\PruneNotifications;
 use Modules\Notifications\Console\SendTripReminders;
 use Modules\Notifications\Services\Sms\SmsProvider;
 use Modules\Notifications\Services\Sms\TwilioProvider;
@@ -63,6 +65,7 @@ class NotificationsServiceProvider extends ModuleServiceProvider
         // Register console commands
         $this->commands([
             SendTripReminders::class,
+            PruneNotifications::class,
         ]);
 
         // Register custom notification channels
@@ -73,6 +76,13 @@ class NotificationsServiceProvider extends ModuleServiceProvider
 
             $manager->extend('sms', function ($app) {
                 return $app->make(SmsChannel::class);
+            });
+
+            // Replace Laravel's database channel with the deduplicating one.
+            // Laravel's inserts a row on every run, so a queue retry tells the
+            // passenger twice that their trip was cancelled.
+            $manager->extend('database', function ($app) {
+                return $app->make(DedupedDatabaseChannel::class);
             });
         });
     }

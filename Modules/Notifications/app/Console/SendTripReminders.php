@@ -89,6 +89,8 @@ class SendTripReminders extends Command
                     toStop: $toStop,
                     departureTime: $trip->scheduled_departure->format('H:i'),
                     departureDate: $trip->scheduled_departure->toDateString(),
+                    tenant: (string) $trip->tenant_id,
+                    window: '2h',
                 );
 
                 Notification::send($user, $notification);

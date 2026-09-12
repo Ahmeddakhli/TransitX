@@ -8,6 +8,8 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 use Modules\Notifications\Contracts\HasFcmMessage;
 use Modules\Notifications\Contracts\HasFcmTokens;
+use Modules\Notifications\Support\DeliveryRecorder;
+use RuntimeException;
 
 /**
  * Firebase Cloud Messaging (FCM) notification channel for Laravel.
@@ -20,6 +22,10 @@ use Modules\Notifications\Contracts\HasFcmTokens;
  */
 class FcmChannel
 {
+    public function __construct(private DeliveryRecorder $recorder)
+    {
+    }
+
     /**
      * Send the given notification via FCM.
      */
@@ -75,6 +81,7 @@ class FcmChannel
         $messaging = app('firebase.messaging');
 
         $tokens = is_string($tokens) ? [$tokens] : $tokens;
+        $failures = [];
 
         foreach ($tokens as $token) {
             try {
@@ -94,12 +101,29 @@ class FcmChannel
                 $messaging->send($fcmMessage);
 
                 Log::info('FCM notification sent', ['token' => substr($token, -8)]);
+
+                $this->recorder->sent($notifiable, $notification, 'fcm', $message['title'] ?? null, [
+                    'token' => substr($token, -8),
+                ]);
             } catch (\Throwable $e) {
                 Log::error('FCM send failed', [
                     'token' => substr($token, -8),
                     'error' => $e->getMessage(),
                 ]);
+
+                $this->recorder->failed($notifiable, $notification, 'fcm', $e->getMessage(), $message['title'] ?? null, [
+                    'token' => substr($token, -8),
+                ]);
+
+                $failures[] = $e->getMessage();
             }
+        }
+
+        // A device whose token has been revoked is not a system failure — the
+        // user simply uninstalled the app — so one bad token does not fail the
+        // job. Every token failing is a real outage and must be retried.
+        if ($failures !== [] && count($failures) === count($tokens)) {
+            throw new RuntimeException('FCM delivery failed for every token: ' . $failures[0]);
         }
     }
 }

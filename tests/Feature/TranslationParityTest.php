@@ -47,8 +47,13 @@ function referencedTranslationStrings(): array
 
             $source = (string) file_get_contents($path);
 
+            // `trans_choice` is listed explicitly. It was previously invisible
+            // to this scan — `trans\(` does not match `trans_choice\(` — so a
+            // pluralised string could be missing its Arabic forms and nothing
+            // would fail. Arabic has six plural forms, which makes that a
+            // worse gap than it sounds.
             preg_match_all(
-                '/(?:__|trans|@lang)\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'|(?:__|trans|@lang)\(\s*"((?:[^"\\\\]|\\\\.)*)"/',
+                '/(?:__|trans_choice|trans|@lang)\(\s*\'((?:[^\'\\\\]|\\\\.)*)\'|(?:__|trans_choice|trans|@lang)\(\s*"((?:[^"\\\\]|\\\\.)*)"/',
                 $source,
                 $matches,
                 PREG_SET_ORDER,

@@ -71,6 +71,7 @@ class SendTripDelayedNotificationListener implements ShouldQueue
                 toStop: $toStop,
                 newTime: $trip->scheduled_departure->toIso8601String(),
                 reason: $event->reason,
+                tenant: (string) $trip->tenant_id,
             );
 
             Notification::send($user, $notification);

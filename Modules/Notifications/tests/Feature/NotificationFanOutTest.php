@@ -182,7 +182,16 @@ test('SendBookingConfirmationListener dispatches BookingConfirmation when bookin
     );
 });
 
-test('SendBookingConfirmationListener sends via mail and fcm channels', function (): void {
+test('SendBookingConfirmationListener always persists to the database channel', function (): void {
+    // This test used to assert that `mail` and `fcm` were both in the channel
+    // list, and it passed for the life of the project while `fcm` delivered
+    // nothing at all — the Firebase SDK was never installed. Asserting that a
+    // channel is *listed* proves intent, not delivery.
+    //
+    // What is worth pinning is the invariant that replaced it: `database` is
+    // always present, so a notification survives every external channel being
+    // unavailable, and an optional channel appears only when it can actually
+    // reach this recipient.
     $booking = createBooking($this->trip, $this->passenger, $this->seat->id, $this->tenant->id);
 
     Notification::fake();
@@ -203,8 +212,14 @@ test('SendBookingConfirmationListener sends via mail and fcm channels', function
         $this->user,
         BookingConfirmation::class,
         function ($notification, array $channels): bool {
-            return in_array('mail', $channels, true)
-                && in_array('fcm', $channels, true);
+            // Always recorded in-app...
+            expect($channels)->toContain('database');
+
+            // ...and never routed to a channel that cannot deliver. FCM is
+            // unavailable in this environment, so it must not be listed.
+            expect($channels)->not->toContain('fcm');
+
+            return true;
         },
     );
 });
@@ -346,7 +361,11 @@ test('SendTripCancelledNotificationListener dispatches TripCancelledNotification
     );
 });
 
-test('SendTripCancelledNotificationListener sends via fcm and sms channels', function (): void {
+test('SendTripCancelledNotificationListener always persists to the database channel', function (): void {
+    // The original assertion here — that `fcm` and `sms` were both listed —
+    // was true and worthless: neither could deliver, so the single most
+    // important notification this system sends reached nobody while this test
+    // stayed green.
     createBooking($this->trip, $this->passenger, $this->seat->id, $this->tenant->id);
 
     Notification::fake();
@@ -366,8 +385,11 @@ test('SendTripCancelledNotificationListener sends via fcm and sms channels', fun
         $this->user,
         TripCancelledNotification::class,
         function ($notification, array $channels): bool {
-            return in_array('fcm', $channels, true)
-                && in_array('sms', $channels, true);
+            expect($channels)->toContain('database')
+                ->and($channels)->not->toContain('fcm')
+                ->and($channels)->not->toContain('sms');
+
+            return true;
         },
     );
 });

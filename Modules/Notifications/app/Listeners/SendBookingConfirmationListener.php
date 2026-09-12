@@ -70,6 +70,7 @@ class SendBookingConfirmationListener implements ShouldQueue
             toStop: $toStop,
             seatLabel: $seatLabel,
             totalAmount: $booking->total_amount,
+            tenant: (string) $booking->tenant_id,
         );
 
         Notification::send($user, $notification);

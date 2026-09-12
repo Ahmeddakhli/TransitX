@@ -196,6 +196,84 @@ on the seat map where another seat can actually be picked.
 
 ---
 
+## 10b. Notification system
+
+Audited and rebuilt 2026-09-13. Full detail in
+[`docs/notifications.md`](docs/notifications.md).
+
+**The finding: three of the four notifications in the system reached nobody.**
+
+| Notification | `via()` | Reached a human |
+|---|---|---|
+| `BookingConfirmation` | mail, fcm | email only |
+| `TripReminderNotification` | fcm | **nobody** |
+| `TripCancelledNotification` | fcm, sms | **nobody** |
+| `TripDelayedNotification` | sms | **nobody** |
+
+Two causes, both silent. `kreait/laravel-firebase` was never installed, so
+`FcmChannel` logged and returned on every send. And **no model implemented
+`HasSmsPhone`**, so `SmsChannel` returned at its first guard for every
+recipient, always — proven with a probe against the real channel. A passenger
+whose trip was cancelled was told nothing, which is the most important thing
+this system ever has to say.
+
+No test caught it because every test asserted through `Notification::fake()`,
+which intercepts before any channel runs. They proved dispatch. Dispatch was
+never the problem.
+
+There was also no `notifications` table, no `database` channel, no in-app
+centre, a delivery-log table that was never written, a channel-config table
+that was never used, and a `users.locale` column that was never read — so every
+recipient got the queue worker's locale rather than their own.
+
+### Status
+
+| | |
+|---|---|
+| Implemented | **8** notification types |
+| Missing | **60** |
+| Critical coverage | **7 / 15 (47%)** — was effectively 1/15 |
+| Important coverage | 1 / 26 (4%) |
+| Optional coverage | 0 / 27 (0%) |
+| Total coverage | **8 / 68 (12%)** |
+| Automated tests | **50** notification tests, **50 passing**, 0 failing |
+| Duplicate protection | **VERIFIED** — unique `dedupe_key`; 5 sends → 1 row |
+| Queue reliability | **VERIFIED** — failures raise and retry; queued off the request |
+| Tenant isolation | **VERIFIED** — tenant A event → 0 notifications for tenant B |
+| Arabic | **VERIFIED** — incl. all six plural forms |
+| English | **VERIFIED** |
+| RTL | **VERIFIED** — logical properties only, no physical direction classes |
+| LTR | **VERIFIED** |
+| Database / in-app | **VERIFIED** |
+| Email | **VERIFIED** (booking confirmation only) |
+| Realtime | **NOT IMPLEMENTED** for notifications (Reverb runs for trip tracking) |
+| Push (FCM) | **NOT IMPLEMENTED** — SDK absent |
+| SMS | **NOT IMPLEMENTED** — no provider SDK or credentials |
+
+### What was built
+
+A `TransitXNotification` base that always includes `database`, drops a channel
+that cannot deliver *before* listing it, uses the recipient's own locale,
+derives a dedupe key and requires a priority. A deduplicating database channel
+guarded by a unique index rather than a select-then-insert, because two workers
+can retry in the same millisecond. A delivery recorder that finally writes the
+audit table the schema always had. Channels that raise on failure so the queue
+retries, instead of logging and reporting success. Phone numbers masked to
+`***1234` — the SMS channel used to write the full subscriber number into the
+log on every failure. An in-app notification centre with an unread badge,
+priority ordering and retention. Four new notifications: booking created,
+refund completed, driver assigned, driver unassigned — the driver ones being
+the first any driver in this system has ever received.
+
+### What is still missing
+
+Company-staff and platform-admin notifications (none at all), authentication
+and security notifications (none at all), and payment notifications — the last
+blocked on something structural: **the domain dispatches no payment events**,
+so there is nothing to listen to. That is recorded as a condition below.
+
+---
+
 ## 11. Arabic-first localisation
 
 | Metric | Value |
@@ -474,18 +552,27 @@ Not READY, and the reasons are specific rather than a general hedge.
 
 **Non-blocking but should be scheduled:**
 
-4. Octane is not installed, so the concurrency targets remain unverified and
+4. **Notification coverage is 12% overall and 47% of critical events** (§10b).
+   The infrastructure is now correct — persistence, deduplication, tenant
+   isolation, retry safety and localisation are all verified — but company
+   staff, platform admins and every authentication event still receive nothing,
+   and **payment notifications cannot be built at all until the Finance module
+   dispatches payment events**, which it currently does not. Push and SMS are
+   written and inert pending an SDK and credentials.
+5. Octane is not installed, so the concurrency targets remain unverified and
    the latency figures are dev-server figures.
-5. Operator-entered content is still single-language: `Station.name` and
+6. Operator-entered content is still single-language: `Station.name` and
    `Route.name` have no `*_ar` column, so an Arabic passenger sees "Turgoman
    Station". Most visible remaining gap to a real user.
-6. Three open security findings, none HIGH: unsigned boarding QR, permissions
+7. Three open security findings, none HIGH: unsigned boarding QR, permissions
    declared but never enforced, no per-tenant erasure path.
-7. No screen-reader pass; `aria-expanded` missing on the Alpine dropdowns.
+8. No screen-reader pass; `aria-expanded` missing on the Alpine dropdowns.
 
 **What is genuinely solid**, and is not being hedged: tenant isolation is
-enforced in three places and tested; seat concurrency is proven at 100
-competing processes; refund correctness does not depend on any provider
+enforced in three places and tested — including for notifications; seat
+concurrency is proven at 100 competing processes; notification delivery,
+deduplication and retry safety are proven against real channels rather than
+fakes; refund correctness does not depend on any provider
 behaving well; money is integer piastres end to end; PHPStan level 8 is clean
 with an empty baseline; Arabic is complete and enforced by tests from two
 directions; and accessibility is measured rather than asserted.

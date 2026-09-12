@@ -118,6 +118,27 @@
 
                     <!-- Auth Links -->
                     @auth
+                        {{-- Notification bell. A count is rendered only when
+                             there is something to count: a permanent "0" badge
+                             trains people to ignore the badge. --}}
+                        @php($unreadNotifications = Auth::user()->unreadNotifications()->count())
+                        <a href="{{ route('website.notifications', ['locale' => app()->getLocale()]) }}" wire:navigate
+                           class="relative inline-flex items-center text-text hover:text-primary-700"
+                           aria-label="{{ $unreadNotifications > 0
+                               ? trans_choice(':count unread notification|:count unread notifications', $unreadNotifications, ['count' => $unreadNotifications])
+                               : __('Notifications') }}">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                            </svg>
+                            @if($unreadNotifications > 0)
+                                <span class="absolute -top-1 -end-1 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-bold text-white"
+                                      aria-hidden="true">
+                                    {{ $unreadNotifications > 9 ? '9+' : $unreadNotifications }}
+                                </span>
+                            @endif
+                        </a>
+
                         <div class="relative" x-data="{ open: false }">
                             <button @click="open = !open" class="flex items-center text-text hover:text-primary-700 focus:outline-none">
                                 <span class="w-8 h-8 bg-primary-100 text-primary-700 rounded-full flex items-center justify-center text-sm font-semibold">

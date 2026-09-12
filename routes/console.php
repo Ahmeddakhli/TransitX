@@ -37,3 +37,12 @@ Schedule::command('analytics:aggregate-daily')
     ->dailyAt('01:00')
     ->withoutOverlapping()
     ->runInBackground();
+
+// Apply the notification retention policy. Without it `notifications` grows by
+// one row per notification per recipient forever and becomes the largest table
+// in the database; see Modules/Notifications/config/config.php for the periods
+// and why read, unread and unread-critical rows are kept for different spans.
+Schedule::command('notifications:prune')
+    ->dailyAt('03:30')
+    ->withoutOverlapping()
+    ->runInBackground();
