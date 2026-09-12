@@ -52,7 +52,7 @@ here; filesystem timestamps and file counts are, and they show no write.
 
 Laravel 12 / PHP 8.4 / PostgreSQL 16 / Redis 7 / Horizon / Reverb.
 15 domain modules (`nwidart/laravel-modules`), 621 PHP files in `app/` and
-`Modules/`, 59 models, 18 Actions, 16 policies, 59 migrations.
+`Modules/`, 59 models, 18 Actions, 16 policies, 65 migrations.
 
 Business logic lives in Actions. Controllers, Livewire components and Filament
 resources call them; none contains a business rule. This is why the Tickets
@@ -68,7 +68,7 @@ in [`docs/architecture.md`](docs/architecture.md).
 
 ## 4. Multi-tenancy
 
-Shared database, `tenant_id` discriminator, `TenantOwnedScope` on 32 models.
+Shared database, `tenant_id` discriminator, `TenantOwnedScope` via the `BelongsToTenant` trait on **34 models**.
 
 Isolation is enforced in three places deliberately: the global scope, the
 resource query *and* the route-binding query, and a policy per model. The third
@@ -79,7 +79,7 @@ record exists.
 
 Database-per-tenant is rejected and the reasoning is recorded (ADR-001, and
 re-confirmed by measurement in [`docs/performance.md`](docs/performance.md)):
-at 1,000+ tenants it means 59 migrations × 1,000 databases per deploy, 1,000
+at 1,000+ tenants it means 65 migrations × 1,000 databases per deploy, 1,000
 connection pools, and cross-tenant platform reporting becoming a 1,000-way
 fan-out. The escape hatch is a fixed 4–16 shards, not one database each.
 
@@ -326,12 +326,12 @@ HTTP boundary.
 
 ## 16. Testing
 
-| Kind | Count | Status |
-|---|---|---|
-| Pest (unit / feature / integration) | **528** | pass |
-| Playwright browser end-to-end | **37** | pass |
-| Concurrency (real OS processes) | 20 / 50 / 100 | pass |
-| Accessibility audits | 3 scripts | pass |
+| Kind | Count | Status | Run against |
+|---|---|---|---|
+| Pest (unit / feature / integration) | **528** | pass | SQLite **and** PostgreSQL 16 |
+| Playwright browser end-to-end | **37** | pass | SQLite, real Chromium |
+| Concurrency (real OS processes) | 20 / 50 / 100 | pass | PostgreSQL 16 |
+| Accessibility audits | 3 scripts, 12 pages | pass | running application |
 
 Tests added this pass that did not exist before: translation parity (9 checks),
 hardcoded-text detection, brand integrity (3 checks), seat-hold checkout (6

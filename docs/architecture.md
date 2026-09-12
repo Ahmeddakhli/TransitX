@@ -62,7 +62,7 @@ Two concrete consequences:
 ## Multi-tenancy
 
 Shared database, `tenant_id` discriminator, Eloquent global scope
-(`TenantOwnedScope` on 32 models).
+(`TenantOwnedScope`, applied by the `BelongsToTenant` trait on 34 models).
 
 Isolation is enforced in **three** places, deliberately:
 
@@ -76,7 +76,7 @@ Cross-tenant access returns **404, never 403**: a 403 confirms the record
 exists, which is itself a leak.
 
 **Database-per-tenant is rejected** (ADR-001, re-confirmed by measurement in
-`performance.md`). At 1,000+ tenants it means 66 migrations × 1,000 databases
+`performance.md`). At 1,000+ tenants it means 65 migrations × 1,000 databases
 per deploy, 1,000 connection pools, and platform dashboards that aggregate
 *across* tenants becoming a 1,000-way fan-out. If a few operators eventually
 dwarf the rest, the answer is a fixed 4–16 shards holding many tenants each.
