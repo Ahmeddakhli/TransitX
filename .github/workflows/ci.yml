@@ -36,10 +36,12 @@ jobs:
   coverage:
     name: Coverage gate (≥ 80%)
     runs-on: ubuntu-latest
-    # Measured at 60.9% on 2026-09-12 — the first time this gate has ever
-    # actually run. The threshold is deliberately NOT lowered to make it pass:
+    # Measured at 61.1% on 2026-09-12 (43.9% -> 60.9% -> 61.1% as real tests
+    # were added). The threshold is deliberately NOT lowered to make it pass:
     # doing so would turn a known shortfall into a green tick. This job fails
     # until real coverage reaches the bar, and that is the honest signal.
+    # `continue-on-error` keeps the shortfall visible without blocking every
+    # other gate behind it — remove it once coverage clears 80%.
     continue-on-error: true
 
     steps:
