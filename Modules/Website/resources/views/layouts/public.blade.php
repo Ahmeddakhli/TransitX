@@ -284,7 +284,7 @@
                     <h3 class="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4">{{ __('Support') }}</h3>
                     <ul class="space-y-3">
                         <li>
-                            <a href="{{ route('website.cms.page', ['slug' => 'faqs']) }}" class="text-gray-500 hover:text-primary-600 text-sm transition-colors">{{ __('FAQs') }}</a>
+                            <a href="{{ route('website.faqs', ['locale' => app()->getLocale()]) }}" class="text-gray-500 hover:text-primary-600 text-sm transition-colors">{{ __('FAQs') }}</a>
                         </li>
                         <li>
                             <a href="{{ route('website.cms.page', ['slug' => 'stations']) }}" class="text-gray-500 hover:text-primary-600 text-sm transition-colors">{{ __('Stations') }}</a>

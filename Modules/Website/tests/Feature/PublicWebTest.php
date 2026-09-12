@@ -479,3 +479,83 @@ test('driver live console admits the assigned driver', function (): void {
         ->test(\Modules\Website\Livewire\TripDriverDashboard::class, ['tripId' => $this->trip->id])
         ->assertOk();
 });
+
+// ---------------------------------------------------------------------------
+//  FAQ
+//
+//  The footer shipped a link to /page/faqs, a CMS slug that never existed, so
+//  the FAQ link 404'd on every deployment.
+// ---------------------------------------------------------------------------
+
+test('the faq page lists published entries in order', function (): void {
+    \Modules\Website\Models\Faq::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'question' => 'Second question',
+        'answer' => 'Second answer',
+        'sort_order' => 2,
+        'is_published' => true,
+    ]);
+
+    \Modules\Website\Models\Faq::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'question' => 'First question',
+        'answer' => 'First answer',
+        'sort_order' => 1,
+        'is_published' => true,
+    ]);
+
+    $this->get(route('website.faqs', ['locale' => 'en']))
+        ->assertOk()
+        ->assertSeeInOrder(['First question', 'Second question']);
+});
+
+test('the faq page hides unpublished entries', function (): void {
+    \Modules\Website\Models\Faq::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'question' => 'Draft question',
+        'answer' => 'Not ready',
+        'is_published' => false,
+    ]);
+
+    $this->get(route('website.faqs', ['locale' => 'en']))
+        ->assertOk()
+        ->assertDontSee('Draft question');
+});
+
+test('the faq page never shows another tenant questions', function (): void {
+    $other = (new ProvisionTenantAction())->execute(
+        companyName: 'Rival FAQ Co',
+        adminName: 'Rival',
+        adminEmail: 'rival.faq@test.test',
+        adminPassword: 'password',
+    );
+
+    \Modules\Website\Models\Faq::query()->create([
+        'tenant_id' => $other['tenant']->id,
+        'question' => 'Rival only question',
+        'answer' => 'Rival answer',
+        'is_published' => true,
+    ]);
+
+    \Modules\Website\Models\Faq::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'question' => 'Our question',
+        'answer' => 'Our answer',
+        'is_published' => true,
+    ]);
+
+    app()->instance('currentTenant', $this->tenant);
+
+    $this->get(route('website.faqs', ['locale' => 'en']))
+        ->assertOk()
+        ->assertSee('Our question')
+        ->assertDontSee('Rival only question');
+});
+
+test('the footer faq link resolves', function (): void {
+    // Guards the exact regression: the link used to point at a CMS slug with
+    // no page behind it.
+    $this->get(route('website.home', ['locale' => 'en']))
+        ->assertOk()
+        ->assertSee(route('website.faqs', ['locale' => 'en']));
+});

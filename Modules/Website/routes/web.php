@@ -45,6 +45,7 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
     Route::get('/tracking/{tripId}', \Modules\Website\Livewire\TripTracking::class)->name('website.tracking');
     Route::get('/ticket/lookup', \Modules\Website\Livewire\TicketLookup::class)->name('website.ticket.lookup');
     Route::get('/contact', \Modules\Website\Livewire\ContactForm::class)->name('website.contact');
+    Route::get('/faqs', \Modules\Website\Livewire\FaqPage::class)->name('website.faqs');
     Route::get('/private-bus', \Modules\Website\Livewire\PrivateBus::class)->name('website.private-bus');
 
     // Blog routes
