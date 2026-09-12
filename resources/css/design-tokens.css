@@ -137,6 +137,18 @@
 }
 
 /*
+ * Alpine only evaluates `x-show` once it boots, so an `x-show` panel with no
+ * `x-cloak` renders *visible* in the served HTML and is hidden a few hundred
+ * milliseconds later. The header dropdowns did exactly that: they extended the
+ * document past the viewport, the whole layout shifted sideways when they
+ * disappeared, and that single reflow accounted for CLS 0.064 of the
+ * homepage's 0.087.
+ */
+[x-cloak] {
+    display: none !important;
+}
+
+/*
  * Focus is never removed, only restyled. A keyboard user must always be able
  * to see where they are — WCAG 2.2 AA, and the reason :focus-visible exists.
  */

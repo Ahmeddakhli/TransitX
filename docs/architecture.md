@@ -21,6 +21,9 @@ Last updated **2026-09-12**.
 
 This looks inconsistent until you look at what each surface is actually for.
 
+See [`ui-ux.md`](ui-ux.md) for the design system, accessibility measurements
+and front-end performance.
+
 **Public website → Blade.** Marketing and content pages live or die on SEO and
 first paint. Server-rendered HTML gets both for free, caches at the edge, and
 ships almost no JavaScript. A SPA would trade all of that for interactivity
@@ -130,13 +133,16 @@ Arabic is the **default and primary** language, not a translation layer.
 English is fully supported and is the fallback, so a missing key degrades to
 readable text rather than printing a raw key at a customer.
 
-- 573 strings in `lang/ar.json` / `lang/en.json`
+- 714 strings in `lang/ar.json` / `lang/en.json`
 - Public routes are locale-prefixed (`/ar/...`, `/en/...`) with `hreflang`
 - Direction is `rtl` for Arabic, `ltr` for English, applied at the `<html>` tag
 - Filament ships Arabic packs; our own resources declare translated navigation
   and model labels, because otherwise Filament auto-derives English plurals
 - `TranslationParityTest` scans the **source**, not the language files, so a
   newly added `__('...')` fails until it is translated
+- `NoHardcodedTextTest` scans the **markup**, because a parity test that looks
+  for `__()` calls cannot see a string that was never wrapped in one — which is
+  how the checkout page came to render in English while coverage read 100%
 
 ## Realtime
 
@@ -148,9 +154,10 @@ normal request.
 
 | Kind | Where |
 |---|---|
-| Unit / feature / integration | Pest, 518 tests |
+| Unit / feature / integration | Pest, 522 tests |
 | Browser end-to-end | Playwright, 37 tests |
 | Concurrency | `tests/Concurrency/` — real competing OS processes |
+| Accessibility | `tests/a11y/` — contrast, target size, reflow, measured from computed styles |
 | Static analysis | PHPStan level 8, empty baseline |
 | Style | Pint |
 

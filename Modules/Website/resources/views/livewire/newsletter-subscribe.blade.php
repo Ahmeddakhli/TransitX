@@ -20,9 +20,14 @@
                 </div>
             @endif
             <p class="text-text mb-4 text-center">{{ __('Subscribe to our newsletter for the latest news and offers.') }}</p>
-            <form wire:submit="subscribe" class="flex flex-col sm:flex-row gap-3">
+            {{-- `min-w-0` on the input and `flex-wrap` on the row: a flex child
+                 defaults to `min-width: auto`, so the input refused to shrink
+                 below its intrinsic width and pushed the button 135px outside
+                 the footer column — which in RTL means off the left edge of
+                 the page, giving the whole document a horizontal scrollbar. --}}
+            <form wire:submit="subscribe" class="flex flex-col sm:flex-row flex-wrap gap-3">
                 <input type="email" wire:model="email" placeholder="your@email.com" required
-                       class="flex-1 rounded-lg border-border-strong shadow-sm focus:border-brand focus:ring-brand px-4 py-2.5">
+                       class="flex-1 min-w-0 rounded-lg border-border-strong shadow-sm focus:border-brand focus:ring-brand px-4 py-2.5">
                 <button type="submit" wire:loading.attr="disabled"
                         class="px-6 py-2.5 bg-brand text-white font-medium rounded-lg hover:bg-brand-hover shadow-sm transition-all duration-150 disabled:opacity-50 whitespace-nowrap">
                     <span wire:loading.remove>{{ __('Subscribe') }}</span>

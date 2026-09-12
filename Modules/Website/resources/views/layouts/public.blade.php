@@ -26,15 +26,24 @@
          Bunny serves them with unicode-range subsets, so an Arabic reader never
          downloads the Latin faces and vice versa. --}}
     <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
-    <link rel="preload" as="style"
-          href="https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:400,500,600,700|inter:400,500,600,700">
+    {{-- The font *files* are preloaded, not just the stylesheet. Loading the
+         stylesheet render-blocking did nothing for CLS (0.079 either way),
+         because what shifts is the swap from the fallback face to the real
+         one: every line of Arabic moves ~3px, over the whole page, which is
+         how a 3px shift becomes 0.065. Preloading the faces the first screen
+         actually uses means they are decoded before first paint and there is
+         no swap to shift. Only the Arabic weights the header and hero use are
+         preloaded — preloading all eight would spend the budget on faces that
+         are not on screen. --}}
+    @php($fontBase = 'https://fonts.bunny.net/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic')
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+          href="{{ $fontBase }}-arabic-400-normal.woff2">
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+          href="{{ $fontBase }}-arabic-600-normal.woff2">
+    <link rel="preload" as="font" type="font/woff2" crossorigin
+          href="{{ $fontBase }}-arabic-700-normal.woff2">
     <link rel="stylesheet"
-          href="https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:400,500,600,700|inter:400,500,600,700"
-          media="print" onload="this.media='all'">
-    <noscript>
-        <link rel="stylesheet"
-              href="https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:400,500,600,700|inter:400,500,600,700">
-    </noscript>
+          href="https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:400,500,600,700|inter:400,500,600,700&display=swap">
 
     <!-- Styles -->
     {{-- Use Tailwind Play CDN when Vite is not compiled --}}
@@ -115,7 +124,7 @@
                                     {{ substr(Auth::user()->name, 0, 1) }}
                                 </span>
                             </button>
-                            <div x-show="open" @click.away="open = false"
+                            <div x-cloak x-show="open" @click.away="open = false"
                                 class="absolute right-0 mt-2 w-48 bg-surface rounded-lg shadow-lg border border-border py-1 z-50">
                                 <a href="{{ route('website.profile', ['locale' => app()->getLocale()]) }}" wire:navigate
                                     class="block px-4 py-2 text-sm text-text hover:bg-background">{{ __('My Profile') }}</a>
@@ -170,7 +179,7 @@
                                     {{ substr(Auth::user()->name, 0, 1) }}
                                 </span>
                             </button>
-                            <div x-show="mobileOpen" @click.away="mobileOpen = false"
+                            <div x-cloak x-show="mobileOpen" @click.away="mobileOpen = false"
                                 class="absolute right-0 mt-2 w-48 bg-surface rounded-lg shadow-lg border border-border py-1 z-50">
                                 <a href="{{ route('website.profile', ['locale' => app()->getLocale()]) }}" wire:navigate
                                     class="block px-4 py-2 text-sm text-text hover:bg-background">{{ __('My Profile') }}</a>

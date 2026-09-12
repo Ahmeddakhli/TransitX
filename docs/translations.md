@@ -21,20 +21,54 @@ a translation is missing, and the key *was* the English string, so:
 A page that looks visually complete is not translation complete. That is the
 whole reason this is now a test.
 
+## The second finding
+
+The number above — 573 strings, 100% coverage — was true and misleading at the
+same time, and it took a second test to see how.
+
+`TranslationParityTest` scans for `__()` calls. It proved that 100% of the
+strings *wrapped* in `__()` had Arabic translations. It could not see, by
+construction, a string that had never been wrapped at all — and there were
+**270 of those, across 18 views**: the checkout page, the seat map, the
+e-ticket, the contact form and the generated invoice. An Arabic passenger
+reached the payment step and the page switched to English while the test
+reported full coverage.
+
+`NoHardcodedTextTest` closes the gap from the other side: it reads the markup
+and fails on English prose in a text node or a user-visible attribute. A string
+is now caught whether it is untranslated or unwrapped.
+
+Two further classes of untranslatable text surfaced with it:
+
+- **12 Livewire page titles were PHP attributes.** `#[Title('Checkout')]` takes
+  a compile-time constant, so `#[Title(__('...'))]` is not legal syntax. Seven
+  read **"Bus365 - …"** — the reference product's name, in the browser tab, the
+  SEO title and every social share card. All moved to Livewire's per-request
+  `->title(__('...'))` macro; `BrandIntegrityTest` pins it.
+- **15 date formats.** `->format('M d, Y')` never consults a locale, so the
+  Arabic site printed "Jul 15, 2026". Now `->translatedFormat('d M Y')` —
+  day-first, which reads correctly in both languages where month-first reads as
+  broken Arabic.
+
 ## Current state
 
 | Metric | Value |
 |---|---|
-| Strings referenced in source | **573** |
-| Arabic translations | **573** |
-| English translations | **573** |
+| Strings referenced in source | **714** |
+| Arabic translations | **714** |
+| English translations | **714** |
 | Missing Arabic | **0** |
 | Missing English | **0** |
 | Empty translations | **0** |
 | Orphaned keys (translated, never used) | **0** |
 | Placeholder mismatches | **0** |
+| Hardcoded strings in Blade views | **0** |
 | Arabic coverage | **100%** |
 | English coverage | **100%** |
+
+Proper nouns — Facebook, WhatsApp, Visa, App Store, and "English" in the
+language switcher — are deliberately not translated, and both tests know it.
+Egyptian payment brands are: فوري، أمان، خالص، ممكن، سهل.
 
 Plus the grouped files: `lang/ar/notifications.php`, `lang/ar/website.php` and
 their English counterparts, asserted key-for-key in parity.
@@ -129,6 +163,9 @@ Stated rather than glossed over:
 - **Vue translations are not wired**, because the Vue booking islands are
   staged rather than built. When they land they must consume the same
   `lang/*.json`, not a separate dictionary.
+- **A browser sweep of 9 Arabic routes** finds no English left in system UI.
+  What remains is operator-entered content: station names, route names, blog
+  posts, FAQ text, vehicle class names.
 - **Validation messages** use Laravel's defaults. Filament and the framework
   ship Arabic packs, so they render Arabic, but no custom validation strings
   have been reviewed line by line.
@@ -143,7 +180,9 @@ Stated rather than glossed over:
 The audit is the test:
 
 ```sh
-php artisan test tests/Feature/TranslationParityTest.php
+php artisan test tests/Feature/TranslationParityTest.php \
+                 tests/Feature/NoHardcodedTextTest.php \
+                 tests/Feature/BrandIntegrityTest.php
 ```
 
 A failure names the exact missing strings.
