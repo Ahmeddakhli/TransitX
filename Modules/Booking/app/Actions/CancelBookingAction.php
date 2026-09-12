@@ -6,10 +6,14 @@ namespace Modules\Booking\Actions;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingRefunded;
 use Modules\Booking\Models\Booking;
+use Modules\Finance\Actions\RefundPaymentAction;
+use Modules\Finance\Enums\PaymentStatus;
+use Modules\Finance\Models\Payment;
 use Modules\Finance\Services\WalletService;
 
 class CancelBookingAction
@@ -22,6 +26,7 @@ class CancelBookingAction
 
     public function __construct(
         private readonly WalletService $walletService,
+        private readonly RefundPaymentAction $refundPayment,
     ) {
     }
 
@@ -101,8 +106,15 @@ class CancelBookingAction
             }
 
             // ── Determine refund flow based on current status ────────
+            // Wallet money moves in our own ledger; anything else was taken by
+            // a provider and has to be sent back through that provider. Before
+            // this, a card or Fawry booking was cancelled and the money simply
+            // kept — the refund branch only ever ran for 'wallet'.
             $wasWalletPayment = $booking->payment_method === 'wallet';
             $willRefund = $wasWalletPayment && $booking->total_amount > 0;
+            $needsProviderRefund = ! $wasWalletPayment
+                && $booking->total_amount > 0
+                && $currentStatus !== BookingStatus::Pending;
             $isReservedOnly = $currentStatus === BookingStatus::Pending;
             $refundAmount = $booking->total_amount;
 
@@ -158,7 +170,73 @@ class CancelBookingAction
                 );
             }
 
+            // ── Provider refund for non-wallet payments ──────────────
+            if ($needsProviderRefund) {
+                $this->refundThroughProvider($booking, $reason);
+            }
+
             return $booking->fresh() ?? $booking;
         });
+    }
+
+    /**
+     * Send a card / Fawry / Paymob booking's money back through the provider.
+     *
+     * Cash has no provider to call: refunding it is a physical act at the
+     * counter, so the booking is left Cancelled for staff to settle and the
+     * ledger is not told money moved when it has not.
+     *
+     * A provider failure does not roll the cancellation back. The seat must be
+     * released either way, and RefundPaymentAction records the failure on the
+     * payment so it can be retried — losing the cancellation would be worse
+     * than owing a retry.
+     */
+    private function refundThroughProvider(Booking $booking, ?string $reason): void
+    {
+        /** @var Payment|null $payment */
+        $payment = Payment::query()
+            ->where('tenant_id', $booking->tenant_id)
+            ->whereIn('status', PaymentStatus::refundable())
+            ->whereHas('wallet', fn ($q) => $q
+                ->where('owner_type', 'passenger')
+                ->where('owner_id', $booking->passenger_id))
+            ->orderByDesc('created_at')
+            ->first();
+
+        if ($payment === null) {
+            // Cash, or a booking taken outside the gateway. Nothing to call.
+            return;
+        }
+
+        try {
+            $this->refundPayment->execute(
+                paymentId: $payment->getKey(),
+                amount: min($booking->total_amount, $payment->amount - $payment->refunded_amount),
+                reason: $reason ?? 'Booking cancelled',
+                // Derived from the booking, so a retried cancellation reuses
+                // the same key rather than issuing a second refund.
+                idempotencyKey: 'booking-refund-' . $booking->getKey(),
+            );
+
+            $booking->refunded_amount += $booking->total_amount;
+            $booking->transitionStatus(BookingStatus::Refunded);
+            $booking->save();
+
+            BookingRefunded::dispatch(
+                bookingId: $booking->id,
+                tenantId: $booking->tenant_id,
+                tripId: $booking->trip_id,
+                passengerId: $booking->passenger_id,
+                seatId: $booking->seat_id,
+                referenceNumber: $booking->reference_number,
+                refundAmount: $booking->total_amount,
+            );
+        } catch (\Throwable $e) {
+            Log::error('Provider refund failed for cancelled booking', [
+                'booking_id' => $booking->getKey(),
+                'payment_id' => $payment->getKey(),
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

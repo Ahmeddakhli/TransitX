@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\Finance\Services\PaymentGateway;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Modules\Finance\Enums\PaymentStatus;
 use Modules\Finance\Models\Payment;
 use Modules\Finance\Models\Wallet;
+use Modules\Finance\Services\PaymentGateway\Results\RefundResult;
 use RuntimeException;
 
 /**
@@ -21,6 +24,8 @@ use RuntimeException;
 class StripeGateway implements PaymentGateway
 {
     private const API_BASE_URL = 'https://api.stripe.com/v1';
+
+    private const REQUEST_TIMEOUT_SECONDS = 20;
 
     public function key(): string
     {
@@ -164,5 +169,108 @@ class StripeGateway implements PaymentGateway
         } catch (\Exception) {
             return false;
         }
+    }
+
+    public function supportsRefund(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Refund a captured PaymentIntent through Stripe's Refunds API.
+     *
+     * Stripe honours the Idempotency-Key header for 24 hours: replaying the
+     * same key returns the original refund instead of creating a second one.
+     * That is what makes a retry after a timeout safe, so the key is required
+     * rather than optional.
+     */
+    public function refund(Payment $payment, ?int $amount = null, array $options = []): RefundResult
+    {
+        $secretKey = Config::get('services.stripe.secret');
+
+        if (! is_string($secretKey) || $secretKey === '') {
+            throw new RuntimeException('Stripe secret key is not configured.');
+        }
+
+        $intentId = $payment->gateway_reference;
+
+        if (! is_string($intentId) || $intentId === '') {
+            return RefundResult::failed('Payment has no Stripe PaymentIntent reference to refund.');
+        }
+
+        $amount ??= $payment->amount - $payment->refunded_amount;
+
+        $payload = [
+            'payment_intent' => $intentId,
+            'amount' => $amount,
+        ];
+
+        if (isset($options['reason']) && in_array($options['reason'], ['duplicate', 'fraudulent', 'requested_by_customer'], true)) {
+            $payload['reason'] = $options['reason'];
+        }
+
+        $request = Http::withBasicAuth($secretKey, '')
+            ->asForm()
+            ->timeout(self::REQUEST_TIMEOUT_SECONDS)
+            ->retry(2, 200, throw: false);
+
+        if (isset($options['idempotency_key']) && is_string($options['idempotency_key'])) {
+            $request = $request->withHeaders(['Idempotency-Key' => $options['idempotency_key']]);
+        }
+
+        try {
+            $response = $request->post(self::API_BASE_URL . '/refunds', $payload);
+        } catch (ConnectionException $e) {
+            // A timeout is not a failed refund — Stripe may well have processed
+            // it. Reported as pending so reconciliation decides, never as
+            // failed (which would invite a second refund).
+            Log::warning('Stripe refund timed out; treating as pending', [
+                'payment_id' => $payment->getKey(),
+                'intent' => $intentId,
+            ]);
+
+            return RefundResult::accepted($intentId, $amount, ['timeout' => true]);
+        }
+
+        if ($response->failed()) {
+            /** @var array<string, mixed> $body */
+            $body = $response->json() ?? [];
+            $message = data_get($body, 'error.message');
+
+            return RefundResult::failed(
+                is_string($message) ? $message : 'Stripe refund failed.',
+                $this->scrub($body),
+            );
+        }
+
+        /** @var array<string, mixed> $refund */
+        $refund = $response->json() ?? [];
+        $reference = is_string($refund['id'] ?? null) ? $refund['id'] : $intentId;
+        $refunded = is_int($refund['amount'] ?? null) ? $refund['amount'] : $amount;
+
+        // Stripe: 'succeeded' is settled; 'pending' still in flight;
+        // 'failed'/'canceled' did not happen.
+        return match ($refund['status'] ?? null) {
+            'succeeded' => RefundResult::settled($reference, $refunded, $this->scrub($refund)),
+            'pending', 'requires_action' => RefundResult::accepted($reference, $refunded, $this->scrub($refund)),
+            default => RefundResult::failed(
+                'Stripe refund status: ' . (is_string($refund['status'] ?? null) ? $refund['status'] : 'unknown'),
+                $this->scrub($refund),
+            ),
+        };
+    }
+
+    /**
+     * Provider payloads are persisted and logged, so anything credential-like
+     * is removed first.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function scrub(array $payload): array
+    {
+        unset($payload['client_secret'], $payload['secret'], $payload['api_key']);
+
+        return $payload;
     }
 }

@@ -22,6 +22,12 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $gateway_reference
  * @property array<string, mixed>|null $gateway_response
  * @property PaymentStatus $status
+ * @property int $refunded_amount
+ * @property string|null $refund_reference
+ * @property array<string, mixed>|null $refund_response
+ * @property \Illuminate\Support\Carbon|null $captured_at
+ * @property \Illuminate\Support\Carbon|null $refunded_at
+ * @property string|null $idempotency_key
  */
 class Payment extends BaseModel
 {
@@ -32,7 +38,7 @@ class Payment extends BaseModel
     {
         return LogOptions::defaults()
             ->useLogName('payment')
-            ->logOnly(['status', 'amount', 'gateway', 'gateway_reference'])
+            ->logOnly(['status', 'amount', 'gateway', 'gateway_reference', 'refunded_amount', 'refund_reference'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -45,12 +51,22 @@ class Payment extends BaseModel
         'gateway_reference',
         'gateway_response',
         'status',
+        'refunded_amount',
+        'refund_reference',
+        'refund_response',
+        'captured_at',
+        'refunded_at',
+        'idempotency_key',
     ];
 
     protected function casts(): array
     {
         return [
             'amount' => 'integer',
+            'refunded_amount' => 'integer',
+            'refund_response' => 'array',
+            'captured_at' => 'datetime',
+            'refunded_at' => 'datetime',
             'gateway_response' => 'array',
             'status' => PaymentStatus::class,
         ];
