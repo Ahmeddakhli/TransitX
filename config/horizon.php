@@ -198,6 +198,20 @@ return [
     |
     */
 
+    /*
+    | IMPORTANT: Horizon only supports the redis queue driver. Every supervisor
+    | below is therefore pinned to 'redis', and QUEUE_CONNECTION must be redis
+    | in any environment where Horizon runs — which is what .env.example ships.
+    |
+    | Running Horizon while QUEUE_CONNECTION=database is the dangerous pairing:
+    | jobs are written to the `jobs` table, Horizon watches redis, and nothing
+    | reports an error. The scheduler dispatches HoldExpiryJob and
+    | CancelExpiredPayLaterJob every minute, so that combination silently breaks
+    | seat-inventory release (SC-015, SC-016).
+    |
+    | On the database driver, run `php artisan queue:work` instead of Horizon.
+    | tests/Feature/QueueWorkerAlignmentTest.php pins these invariants.
+    */
     'defaults' => [
         // Payment captures, refunds, wallet mutations — never starved.
         'supervisor-critical' => [
