@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Finance\Filament\Resources;
 
+use App\Support\Money;
 use BackedEnum;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
@@ -20,9 +23,28 @@ class WalletResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWallet;
 
-    public static function form(Schema $schema): Schema
+    /**
+     * ViewWallet previously rendered an empty page.
+     */
+    public static function infolist(Schema $schema): Schema
     {
-        return $schema;
+        return $schema->components([
+            Section::make('Wallet')
+                ->columns(3)
+                ->schema([
+                    TextEntry::make('owner_type')->label('Owner type')->badge(),
+                    TextEntry::make('owner_id')->label('Owner id')->copyable(),
+                    TextEntry::make('currency'),
+                    TextEntry::make('balance')
+                        ->label('Available balance')
+                        ->weight('bold')
+                        ->formatStateUsing(fn (?int $state, Wallet $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
+                    TextEntry::make('reserved_balance')
+                        ->label('Reserved')
+                        ->formatStateUsing(fn (?int $state, Wallet $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
+                    TextEntry::make('created_at')->label('Opened')->dateTime('Y-m-d H:i'),
+                ]),
+        ]);
     }
 
     public static function table(Table $table): Table

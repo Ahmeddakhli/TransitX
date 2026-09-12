@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Website\Filament\Resources;
 
 use BackedEnum;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
@@ -21,9 +23,28 @@ class InquiryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
 
-    public static function form(Schema $schema): Schema
+    /**
+     * ViewInquiry and EditInquiry previously rendered empty pages, so a contact
+     * message could be listed but never actually read.
+     */
+    public static function infolist(Schema $schema): Schema
     {
-        return $schema;
+        return $schema->components([
+            Section::make('From')
+                ->columns(3)
+                ->schema([
+                    TextEntry::make('name'),
+                    TextEntry::make('email')->copyable()->placeholder('—'),
+                    TextEntry::make('phone')->copyable()->placeholder('—'),
+                ]),
+
+            Section::make('Message')
+                ->schema([
+                    TextEntry::make('subject')->placeholder('—'),
+                    TextEntry::make('message')->label('')->prose()->placeholder('—'),
+                    TextEntry::make('created_at')->label('Received')->dateTime('Y-m-d H:i'),
+                ]),
+        ]);
     }
 
     public static function table(Table $table): Table

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Finance\Filament\Resources;
 
+use App\Support\Money;
 use BackedEnum;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
@@ -20,9 +23,51 @@ class PaymentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
-    public static function form(Schema $schema): Schema
+    /**
+     * ViewPayment previously rendered an empty page: form() returned the bare
+     * schema and no infolist was declared.
+     */
+    public static function infolist(Schema $schema): Schema
     {
-        return $schema;
+        return $schema->components([
+            Section::make('Payment')
+                ->columns(3)
+                ->schema([
+                    TextEntry::make('id')->label('Payment id')->copyable(),
+                    TextEntry::make('status')->badge(),
+                    TextEntry::make('amount')
+                        ->label('Amount')
+                        // Explicit local rather than `$record->wallet?->currency`:
+                        // larastan's belongsTo nullability inference flip-flops
+                        // between runs, so flow narrowing keeps this stable.
+                        ->formatStateUsing(function (?int $state, Payment $record): string {
+                            $wallet = $record->wallet;
+
+                            return Money::fromPiastres(
+                                (int) $state,
+                                $wallet !== null ? $wallet->currency : 'EGP',
+                            )->format();
+                        }),
+                    TextEntry::make('gateway')->badge(),
+                    TextEntry::make('gateway_reference')->label('Gateway reference')->placeholder('—')->copyable(),
+                    TextEntry::make('created_at')->label('Received')->dateTime('Y-m-d H:i'),
+                ]),
+
+            Section::make('Gateway response')
+                ->collapsed()
+                ->schema([
+                    // Raw provider payload, kept for reconciliation. Rendered as
+                    // formatted JSON rather than a key/value grid because its
+                    // shape differs per gateway.
+                    TextEntry::make('gateway_response')
+                        ->label('')
+                        ->placeholder('—')
+                        ->formatStateUsing(fn (mixed $state): string => $state === null
+                            ? '—'
+                            : (string) json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE))
+                        ->fontFamily('mono'),
+                ]),
+        ]);
     }
 
     public static function table(Table $table): Table

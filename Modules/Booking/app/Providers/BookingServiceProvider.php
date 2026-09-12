@@ -7,7 +7,9 @@ namespace Modules\Booking\Providers;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Models\Passenger;
 use Modules\Booking\Policies\BookingPolicy;
+use Modules\Booking\Policies\PassengerPolicy;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class BookingServiceProvider extends ModuleServiceProvider
@@ -44,6 +46,7 @@ class BookingServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Gate::policy(Booking::class, BookingPolicy::class);
+        Gate::policy(Passenger::class, PassengerPolicy::class);
     }
 
     /**

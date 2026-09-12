@@ -49,6 +49,9 @@ function resourcesForbiddenToDrivers(): array
         CompanyResource::class,
         DriverResource::class,
         EmployeeResource::class,
+        // Passenger records carry names, phones, dates of birth and an
+        // encrypted national id — drivers have no business reading them.
+        \App\Filament\Company\Resources\Passengers\PassengerResource::class,
         RouteResource::class,
         SalesAgentResource::class,
         SeatLayoutResource::class,
