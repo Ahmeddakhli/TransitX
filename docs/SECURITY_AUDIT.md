@@ -137,12 +137,34 @@ redelivered "success" event arriving after a refund moved the payment back to
 machine now decides: an identical status is a no-op, and a transition the machine
 forbids is logged and ignored. Covered by `PaymentGatewaySecurityTest`.
 
-### SEC-08 · No rate limiting on the public booking funnel · **LOW–MEDIUM**
+### SEC-08 · Booking funnel had no rate limit · **MEDIUM** — *restated, then FIXED*
 
-API routes carry throttles and gateway webhooks have a dedicated limiter, but the
-public Livewire funnel (search → seat hold → checkout) has none. Seat holds are
-cheap to create and hold inventory for 10 minutes, so a script could suppress
-availability on a route.
+API routes carried throttles and gateway webhooks had a dedicated limiter; the
+public Livewire funnel (search → seat → checkout) had none.
+
+**The original wording of this finding was wrong about the mechanism**, and the
+correction matters more than the finding. It said seat holds were "cheap to
+create and hold inventory for 10 minutes". At the time it was written **no seat
+hold was ever created**: `CreateHoldAction` had no caller anywhere in the
+application, `seat_holds` was permanently empty, and `HoldExpiryJob` swept an
+empty table every minute. The attack described was not reachable, and neither
+was the feature.
+
+Holds are now wired into checkout (see `SeatHoldCheckoutTest`), which makes the
+original concern real for the first time: a script that repeatedly opens the
+checkout URL can hold seats for 10 minutes each. Mitigating factors as it
+stands — a hold is keyed to a session, a partial reservation is rolled back
+rather than left behind, and the expiry job genuinely runs — but that left the
+funnel itself unthrottled, so the exposure was created and closed in the same
+change rather than carried as a follow-up.
+
+**Fixed.** `RateLimiter::for('booking-funnel')` allows 20 requests a minute,
+keyed by **session id first and IP second**. IP alone would throttle an
+internet café or a mobile carrier NAT as a single visitor, blocking real
+bookings to stop a hypothetical one. The checkout route carries
+`throttle:booking-funnel`, and `SeatHoldCheckoutTest` asserts the middleware is
+attached — because a limiter that is defined and not applied looks exactly like
+one that works.
 
 ### SEC-09 · No per-tenant data erasure path · **LOW (compliance)**
 
@@ -191,13 +213,20 @@ These were examined and found correct — recorded so the next audit need not re
 | Severity | Fixed | Open |
 |---|---|---|
 | HIGH | 3 | 0 |
-| MEDIUM | 3 | 2 |
-| LOW | 0 | 2 |
+| MEDIUM | 4 | 2 |
+| LOW | 0 | 1 |
 
 The three HIGH findings — anonymous PII exposure, cross-tenant denial of service, and
 uncollected tax — were all reachable in normal operation, and none of them were
 visible to the test suite that existed at the time.
 
 **Still open:** unsigned boarding QR (SEC-05), permissions declared but never
-enforced (SEC-06), no funnel rate limiting (SEC-08), no per-tenant erasure path
-(SEC-09). None is HIGH; each is recorded above with its reasoning.
+enforced (SEC-06), no per-tenant erasure path (SEC-09). None is HIGH; each is
+recorded above with its reasoning.
+
+SEC-08 is **closed**, and the way it closed is worth recording. The finding
+described an attack that was not reachable, because the seat-hold mechanism it
+assumed was running had no caller at all. Wiring holds into checkout made the
+attack real for the first time, so the `booking-funnel` limiter (20/minute,
+keyed by session and IP) was added in the same change rather than left as a
+follow-up. `SeatHoldCheckoutTest` pins both halves.

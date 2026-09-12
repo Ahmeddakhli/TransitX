@@ -170,3 +170,54 @@ full multi-currency with rate tracking.
 
 **What changes on the answer.** Whether `Money` stays single-currency, and whether
 cross-tenant platform reporting can sum revenue at all.
+
+---
+
+# Deferred verification
+
+Not business decisions — work that is deliberately **not done in this phase**
+and must not be mistaken for done.
+
+## D1 · Real payment-provider sandbox verification — **DEFERRED**
+
+**Status: NOT VERIFIED against any real provider.**
+
+`StripeGateway`, `PaymobGateway` and `FawryGateway` implement `topUp()`,
+`supportsRefund()` and `refund()`, and their behaviour is covered by tests
+against a fake driver and by unit tests of the request/response mapping. That
+proves the *application's* half of the contract: state transitions, the refund
+ceiling, the row lock, replay handling, timeout-as-pending.
+
+It proves nothing about the providers. No Stripe test-mode charge, no Paymob
+sandbox order, no Fawry staging reference has been executed. Specifically
+unverified:
+
+- that the request bodies are accepted as sent
+- that the webhook signature verification matches what each provider actually
+  signs
+- that refund responses parse against real payloads rather than documented ones
+- that the Fawry staging/production base-URL switch reaches a live host
+
+**Local and mock verification is not provider verification.** No credentials
+were requested, invented, or used.
+
+**What closes this:** a sandbox account per provider, one successful charge,
+one successful webhook, one successful refund and one deliberate timeout per
+provider, recorded with the response bodies.
+
+**Until then:** payments must be treated as unverified against production
+providers, regardless of how green the test suite is.
+
+## D2 · Octane — **NOT INSTALLED**
+
+`plan.md` names Octane as the production runtime. It is not installed, so the
+concurrency targets SC-004 and SC-012 remain unverified and every latency
+number in `ui-ux.md` was taken under `artisan serve` — single-threaded PHP with
+no OPcache.
+
+## D3 · Remote CI — **NOT EXECUTED**
+
+`.github/workflows/ci.yml` defines five jobs. The repository has no git remote,
+so the workflow has never run on GitHub Actions. Every gate it contains has
+been executed locally and the results are recorded in `FINAL_AUDIT.md`, but
+**CI itself has not run** and no claim is made that it passes.

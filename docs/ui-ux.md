@@ -203,8 +203,19 @@ actually charged. The seat map *shows* availability; `SeatAvailabilityService`
 *decides* it, inside a transaction under a row lock. No business rule is
 duplicated in JavaScript.
 
-Seat holds expire, and the UI says so rather than letting a passenger discover
-it at payment: "المقعد محجوز مؤقتًا حتى انتهاء المهلة".
+**The funnel had no reservation step at all.** `CreateHoldAction` existed —
+model, migration, partial unique index, row-locked overlap check, its own
+tests, and an expiry job running every minute — and had **no caller anywhere in
+the application**. `seat_holds` was permanently empty. A passenger picked a seat
+shown as free, spent two minutes on the form, and was rejected at the end
+because somebody else finished first.
+
+Reaching checkout now reserves every selected seat for ten minutes, and the
+page shows a live countdown rather than a vague reassurance. If a seat is
+already held, the passenger is sent back to the seat map with a clear message,
+where another seat can actually be picked — instead of into a dead end at the
+payment step. A partial reservation is rolled back, because holding two seats
+of a three-seat selection helps nobody and blocks them for ten minutes.
 
 ---
 
@@ -339,9 +350,9 @@ the default rather than an afterthought:
 
 | Metric | Value |
 |---|---|
-| Strings referenced in source | **714** |
-| Arabic translations | **714** (100%) |
-| English translations | **714** (100%) |
+| Strings referenced in source | **717** |
+| Arabic translations | **717** (100%) |
+| English translations | **717** (100%) |
 | Missing / empty / orphaned | **0** |
 | Placeholder mismatches | **0** |
 

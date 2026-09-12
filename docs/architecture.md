@@ -133,7 +133,7 @@ Arabic is the **default and primary** language, not a translation layer.
 English is fully supported and is the fallback, so a missing key degrades to
 readable text rather than printing a raw key at a customer.
 
-- 714 strings in `lang/ar.json` / `lang/en.json`
+- 717 strings in `lang/ar.json` / `lang/en.json`
 - Public routes are locale-prefixed (`/ar/...`, `/en/...`) with `hreflang`
 - Direction is `rtl` for Arabic, `ltr` for English, applied at the `<html>` tag
 - Filament ships Arabic packs; our own resources declare translated navigation

@@ -11,8 +11,10 @@ use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Booking\Actions\CreateBookingAction;
+use Modules\Booking\Actions\CreateHoldAction;
 use Modules\Booking\Actions\GroupBookingAction;
 use Modules\Booking\Models\Passenger;
+use Modules\Booking\Models\SeatHold;
 use Modules\Operations\Models\Trip;
 use Modules\Operations\Models\TripStop;
 
@@ -117,6 +119,24 @@ class Checkout extends Component
     public bool $submitted = false;
 
     public string $errorMessage = '';
+
+    /**
+     * IDs of the seat holds placed for this checkout session.
+     *
+     * The page told passengers their seat was "held until the cutoff" and no
+     * hold was ever created — `CreateHoldAction` had no caller anywhere in the
+     * application. Two people could fill in this form for the same seat and
+     * the second only found out at the end.
+     *
+     * @var list<string>
+     */
+    public array $holdIds = [];
+
+    /**
+     * When the holds lapse, so the page can show a real countdown rather than
+     * a vague reassurance.
+     */
+    public ?string $holdExpiresAt = null;
 
     /** @return array<string, list<string>> */
     protected function rules(): array
@@ -224,6 +244,109 @@ class Checkout extends Component
         $returnTrip = $request->query('r_trip', '');
         if (is_string($returnTrip) && $returnTrip !== '') {
             $this->loadReturnLeg($request, $returnTrip);
+        }
+
+        $this->placeHolds();
+    }
+
+    /**
+     * Reserve every selected seat for the duration of checkout.
+     *
+     * Without this the funnel had no reservation step at all: the seat map
+     * showed a seat free, the passenger spent two minutes entering details,
+     * and `CreateBookingAction` rejected the booking at the very end because
+     * somebody else had finished first. Correctness was never at risk — the
+     * row lock guarantees exactly one winner, proven at 100 concurrent
+     * processes — but the loser found out at the worst possible moment, and
+     * the page had already promised them the seat was held.
+     *
+     * A hold that cannot be placed means somebody else is mid-checkout for
+     * that seat. Saying so now, on the seat map where another seat can be
+     * picked, is the whole point.
+     */
+    private function placeHolds(): void
+    {
+        $createHold = app(CreateHoldAction::class);
+        $heldBy = $this->holdOwner();
+        $placed = [];
+        $expiresAt = null;
+
+        $legs = [[$this->tripId, $this->seatIds, $this->fromSequence, $this->toSequence]];
+
+        if ($this->returnTripId !== '') {
+            $legs[] = [$this->returnTripId, $this->returnSeatIds, $this->returnFromSequence, $this->returnToSequence];
+        }
+
+        try {
+            foreach ($legs as [$tripId, $seatIds, $from, $to]) {
+                foreach ($seatIds as $seatId) {
+                    $hold = $createHold->execute(
+                        tripId: $tripId,
+                        seatId: $seatId,
+                        fromStopSequence: $from,
+                        toStopSequence: $to,
+                        heldBy: $heldBy,
+                    );
+
+                    $placed[] = (string) $hold->id;
+
+                    if ($expiresAt === null || $hold->expires_at->lt($expiresAt)) {
+                        $expiresAt = $hold->expires_at;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Roll back the partial reservation: holding two seats of a
+            // three-seat selection helps nobody and blocks them for ten
+            // minutes.
+            $this->releaseHolds($placed);
+
+            $this->redirect(route('website.booking.seats', [
+                'locale' => app()->getLocale(),
+                'trip' => $this->tripId,
+                'taken' => 1,
+            ]));
+
+            return;
+        }
+
+        $this->holdIds = $placed;
+        $this->holdExpiresAt = $expiresAt?->toIso8601String();
+    }
+
+    /**
+     * Who the hold belongs to.
+     *
+     * The session id rather than the user id, because most passengers reach
+     * checkout without signing in and a hold has to be attributable either
+     * way.
+     */
+    private function holdOwner(): string
+    {
+        return 'session:' . session()->getId();
+    }
+
+    /**
+     * Release the holds this checkout placed.
+     *
+     * Called once a booking commits, because the booking row blocks the seat
+     * from then on and leaving the hold would double-block it for the rest of
+     * the TTL.
+     *
+     * @param list<string>|null $ids
+     */
+    private function releaseHolds(?array $ids = null): void
+    {
+        $ids ??= $this->holdIds;
+
+        if ($ids === []) {
+            return;
+        }
+
+        SeatHold::query()->whereIn('id', $ids)->delete();
+
+        if ($ids === $this->holdIds) {
+            $this->holdIds = [];
         }
     }
 
@@ -443,6 +566,9 @@ class Checkout extends Component
 
                 DB::commit();
 
+                // The booking row blocks the seat from here on.
+                $this->releaseHolds();
+
                 if ($firstBooking !== null) {
                     $this->redirect(route('website.booking.confirmation', [
                         'locale' => app()->getLocale(),
@@ -477,6 +603,9 @@ class Checkout extends Component
 
                 DB::commit();
 
+                // The booking row blocks the seat from here on.
+                $this->releaseHolds();
+
                 // Redirect to first booking's confirmation
                 $firstBooking = $bookings[0] ?? null;
                 if ($firstBooking) {
@@ -507,6 +636,9 @@ class Checkout extends Component
                 );
 
                 DB::commit();
+
+                // The booking row blocks the seat from here on.
+                $this->releaseHolds();
 
                 $this->redirect(route('website.booking.confirmation', [
                     'locale' => app()->getLocale(),

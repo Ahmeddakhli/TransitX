@@ -1,5 +1,16 @@
 <div class="min-h-screen bg-background">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {{-- Sent here by checkout when a seat was taken between picking it and
+             reaching the form. Saying so on the seat map, where another seat
+             can be chosen, is better than a dead end at the payment step. --}}
+        @if(request()->query('taken'))
+            <div class="bg-warning-soft border border-warning rounded-lg p-4 mb-6" role="alert">
+                <p class="text-sm text-warning-strong">
+                    {{ __('One of your seats was taken while you were choosing. Please pick another.') }}
+                </p>
+            </div>
+        @endif
+
         <!-- Trip Info Header -->
         <div class="bg-surface rounded-lg shadow-sm p-6 mb-6">
             <div class="flex items-center justify-between">

@@ -1,5 +1,39 @@
 <div class="min-h-screen bg-background">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {{-- The seats really are reserved now, so the page can say how long
+             for. A countdown is the honest version of a reassurance: it tells
+             the passenger to hurry while there is still time to. --}}
+        @if($holdExpiresAt)
+            <div class="bg-brand-soft border border-brand rounded-lg p-4 mb-6 flex items-center gap-3"
+                 role="status" aria-live="polite"
+                 x-data="{
+                     left: Math.max(0, Math.floor((new Date('{{ $holdExpiresAt }}') - new Date()) / 1000)),
+                     tick() {
+                         if (this.left > 0) { this.left--; setTimeout(() => this.tick(), 1000); }
+                     },
+                     get clock() {
+                         const m = String(Math.floor(this.left / 60)).padStart(2, '0');
+                         const s = String(this.left % 60).padStart(2, '0');
+                         return `${m}:${s}`;
+                     }
+                 }"
+                 x-init="tick()">
+                <svg class="w-5 h-5 text-brand-text shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p class="text-sm text-text">
+                    <span x-show="left > 0">
+                        {{ __('Your seats are reserved for') }}
+                        <span class="font-semibold tabular-nums" x-text="clock"></span>
+                    </span>
+                    <span x-show="left === 0" x-cloak class="text-danger-strong">
+                        {{ __('Your reservation has expired. Please choose your seats again.') }}
+                    </span>
+                </p>
+            </div>
+        @endif
+
         <!-- Trip Summary -->
         <div class="bg-surface rounded-lg shadow-sm p-6 mb-6">
             <h2 class="text-lg font-semibold text-text mb-4">{{ __('Trip Summary') }}</h2>

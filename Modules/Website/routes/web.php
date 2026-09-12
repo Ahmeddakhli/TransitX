@@ -40,7 +40,12 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
 
     Route::get('/booking', \Modules\Website\Livewire\BookingSearch::class)->name('website.booking');
     Route::get('/booking/seats/{trip}', \Modules\Website\Livewire\SeatSelection::class)->name('website.booking.seats');
-    Route::get('/booking/checkout/{trip}', \Modules\Website\Livewire\Checkout::class)->name('website.booking.checkout');
+    // Throttled because opening this page places a real seat hold: without a
+    // limit a script can reserve every seat on a route, ten minutes at a
+    // time. See the 'booking-funnel' limiter in AppServiceProvider.
+    Route::get('/booking/checkout/{trip}', \Modules\Website\Livewire\Checkout::class)
+        ->middleware('throttle:booking-funnel')
+        ->name('website.booking.checkout');
     Route::get('/booking/confirmation/{bookingId}', \Modules\Website\Livewire\BookingConfirmation::class)->name('website.booking.confirmation');
     Route::get('/tracking/{tripId}', \Modules\Website\Livewire\TripTracking::class)->name('website.tracking');
     Route::get('/ticket/lookup', \Modules\Website\Livewire\TicketLookup::class)->name('website.ticket.lookup');

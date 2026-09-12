@@ -54,9 +54,9 @@ Two further classes of untranslatable text surfaced with it:
 
 | Metric | Value |
 |---|---|
-| Strings referenced in source | **714** |
-| Arabic translations | **714** |
-| English translations | **714** |
+| Strings referenced in source | **717** |
+| Arabic translations | **717** |
+| English translations | **717** |
 | Missing Arabic | **0** |
 | Missing English | **0** |
 | Empty translations | **0** |

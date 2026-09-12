@@ -43,5 +43,17 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('gateway-webhooks', function (Request $request): Limit {
             return Limit::perMinute(240)->by($request->ip());
         });
+
+        // Reaching checkout now places a real seat hold, so an unthrottled
+        // checkout URL is an inventory-suppression tool: a script can reserve
+        // every seat on a route for ten minutes at a time. Keyed by session
+        // first, because several passengers in an internet café or behind one
+        // mobile carrier NAT share an IP, and throttling them together would
+        // block real bookings. 20/minute leaves ample room for someone
+        // comparing trips and changing their mind.
+        RateLimiter::for('booking-funnel', function (Request $request): Limit {
+            return Limit::perMinute(20)
+                ->by($request->session()->getId() . '|' . $request->ip());
+        });
     }
 }
