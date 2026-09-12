@@ -20,8 +20,11 @@ These are **not** the same thing, and the table distinguishes them:
 A feature is marked **IMPLEMENTED** only where the workflow runs. "Route exists",
 "model exists" and "menu item exists" were explicitly rejected as evidence.
 
-Every automated test below passes on **both** SQLite and PostgreSQL 16 (337 tests,
-1211 assertions).
+Every automated test below passes on **both** SQLite and PostgreSQL 16 — **509
+tests, 1484 assertions**, plus **37 browser end-to-end tests**.
+
+Updated 2026-09-12 after the production-hardening pass; rows changed by that pass
+are marked RESOLVED.
 
 ---
 
@@ -66,7 +69,7 @@ covered by `tests/Feature/CompanyDashboardWidgetTest.php`.
 | Ticket details / invoice view | **NEW** `BookingInfolist` | IMPLEMENTED · UI TESTED |
 | Ticket cancellation | **NEW** Cancel action → `CancelBookingAction` | IMPLEMENTED · TESTED |
 | Cancel list | Tickets → status filter `cancelled` | IMPLEMENTED · UI TESTED |
-| Ticket refund | `CancelBookingAction` (wallet), `RefundTripBookingsJob` (bulk) | **PARTIAL** — see note 2 |
+| Ticket refund | `RefundPaymentAction` → real provider API; wallet path unchanged | IMPLEMENTED · TESTED |
 | Refund list | Tickets → status filter `refunded` | IMPLEMENTED · UI TESTED |
 | Journey list for a trip | `TripResource` → `PassengersRelationManager` | IMPLEMENTED |
 | Unpaid ticket auto-expiry | `CancelExpiredPayLaterJob`, scheduled every minute | IMPLEMENTED · TESTED |
@@ -78,12 +81,16 @@ covered by `tests/Feature/CompanyDashboardWidgetTest.php`.
 | Booking reference generation | `TX-BK-YYYYMMDD-NNNN` per tenant | IMPLEMENTED · TESTED — **bug fixed, see D1** |
 | QR ticket | base64 JSON payload | **PARTIAL** — see note 3 |
 
-**Note 2 — refunds.** The `PaymentGateway` interface exposes only `topUp()`. There is
-no `charge()` and no `refund()`, so money can never be pushed back to a card. Refunds
-work for wallet-paid tickets only; `CancelBookingAction` gates on
-`payment_method === 'wallet'`. Partial refunds and cancellation fees do not exist.
-This is the single largest remaining functional gap and needs a business decision on
-provider and fee policy — recorded in `OPEN_QUESTIONS.md`.
+**Note 2 — refunds. RESOLVED (2026-09-12).** The interface now carries `refund()`
+and `supportsRefund()`, implemented for Stripe, Paymob and Fawry against their real
+endpoints. `RefundPaymentAction` guarantees a refund is never applied twice — by row
+lock and a `refunded_amount` ceiling rather than by trusting the provider, since
+Paymob offers no idempotency. Partial refunds are supported. A provider timeout is
+recorded as *pending*, never failed. `CancelBookingAction` now routes non-wallet
+bookings through the provider instead of cancelling and keeping the money.
+
+Cancellation **fees** remain a business decision (Q2 in `OPEN_QUESTIONS.md`); the
+current policy is full refund inside the window.
 
 **Note 3 — QR.** The QR payload is `base64(json)` with no signature. It is readable
 and forgeable by anyone. Boarding validation should verify an HMAC. Recorded as a
@@ -189,7 +196,7 @@ command's returned count is also wrong — an unparenthesised `orWhere` over-mat
 | Automatic tax application | `TaxCalculator`, shared by booking + checkout | IMPLEMENTED · TESTED |
 | Discounts / coupons | `RedeemCouponAction` — validity window, max uses, caps | IMPLEMENTED · TESTED |
 | Coupon date ranges | `valid_from` / `valid_until` | IMPLEMENTED |
-| Refund calculations | Wallet only | **PARTIAL** (note 2) |
+| Refund calculations | Provider + wallet, with partial refunds | IMPLEMENTED · TESTED |
 | Agent commissions | Basis points, immutable ledger | IMPLEMENTED · TESTED |
 | Transaction logs | `WalletTransaction`, `Payment` — **Payment/Wallet View pages were blank, now repaired** | IMPLEMENTED |
 
@@ -281,8 +288,15 @@ path) is the defensible equivalent and is not yet implemented.
 
 ### Largest remaining gaps
 
-1. Gateways cannot `charge()` or `refund()` — card refunds impossible (note 2)
-2. Permissions are declared but never created, assigned or checked (note 5)
-3. No expense/accounting module, so no expense reporting (note 1)
-4. Vehicle fitness alerts go to a log file and nowhere else (note 6)
-5. No advertisements, testimonials, or theme customisation
+1. Permissions are declared but never created, assigned or checked (note 5)
+2. No expense/accounting module, so no expense reporting (note 1)
+3. Vehicle fitness alerts go to a log file and nowhere else (note 6)
+4. No advertisements, testimonials, or theme customisation
+
+### Resolved since the first audit
+
+- **Gateway refunds** (note 2) — implemented against all three providers
+- **Deployment and backups** — Dockerfile, production compose, verified restore
+- **Identity, gateway, tenant-isolation and scheduler coverage** — all four went
+  from zero to tested
+- **Create Vehicle screen** — was throwing on a missing model relation

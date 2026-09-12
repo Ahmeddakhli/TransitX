@@ -8,27 +8,30 @@ Technical questions answerable from the repository are deliberately absent.
 
 ---
 
-## Q1 · Should card payments be chargeable and refundable directly?
+## Q1 · Refunds — **IMPLEMENTED, one decision remains**
 
-**Why it matters.** The `PaymentGateway` interface has only `topUp()`. A card can
-fund a wallet but cannot pay for a booking, and **no refund can ever reach a card** —
-`CancelBookingAction` refunds wallet payments only. Cash, card and Fawry bookings have
-no refund path at all. This is the single largest functional gap and a likely
-consumer-protection problem.
+The technical half is done. `refund()` and `supportsRefund()` are implemented
+against Stripe, Paymob and Fawry; a refund can never be applied twice; partial
+refunds work; and `CancelBookingAction` routes non-wallet bookings through the
+provider instead of cancelling and keeping the money.
 
-**Current assumption.** Card money enters through wallet top-up, and refunds go back
-to the wallet rather than the card.
+**What remains is a business decision:** where a refund should land when the
+provider cannot return it to the original instrument — an expired card, a closed
+Fawry reference, or a cash counter sale that has no provider at all.
 
-**Recommended.** Extend the interface with `charge()` and `refund()` and implement
-both for Paymob, Fawry and Stripe. Refund to the original instrument where the
-provider supports it, falling back to wallet credit.
+**Current assumption.** Provider first. Where there is no provider path (cash),
+the booking is cancelled and left for staff to settle in person, and the ledger
+is *not* told money moved when it has not.
 
-**Alternatives.** (a) Keep wallet-only and state it in the terms — cheap but poor for
-customers and possibly non-compliant. (b) Manual refunds through each provider's
-dashboard — works at low volume, unauditable at scale.
+**Recommended.** Keep that, and add an opt-in per-tenant wallet-credit fallback
+so a customer is not left waiting on a counter visit.
 
-**What changes on the answer.** Whether the booking funnel can accept cards at all,
-and whether the cancellation policy is honest as written.
+**Alternatives.** (a) Always fall back to wallet credit — simpler, but credits
+store value the customer did not ask for. (b) Refuse cancellation entirely for
+cash bookings — honest, but poor service.
+
+**What changes on the answer.** Whether `RefundPaymentAction` grows a fallback
+branch, and what a counter clerk is expected to do with a cash cancellation.
 
 ---
 
@@ -99,14 +102,22 @@ permission-driven, and whether a Roles admin screen is needed.
 
 ---
 
-## Q5 · Who may trigger a database backup, and at what scope?
+## Q5 · Backups — **IMPLEMENTED, scope question remains**
+
+Backups now exist and a restore has been verified. The open part is narrower
+than before.
+
+### Original question: who may trigger a database backup, and at what scope?
 
 **Why it matters.** Bus365 offers a one-click "Db Backup" to the admin. TransitX is
 multi-tenant: the same button would let one operator dump a database containing every
-other operator's bookings, passengers and money movements. Nothing exists today.
+other operator's bookings, passengers and money movements.
 
-**Current assumption.** Backups belong to infrastructure (managed Postgres PITR), not
-to the panel. Deliberately not built.
+**Current position.** Platform-level automated backups now exist and a restore
+has been verified end to end (`docs/BACKUP_AND_RESTORE.md`). No backup UI is
+exposed to tenants, deliberately.
+
+**Still open:** whether operators need their own per-tenant data export.
 
 **Recommended.** Platform-level automated backups with a tested restore drill, plus a
 per-tenant **data export** (that operator's rows only) if operators need their own

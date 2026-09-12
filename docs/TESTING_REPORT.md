@@ -4,15 +4,30 @@ Date: **2026-09-12**
 
 ## Headline
 
-| Metric | Before | After |
-|---|---|---|
-| Tests passing (SQLite) | 328 | **337** |
-| Assertions | 1183 | **1211** |
-| Tests passing (PostgreSQL 16) | 328 | **337** |
-| Failing tests | 0 | 0 |
-| Skipped tests | 0 | 0 |
-| PHPStan (level 8, `app` + `Modules`) | clean | clean |
-| Pint | clean | clean |
+Updated after the production-hardening pass (2026-09-12).
+
+| Metric | Audit start | After audit | **After hardening** |
+|---|---|---|---|
+| Tests passing (SQLite) | 328 | 337 | **509** |
+| Assertions | 1183 | 1211 | **1484** |
+| Tests passing (PostgreSQL 16) | 328 | 337 | **509** |
+| Browser E2E tests | 0 | 0 | **37** |
+| Measured coverage | never run | never run | **60.9%** |
+| Failing tests | 0 | 0 | 0 |
+| Skipped tests | 0 | 0 | 0 |
+| PHPStan (level 8) | clean | clean | clean |
+| Pint | clean | clean | clean |
+
+### Coverage, measured for the first time
+
+The 80% gate had **never executed** — no remote, no coverage driver in
+`phpunit.xml`, none installed locally. Installing xdebug produced the real
+number: **43.9%**. Raised to **60.9%** by covering what was untested, not by
+excluding directories or lowering the bar.
+
+It is still short of 80%. The threshold has deliberately not been moved; the
+coverage job is marked `continue-on-error` with the measured figure recorded
+beside it, so the shortfall stays visible instead of becoming a green tick.
 
 Both drivers run the **same** suite. PostgreSQL is built from zero
 (`migrate` on an empty database) before each run, so migration ordering and
@@ -107,6 +122,29 @@ setting an input's `value` through the DOM does not sync Livewire's `wire:model`
 without an `input` event. Dispatching one saves correctly, and the Livewire test
 covers the same path deterministically. Recorded because "the UI test failed" would
 have been the wrong conclusion.
+
+## Added in the hardening pass
+
+| File | Tests | Covers |
+|---|---|---|
+| `Modules/Finance/tests/Feature/RefundPaymentTest.php` | 15 | A refund is never applied twice; partial refunds; over-refund rejected; provider rejection; timeout treated as pending; retry after failure; tenant isolation; the state machine |
+| `Modules/Finance/tests/Feature/PaymentGatewaySecurityTest.php` | 14 | Signature verification for all three providers including tampered bodies and unset secrets; webhook replay; duplicate delivery; credential scrubbing; no card-data columns |
+| `Modules/Identity/tests/Feature/AuthenticationTest.php` | 17 | Login, lockout, account enumeration, OTP single-use/expiry/purpose/phone binding, OTP brute-force ceiling |
+| `tests/Feature/CrossTenantIsolationTest.php` | 16 | Tenant A attacking Tenant B by scope, id, update, delete, refund, wallet credit and HTTP |
+| `tests/Feature/SchedulerExecutionTest.php` | 8 | Scheduler registers both expiry jobs, they run every minute, and running them changes rows |
+| `tests/Feature/PanelSmokeTest.php` | 54 | Every panel screen renders — lists, create forms, custom pages, and the View screens that used to be blank |
+| `Modules/API/tests/Feature/ApiSecurityTest.php` | 32 | Auth on every protected route, validation, unsigned webhooks, no credential leakage |
+| `tests/Unit/MoneyTest.php` | +16 | The money type reaches 100% |
+| `tests/e2e/*.spec.js` | 37 | Real browser: login, dashboard charts, tickets, passengers, settings→public site, 11 panel screens, 9 public pages, FAQ accordion, locale, unauthorised access |
+
+### Defects these found
+
+| Found by | Defect |
+|---|---|
+| Panel smoke test | **Create Vehicle threw** — `relationship [seatLayout] does not exist`. The column and the form select existed; the model relation did not, so the screen was unusable |
+| Identity coverage | **OTP had no attempt ceiling** — a six-digit code valid for minutes with unlimited guesses |
+| Gateway security test | **Webhook replay** — a redelivered success could move a refunded payment back to Success |
+| Verifying the audit | **SEC-07 was stale** — the dev-OTP gate was already correct; checking beat trusting the document |
 
 ## What is *not* covered
 

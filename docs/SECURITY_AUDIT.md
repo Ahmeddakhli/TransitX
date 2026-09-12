@@ -110,16 +110,32 @@ This is not currently exploitable — the role checks are correct and tested —
 means least privilege cannot be expressed. An operator cannot, for instance, grant an
 accountant refund rights without also granting everything else that role carries.
 
-### SEC-07 · Dev OTP path is gated on `app.debug` · **MEDIUM**
+### SEC-07 · Dev OTP path — **RESOLVED, finding was stale**
 
-`SendOtpAction` returns a fixed `123456` and includes the code in the HTTP response
-when `config('app.debug')` is true. `APP_DEBUG=true` in production is a common
-misconfiguration, and here it converts into a complete authentication bypass for any
-phone number.
+The previous audit recorded this as open. Verifying it against the code rather than
+trusting the document showed `SendOtpAction::isLocal()` already returns
+`app()->environment('local')`, not `app.debug`. Two tests now pin it: with
+`APP_ENV=production` and `APP_DEBUG=true`, the code is neither returned in the
+response nor predictable.
 
-**Recommendation.** Gate on `app()->environment('local')` only — never on `debug`.
-(A related earlier fix moved OTP delivery onto the real SMS channel; this residual
-`debug` coupling remains.)
+Kept here deliberately as a record that the finding was checked and retired, rather
+than deleted as if it had never existed.
+
+### SEC-10 · OTP verification had no attempt ceiling — **FIXED**
+
+`VerifyOtpAction` throttled nothing. A six-digit code valid for minutes is a
+million-guess space with no ceiling, which made the validity window an open
+brute-force budget. Verification is now rate-limited per phone **and purpose** the
+same way password login is (5 attempts, 15-minute lockout), and the counter clears
+on success. Covered by `Modules/Identity/tests/Feature/AuthenticationTest.php`.
+
+### SEC-11 · Webhook replay could reopen a refunded payment — **FIXED**
+
+`PaymobGateway::processWebhook()` applied the provider's status unconditionally. A
+redelivered "success" event arriving after a refund moved the payment back to
+`Success`, claiming money we had already returned as ours again. The payment state
+machine now decides: an identical status is a no-op, and a transition the machine
+forbids is logged and ignored. Covered by `PaymentGatewaySecurityTest`.
 
 ### SEC-08 · No rate limiting on the public booking funnel · **LOW–MEDIUM**
 
@@ -158,14 +174,30 @@ These were examined and found correct — recorded so the next audit need not re
 
 ---
 
+## Additions from the hardening pass (2026-09-12)
+
+| Area | Evidence |
+|---|---|
+| Gateway signature verification | 14 tests across Stripe, Paymob and Fawry — tampered bodies, missing signatures, and unset secrets all **fail closed** |
+| Webhook replay | A redelivered success against a refunded payment is ignored; duplicates are no-ops |
+| Refund double-spend | 15 tests. A refund is never applied twice, over-refund is rejected, a timeout is pending (never failed), and a pending refund does not credit the wallet |
+| Cross-tenant isolation | 16 tests attacking Tenant B while authenticated as Tenant A — by scope, direct id, update, delete, refund, wallet credit and over HTTP |
+| API boundary | 32 tests: authentication on every protected route, validation including negative and non-integer amounts, no credential in any response |
+| Card data | Schema asserts there is nowhere to store a PAN, CVV or expiry |
+| Identity | 17 tests: lockout, account enumeration, OTP single-use, purpose and phone binding |
+
 ## Summary
 
 | Severity | Fixed | Open |
 |---|---|---|
 | HIGH | 3 | 0 |
-| MEDIUM | 1 | 3 |
+| MEDIUM | 3 | 2 |
 | LOW | 0 | 2 |
 
 The three HIGH findings — anonymous PII exposure, cross-tenant denial of service, and
 uncollected tax — were all reachable in normal operation, and none of them were
-visible to the existing test suite.
+visible to the test suite that existed at the time.
+
+**Still open:** unsigned boarding QR (SEC-05), permissions declared but never
+enforced (SEC-06), no funnel rate limiting (SEC-08), no per-tenant erasure path
+(SEC-09). None is HIGH; each is recorded above with its reasoning.
