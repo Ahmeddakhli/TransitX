@@ -90,7 +90,7 @@ beforeEach(function (): void {
         'user_id' => $this->driverUser->id,
         'name' => 'Test Driver',
         'phone' => '+201001234567',
-        'national_id' => encrypt('29876543210987'),
+        'national_id' => '29876543210987',
         'license_number' => 'LIC-DRV-001',
         'license_expiry' => Carbon::now()->addYear(),
         'status' => 'active',
@@ -131,7 +131,7 @@ beforeEach(function (): void {
     $this->passenger1 = Passenger::query()->create([
         'tenant_id' => $this->tenant->id,
         'user_id' => $this->passengerUser1->id,
-        'national_id' => encrypt('11111111111111'),
+        'national_id' => '11111111111111',
     ]);
 
     /** @var \App\Models\User $passengerUser2 */
@@ -145,7 +145,7 @@ beforeEach(function (): void {
     $this->passenger2 = Passenger::query()->create([
         'tenant_id' => $this->tenant->id,
         'user_id' => $this->passengerUser2->id,
-        'national_id' => encrypt('22222222222222'),
+        'national_id' => '22222222222222',
     ]);
 
     // ── Create bookings ────────────────────────────────────────────
@@ -339,7 +339,7 @@ test('manifest returns 404 for another driver trip', function (): void {
         'user_id' => $otherDriverUser->id,
         'name' => 'Other Driver',
         'phone' => '+201009999999',
-        'national_id' => encrypt('99999999999999'),
+        'national_id' => '99999999999999',
         'license_number' => 'LIC-DRV-999',
         'license_expiry' => Carbon::now()->addYear(),
         'status' => 'active',

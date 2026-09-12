@@ -63,7 +63,11 @@ class SearchTripsTool implements Tool
         }
 
         $trips = Trip::query()
-            ->with(['route:id,name', 'vehicle.seats', 'tripStops:id,trip_id,station_id,sequence_order,departure_time'])
+            // tripStops was eager-loaded here but never read by the mapping
+            // below, and it selected a "departure_time" column that trip_stops
+            // does not have (it is scheduled_departure). PostgreSQL rejects the
+            // select outright; loading it at all was wasted work either way.
+            ->with(['route:id,name', 'vehicle.seats'])
             ->whereIn('route_id', $matchingRouteIds)
             ->whereDate('departure_date', $departureDate)
             ->whereIn('status', ['scheduled', 'boarding', 'departed'])

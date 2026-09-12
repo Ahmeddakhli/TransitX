@@ -16,7 +16,8 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          # Matches the version the project targets (plan.md, AGENTS.md).
+          php-version: '8.4'
           extensions: mbstring, pdo_sqlite, gd, intl, redis
           coverage: pcov
 
@@ -31,3 +32,58 @@ jobs:
 
       - name: Tests + coverage gate (Constitution V)
         run: php artisan test --coverage --min=80
+
+  postgres:
+    name: Migrations + tests on PostgreSQL 16
+    runs-on: ubuntu-latest
+
+    # PostgreSQL is the production database (plan.md), but the suite runs on
+    # SQLite, which silently tolerates things Postgres rejects: varchar length
+    # limits, non-UUID values in uuid columns, foreign keys to tables that do
+    # not exist yet, and case-insensitive LIKE. Every one of those was a real
+    # defect found the first time this ran. This job keeps them from coming back.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: transitx
+          POSTGRES_PASSWORD: transitx
+          POSTGRES_DB: transitx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: transitx_test
+      DB_USERNAME: transitx
+      DB_PASSWORD: transitx
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_pgsql, gd, intl, redis
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Build the schema from scratch on PostgreSQL
+        # Catches migration-ordering and Postgres-only DDL errors that SQLite
+        # never surfaces.
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan migrate:fresh --force
+
+      - name: Tests on PostgreSQL
+        run: php artisan test

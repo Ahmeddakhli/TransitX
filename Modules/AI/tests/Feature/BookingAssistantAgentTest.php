@@ -311,7 +311,7 @@ test('chat endpoint returns faked AI response when text gateway is swapped', fun
     Passenger::query()->create([
         'tenant_id' => $t['tenant']->id,
         'user_id' => $user->id,
-        'national_id' => encrypt('09876543210987'),
+        'national_id' => '09876543210987',
     ]);
 
     // Swap the real text gateway with a fake one

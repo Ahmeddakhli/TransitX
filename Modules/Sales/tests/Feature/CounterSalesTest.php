@@ -76,7 +76,7 @@ beforeEach(function (): void {
         'branch_id' => $this->branch->id,
         'name' => 'Counter Driver',
         'phone' => '+201001234567',
-        'national_id' => encrypt('29876543210987'),
+        'national_id' => '29876543210987',
         'license_number' => 'LIC-777',
         'license_expiry' => Carbon::now()->addYear(),
         'status' => 'active',

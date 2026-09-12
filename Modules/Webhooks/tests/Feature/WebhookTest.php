@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Events\BookingCreated;
 use Modules\Organization\Actions\ProvisionTenantAction;
@@ -46,11 +47,11 @@ it('dispatches webhook job on matching event', function (): void {
     ]);
 
     $event = new BookingCreated(
-        bookingId: 'booking-1',
+        bookingId: Str::uuid7()->toString(),
         tenantId: $this->tenant->id,
-        tripId: 'trip-1',
-        passengerId: 'passenger-1',
-        seatId: 'seat-1',
+        tripId: Str::uuid7()->toString(),
+        passengerId: Str::uuid7()->toString(),
+        seatId: Str::uuid7()->toString(),
         referenceNumber: 'REF-001',
     );
 
@@ -70,11 +71,11 @@ it('creates webhook delivery record on success', function (): void {
     ]);
 
     $event = new BookingConfirmed(
-        bookingId: 'booking-1',
+        bookingId: Str::uuid7()->toString(),
         tenantId: $this->tenant->id,
-        tripId: 'trip-1',
-        passengerId: 'passenger-1',
-        seatId: 'seat-1',
+        tripId: Str::uuid7()->toString(),
+        passengerId: Str::uuid7()->toString(),
+        seatId: Str::uuid7()->toString(),
         referenceNumber: 'REF-001',
     );
 
@@ -118,7 +119,7 @@ it('does not dispatch for unsubscribed events', function (): void {
 
     // TripStatusChanged is not in the webhook's subscribed events
     $event = new \Modules\Operations\Events\TripStatusChanged(
-        tripId: 'trip-1',
+        tripId: Str::uuid7()->toString(),
         tenantId: $this->tenant->id,
         oldStatus: \Modules\Operations\Enums\TripStatus::Scheduled,
         newStatus: \Modules\Operations\Enums\TripStatus::InProgress,
@@ -150,11 +151,11 @@ it('never delivers an event to another tenant\'s webhooks', function (): void {
 
     // Event belongs to the FIRST tenant — only its webhook may fire.
     Event::dispatch(new BookingCreated(
-        bookingId: 'booking-1',
+        bookingId: Str::uuid7()->toString(),
         tenantId: $this->tenant->id,
-        tripId: 'trip-1',
-        passengerId: 'passenger-1',
-        seatId: 'seat-1',
+        tripId: Str::uuid7()->toString(),
+        passengerId: Str::uuid7()->toString(),
+        seatId: Str::uuid7()->toString(),
         referenceNumber: 'REF-001',
     ));
 

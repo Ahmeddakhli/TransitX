@@ -84,7 +84,7 @@ beforeEach(function (): void {
         'branch_id' => $this->branch->id,
         'name' => 'Test Driver',
         'phone' => '+201001234567',
-        'national_id' => encrypt('29876543210987'),
+        'national_id' => '29876543210987',
         'license_number' => 'LIC-12345',
         'license_expiry' => Carbon::now()->addYear(),
         'status' => 'active',
@@ -98,7 +98,7 @@ beforeEach(function (): void {
     $this->passenger = Passenger::query()->create([
         'tenant_id' => $this->tenant->id,
         'user_id' => $this->user->id,
-        'national_id' => encrypt('12345678901234'),
+        'national_id' => '12345678901234',
     ]);
 });
 

@@ -69,7 +69,7 @@ beforeEach(function (): void {
         'branch_id' => $this->branch->id,
         'name' => 'Concurrency Driver',
         'phone' => '+201009876543',
-        'national_id' => encrypt('30987654321098'),
+        'national_id' => '30987654321098',
         'license_number' => 'LIC-CONC-001',
         'license_expiry' => Carbon::now()->addYear(),
         'status' => 'active',
@@ -92,7 +92,7 @@ beforeEach(function (): void {
     $this->passenger = Passenger::query()->create([
         'tenant_id' => $this->tenant->id,
         'user_id' => $this->t['admin']->id,
-        'national_id' => encrypt('12345678901234'),
+        'national_id' => '12345678901234',
     ]);
 
     // Fund the passenger's wallet

@@ -112,7 +112,7 @@ beforeEach(function (): void {
     $this->passenger = Passenger::query()->create([
         'tenant_id' => $this->tenant->id,
         'user_id' => $this->admin->id,
-        'national_id' => encrypt('12345678901234'),
+        'national_id' => '12345678901234',
     ]);
 
     $this->service = app(ReportBuilderService::class);

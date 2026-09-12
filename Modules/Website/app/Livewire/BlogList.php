@@ -29,17 +29,18 @@ class BlogList extends Component
 
         if (! empty($this->search)) {
             $locale = app()->getLocale();
-            if ($locale === 'ar') {
-                $query->where(function ($q) {
-                    $q->where('title_ar', 'like', '%' . $this->search . '%')
-                        ->orWhere('body_ar', 'like', '%' . $this->search . '%');
-                });
-            } else {
-                $query->where(function ($q) {
-                    $q->where('title', 'like', '%' . $this->search . '%')
-                        ->orWhere('body', 'like', '%' . $this->search . '%');
-                });
-            }
+            // Case-insensitive on both drivers: a plain 'like' is case-sensitive
+            // on PostgreSQL, which would silently break blog search in production.
+            [$titleColumn, $bodyColumn] = $locale === 'ar'
+                ? ['title_ar', 'body_ar']
+                : ['title', 'body'];
+
+            $term = '%' . $this->search . '%';
+
+            $query->where(function ($q) use ($titleColumn, $bodyColumn, $term) {
+                $q->whereLike($titleColumn, $term, caseSensitive: false)
+                    ->orWhereLike($bodyColumn, $term, caseSensitive: false);
+            });
         }
 
         $posts = $query->paginate($this->perPage);

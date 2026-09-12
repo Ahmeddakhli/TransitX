@@ -41,10 +41,14 @@ class StationController extends Controller
 
         if (! empty($validated['q'])) {
             $term = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $validated['q']) . '%';
+            // whereLike(caseSensitive: false) resolves to ILIKE on PostgreSQL.
+            // A plain 'like' is case-insensitive on SQLite but case-sensitive on
+            // PostgreSQL, so searching "alex" stopped matching "Alexandria" the
+            // moment this ran on the real database.
             $query->where(function ($q) use ($term): void {
-                $q->where('name', 'like', $term)
-                    ->orWhere('name_ar', 'like', $term)
-                    ->orWhere('code', 'like', $term);
+                $q->whereLike('name', $term, caseSensitive: false)
+                    ->orWhereLike('name_ar', $term, caseSensitive: false)
+                    ->orWhereLike('code', $term, caseSensitive: false);
             });
         }
 
