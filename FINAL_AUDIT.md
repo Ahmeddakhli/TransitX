@@ -326,6 +326,24 @@ HTTP boundary.
 
 ## 16. Testing
 
+All of the following were executed for this audit; none is quoted from an
+earlier run.
+
+| Gate | Result |
+|---|---|
+| Pest, SQLite | **528 passed**, 1,526 assertions |
+| Pest, PostgreSQL 16 | **528 passed**, 1,526 assertions |
+| Playwright, Chromium | **37 passed** |
+| Concurrency, 50 competing OS processes | 1 booked, 0 errors, 0 deadlocks, 1 row |
+| PHPStan level 8, empty baseline | **No errors** |
+| Pint | **passed** |
+| Contrast audit, 12 pages | **0 failures** |
+| Target size audit, 6 pages at Pixel 5 | **0 under 44px** |
+| Layout audit, 8 pages × 3 widths | **0 horizontal overflow** |
+| Coverage | **61.1%** against an 80% gate — **fails** |
+| Remote CI | **NOT EXECUTED** |
+
+
 | Kind | Count | Status | Run against |
 |---|---|---|---|
 | Pest (unit / feature / integration) | **528** | pass | SQLite **and** PostgreSQL 16 |
