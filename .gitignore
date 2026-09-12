@@ -23,3 +23,8 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 .aider*
+
+# Playwright
+/test-results
+/playwright-report
+/tests/e2e/.auth
