@@ -55,7 +55,7 @@ class TripTracking extends Component
                 'route.destinationStation:id,name,latitude,longitude',
                 'vehicle:id,vehicle_type_id,plate_number',
                 'vehicle.vehicleType:id,name',
-                'driver:id,name,phone',
+                'driver:id,name',
                 'tripStops.station:id,name,latitude,longitude,address',
             ])
             ->findOrFail($this->tripId);
@@ -75,7 +75,6 @@ class TripTracking extends Component
             'vehicle_type' => $trip->vehicle?->vehicleType->name ?? '',
             'license_plate' => $trip->vehicle->plate_number ?? '',
             'driver_name' => $trip->driver->name ?? '',
-            'driver_phone' => $trip->driver->phone ?? '',
             'departure_date' => $trip->departure_date->format('Y-m-d'),
         ];
 

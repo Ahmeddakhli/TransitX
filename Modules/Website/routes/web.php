@@ -23,6 +23,11 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
         // Driver home dashboard — lists the authenticated driver's assigned trips.
         Route::get('/driver', \Modules\Website\Livewire\DriverDashboard::class)->name('website.driver.dashboard');
 
+        // Live trip console for the assigned driver. Must stay inside the auth
+        // group: it renders the passenger manifest, including names and phone
+        // numbers. The component re-checks that the viewer is the trip's driver.
+        Route::get('/driver/trips/{tripId}/live', \Modules\Website\Livewire\TripDriverDashboard::class)->name('website.driver.live');
+
         // Logout
         Route::post('/logout', function () {
             auth()->logout();
@@ -38,7 +43,6 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
     Route::get('/booking/checkout/{trip}', \Modules\Website\Livewire\Checkout::class)->name('website.booking.checkout');
     Route::get('/booking/confirmation/{bookingId}', \Modules\Website\Livewire\BookingConfirmation::class)->name('website.booking.confirmation');
     Route::get('/tracking/{tripId}', \Modules\Website\Livewire\TripTracking::class)->name('website.tracking');
-    Route::get('/driver/trips/{tripId}/live', \Modules\Website\Livewire\TripDriverDashboard::class)->name('website.driver.live');
     Route::get('/ticket/lookup', \Modules\Website\Livewire\TicketLookup::class)->name('website.ticket.lookup');
     Route::get('/contact', \Modules\Website\Livewire\ContactForm::class)->name('website.contact');
     Route::get('/private-bus', \Modules\Website\Livewire\PrivateBus::class)->name('website.private-bus');

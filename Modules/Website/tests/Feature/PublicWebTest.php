@@ -414,3 +414,68 @@ test('the API rejects self-service bookings with uncharged payment methods', fun
             ->assertJsonValidationErrors('payment_method');
     }
 });
+
+// ---------------------------------------------------------------------------
+//  Driver live console — passenger manifest exposure
+//
+//  This page renders passenger names and phone numbers. Its route used to sit
+//  outside the auth group with no check in the component, so any anonymous
+//  visitor holding a trip UUID could read another tenant's manifest.
+// ---------------------------------------------------------------------------
+
+test('driver live console route requires authentication', function (): void {
+    $this->get(route('website.driver.live', ['locale' => 'en', 'tripId' => $this->trip->id]))
+        ->assertRedirect();
+});
+
+test('driver live console refuses a signed-in user who is not the assigned driver', function (): void {
+    $intruder = \App\Models\User::factory()->create();
+
+    // Same tenant, but no Driver record at all.
+    \Modules\Organization\Models\Employee::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'user_id' => $intruder->id,
+        'title' => 'Accountant',
+    ]);
+
+    Livewire::actingAs($intruder)
+        ->test(\Modules\Website\Livewire\TripDriverDashboard::class, ['tripId' => $this->trip->id])
+        ->assertForbidden();
+});
+
+test('driver live console hides another tenant trip behind a 404', function (): void {
+    $other = (new ProvisionTenantAction())->execute(
+        companyName: 'Rival Lines',
+        adminName: 'Rival Admin',
+        adminEmail: 'rival@test.test',
+        adminPassword: 'password',
+    );
+
+    // A genuine driver of the other tenant — the case that actually matters.
+    $rivalDriverUser = \App\Models\User::factory()->create();
+    \Modules\Fleet\Models\Driver::query()->create([
+        'tenant_id' => $other['tenant']->id,
+        'branch_id' => $other['branch']->id,
+        'user_id' => $rivalDriverUser->id,
+        'name' => 'Rival Driver',
+        'phone' => '+201099999999',
+        'license_number' => 'RIVAL-1',
+        'license_expiry' => now()->addYear()->toDateString(),
+        'status' => 'active',
+    ]);
+
+    // Never 403: confirming existence would leak that the trip is real.
+    Livewire::actingAs($rivalDriverUser)
+        ->test(\Modules\Website\Livewire\TripDriverDashboard::class, ['tripId' => $this->trip->id])
+        ->assertNotFound();
+});
+
+test('driver live console admits the assigned driver', function (): void {
+    $driverUser = \App\Models\User::factory()->create();
+    $this->driver->update(['user_id' => $driverUser->id]);
+
+    Livewire::actingAs($driverUser)
+        ->test(\Modules\Website\Livewire\TripDriverDashboard::class, ['tripId' => $this->trip->id])
+        ->assertOk();
+});

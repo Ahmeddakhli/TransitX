@@ -105,7 +105,7 @@
                     @if($trip['driver_name'])
                     <div class="flex justify-between">
                         <dt class="text-gray-500">{{ __('Driver') }}</dt>
-                        <dd class="font-medium text-gray-900 text-right">{{ $trip['driver_name'] }}@if($trip['driver_phone'])<br><span class="text-xs text-gray-400">{{ $trip['driver_phone'] }}</span>@endif</dd>
+                        <dd class="font-medium text-gray-900 text-right">{{ $trip['driver_name'] }}</dd>
                     </div>
                     @endif
                 </dl>

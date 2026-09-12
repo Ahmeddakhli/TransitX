@@ -11,6 +11,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Services\TripLocationService;
+use Modules\Fleet\Models\Driver;
 use Modules\Operations\Models\Trip;
 
 #[Layout('website::layouts.public')]
@@ -39,9 +40,59 @@ class TripDriverDashboard extends Component
     public function mount(string $tripId): void
     {
         $this->tripId = $tripId;
+        $this->authorizeDriver();
         $this->loadTripData();
         $this->loadPassengers();
         $this->loadLiveLocations();
+    }
+
+    /**
+     * Only the driver assigned to this trip may open its live console.
+     *
+     * This page renders the full passenger manifest, including names and phone
+     * numbers. The route previously sat outside the auth group and the
+     * component performed no check at all, so anyone who knew or guessed a trip
+     * UUID could read another tenant's passenger list anonymously. Guests have
+     * no bound tenant, so TenantOwnedScope was a no-op here too — the lookup is
+     * therefore scoped explicitly rather than relying on the global scope.
+     */
+    protected function authorizeDriver(): void
+    {
+        $user = auth()->user();
+
+        if ($user === null) {
+            abort(403);
+        }
+
+        // Tenancy is derived from the Driver record, not from Employee: a
+        // driver user often has no employees row, so User::tenantId() is null
+        // for exactly the people who legitimately open this page.
+        $driver = Driver::query()
+            ->withoutGlobalScopes()
+            ->select(['id', 'tenant_id'])
+            ->where('user_id', $user->getKey())
+            ->first();
+
+        if ($driver === null) {
+            abort(403);
+        }
+
+        // Scoping the lookup to the driver's own tenant means another tenant's
+        // trip is indistinguishable from one that does not exist (constitution
+        // principle II: 404, never 403, for cross-tenant access).
+        $trip = Trip::query()
+            ->withoutGlobalScopes()
+            ->select(['id', 'tenant_id', 'driver_id'])
+            ->where('tenant_id', $driver->tenant_id)
+            ->find($this->tripId);
+
+        if ($trip === null) {
+            abort(404);
+        }
+
+        if ($trip->driver_id !== $driver->getKey()) {
+            abort(403);
+        }
     }
 
     public function loadTripData(): void
