@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\Company\Widgets\MonthlyTicketSales;
+use App\Filament\Company\Widgets\PaymentMethodBreakdown;
+use App\Filament\Company\Widgets\TodayOverview;
 use App\Http\Middleware\BindFilamentTenant;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -47,6 +50,13 @@ class CompanyPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Company/Widgets'), for: 'App\Filament\Company\Widgets')
             ->widgets([
                 AccountWidget::class,
+                // The dashboard was empty apart from the account card. These
+                // cover the BUS365 dashboard: today's trips/tickets/takings/
+                // passengers, monthly ticket + revenue trend, and the split by
+                // payment method.
+                TodayOverview::class,
+                MonthlyTicketSales::class,
+                PaymentMethodBreakdown::class,
             ])
             ->middleware([
                 EncryptCookies::class,

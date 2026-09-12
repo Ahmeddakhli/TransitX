@@ -7,6 +7,7 @@ namespace Modules\Booking\Models;
 use App\Models\BaseModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 
@@ -48,5 +49,15 @@ class Passenger extends BaseModel
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Every ticket this passenger holds, newest first.
+     *
+     * @return HasMany<Booking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class)->latest('created_at');
     }
 }
