@@ -6,7 +6,6 @@ namespace Modules\Website\Livewire;
 
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Fleet\Models\VehicleType;
 use Modules\Geography\Models\Station;
@@ -14,7 +13,6 @@ use Modules\Organization\Models\Tenant;
 use Modules\Website\Models\CharterRequest;
 
 #[Layout('website::layouts.public')]
-#[Title('Bus365 - Private Bus')]
 class PrivateBus extends Component
 {
     public string $name = '';
@@ -88,6 +86,7 @@ class PrivateBus extends Component
         return view('website::livewire.private-bus', [
             'vehicleTypes' => VehicleType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'stations' => Station::query()->orderBy('name')->get(['id', 'name']),
-        ]);
+        ])
+            ->title(__('Private Bus'));
     }
 }

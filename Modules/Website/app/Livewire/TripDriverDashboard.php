@@ -7,7 +7,6 @@ namespace Modules\Website\Livewire;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Services\TripLocationService;
@@ -15,7 +14,6 @@ use Modules\Fleet\Models\Driver;
 use Modules\Operations\Models\Trip;
 
 #[Layout('website::layouts.public')]
-#[Title('Driver Dashboard - Live Trip')]
 class TripDriverDashboard extends Component
 {
     public string $tripId;
@@ -214,6 +212,7 @@ class TripDriverDashboard extends Component
     {
         return view('website::livewire.trip-driver-dashboard', [
             'googleMapsApiKey' => $this->getGoogleMapsApiKey(),
-        ]);
+        ])
+            ->title(__('Driver Dashboard - Live Trip'));
     }
 }

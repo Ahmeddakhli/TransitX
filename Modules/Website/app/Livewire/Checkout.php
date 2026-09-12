@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Actions\GroupBookingAction;
@@ -18,7 +17,6 @@ use Modules\Operations\Models\Trip;
 use Modules\Operations\Models\TripStop;
 
 #[Layout('website::layouts.public')]
-#[Title('Bus365 - Checkout')]
 class Checkout extends Component
 {
     public string $tripId;
@@ -554,6 +552,7 @@ class Checkout extends Component
 
     public function render(): View
     {
-        return view('website::livewire.checkout');
+        return view('website::livewire.checkout')
+            ->title(__('Checkout'));
     }
 }

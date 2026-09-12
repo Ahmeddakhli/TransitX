@@ -1,0 +1,114 @@
+/*
+ * TransitX design system.
+ *
+ * Single source of truth for colour, type, spacing and motion. Components
+ * consume semantic tokens (--color-brand) rather than raw values, so the
+ * identity can change in one place instead of across a hundred files.
+ *
+ * Identity is Indigo/Violet — deliberately not FlixBus green, GoBus orange or
+ * RedBus red. TransitX should not be mistaken for a competitor.
+ */
+
+@theme {
+    /* ── Brand ─────────────────────────────────────────────────────────── */
+    --color-brand: #6D5EF7;
+    --color-brand-hover: #5146D8;
+    --color-brand-soft: #EEECFE;
+
+    /* ── Surfaces ──────────────────────────────────────────────────────── */
+    --color-navy: #0F172A;
+    --color-background: #F8FAFC;
+    --color-surface: #FFFFFF;
+    --color-surface-muted: #F1F5F9;
+
+    /* ── Text ──────────────────────────────────────────────────────────── */
+    --color-text: #0F172A;
+    --color-text-muted: #64748B;
+
+    /* ── Lines ─────────────────────────────────────────────────────────── */
+    --color-border: #E2E8F0;
+
+    /*
+     * Status colours carry meaning and are never used decoratively:
+     * green = it worked, amber = waiting on something, red = it failed or is
+     * destructive, blue = information only. Indigo stays the brand and is not
+     * a status.
+     */
+    --color-success: #16A34A;
+    --color-warning: #F59E0B;
+    --color-danger: #DC2626;
+    --color-info: #0EA5E9;
+
+    /* ── Typography ────────────────────────────────────────────────────── */
+    /* IBM Plex Sans Arabic first: Arabic is the primary language, so the
+       Arabic face leads the stack rather than being a fallback. */
+    --font-sans: 'IBM Plex Sans Arabic', 'Inter', ui-sans-serif, system-ui,
+        -apple-system, 'Segoe UI', sans-serif;
+
+    /* ── Radius ────────────────────────────────────────────────────────── */
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+
+    /* ── Elevation ─────────────────────────────────────────────────────── */
+    --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
+    --shadow-raised: 0 4px 6px -1px rgb(15 23 42 / 0.07), 0 2px 4px -2px rgb(15 23 42 / 0.05);
+    --shadow-overlay: 0 20px 25px -5px rgb(15 23 42 / 0.10), 0 8px 10px -6px rgb(15 23 42 / 0.08);
+
+    /* ── Motion ────────────────────────────────────────────────────────── */
+    /* 150–250ms: fast enough to feel immediate, slow enough to read. */
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-slow: 250ms;
+}
+
+/*
+ * Focus is never removed, only restyled. A keyboard user must always be able
+ * to see where they are — WCAG 2.2 AA, and the reason :focus-visible exists.
+ */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+/*
+ * Minimum 44px touch targets on coarse pointers. Passengers book on phones,
+ * often one-handed, sometimes on a moving bus.
+ */
+@media (pointer: coarse) {
+    :where(button, a[role='button'], input[type='submit'], .btn) {
+        min-block-size: 44px;
+        min-inline-size: 44px;
+    }
+}
+
+/*
+ * Respect a stated preference for less motion. This is an accessibility
+ * requirement, not a nicety: vestibular disorders make animation genuinely
+ * unpleasant.
+ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/*
+ * Logical properties so RTL works by construction rather than by overrides.
+ * Arabic is the default language, so left/right hardcoding is a bug, not a
+ * detail to fix later.
+ */
+.tx-stack > * + * {
+    margin-block-start: var(--tx-stack-gap, 1rem);
+}
+
+.tx-inline > * + * {
+    margin-inline-start: var(--tx-inline-gap, 0.5rem);
+}

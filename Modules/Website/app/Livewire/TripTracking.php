@@ -7,14 +7,12 @@ namespace Modules\Website\Livewire;
 use Carbon\Carbon;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Booking\Services\TripMapDataService;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Operations\Models\Trip;
 
 #[Layout('website::layouts.public')]
-#[Title('Trip Tracking')]
 class TripTracking extends Component
 {
     public string $tripId;
@@ -234,6 +232,7 @@ class TripTracking extends Component
     {
         return view('website::livewire.trip-tracking', [
             'googleMapsApiKey' => $this->getGoogleMapsApiKey(),
-        ]);
+        ])
+            ->title(__('Trip Tracking'));
     }
 }

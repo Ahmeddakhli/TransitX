@@ -6,14 +6,12 @@ namespace Modules\Website\Livewire;
 
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Geography\Models\Station;
 use Modules\Operations\Models\Route;
 use Modules\Website\Models\BlogPost;
 
 #[Layout('website::layouts.public')]
-#[Title('Home')]
 class HomePage extends Component
 {
     public string $fromStation = '';
@@ -56,7 +54,8 @@ class HomePage extends Component
             'totalStations' => $totalStations,
             'totalRoutes' => $totalRoutes,
             'totalBookings' => $totalBookings,
-        ]);
+        ])
+            ->title(__('Home'));
     }
 
     /**

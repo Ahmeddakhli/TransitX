@@ -8,6 +8,7 @@ use App\Filament\Company\Widgets\MonthlyTicketSales;
 use App\Filament\Company\Widgets\PaymentMethodBreakdown;
 use App\Filament\Company\Widgets\TodayOverview;
 use App\Http\Middleware\BindFilamentTenant;
+use Filament\FontProviders\BunnyFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -36,8 +37,22 @@ class CompanyPanelProvider extends PanelProvider
             ->login()
             ->brandName('TransitX')
             ->colors([
-                'primary' => Color::Sky,
+                // The brand indigo, not a Filament preset: the panel and the
+                // public site are the same product to the same operator.
+                'primary' => Color::hex('#6D5EF7'),
+                'danger' => Color::hex('#DC2626'),
+                'success' => Color::hex('#16A34A'),
+                'warning' => Color::hex('#F59E0B'),
+                'info' => Color::hex('#0EA5E9'),
             ])
+            // Arabic is the panel's primary language, so the Arabic face
+            // leads. Bunny subsets by unicode-range, so an Arabic session
+            // never downloads the Latin faces.
+            ->font(
+                'IBM Plex Sans Arabic',
+                url: 'https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:400,500,600,700&display=swap',
+                provider: BunnyFontProvider::class,
+            )
             ->tenant(Tenant::class, slugAttribute: 'slug')
             ->tenantMiddleware([
                 BindFilamentTenant::class,

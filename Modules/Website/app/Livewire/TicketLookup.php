@@ -6,12 +6,10 @@ namespace Modules\Website\Livewire;
 
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Booking\Models\Booking;
 
 #[Layout('website::layouts.public')]
-#[Title('Bus365 - Ticket Lookup')]
 class TicketLookup extends Component
 {
     public string $reference = '';
@@ -71,6 +69,7 @@ class TicketLookup extends Component
 
     public function render(): View
     {
-        return view('website::livewire.ticket-lookup');
+        return view('website::livewire.ticket-lookup')
+            ->title(__('Ticket Lookup'));
     }
 }

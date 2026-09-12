@@ -6,7 +6,6 @@ namespace Modules\Website\Livewire;
 
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Organization\Models\Tenant;
 use Modules\Website\Models\Faq;
@@ -16,7 +15,6 @@ use Modules\Website\Models\Faq;
  * previously pointed at /page/faqs and returned 404.
  */
 #[Layout('website::layouts.public')]
-#[Title('Frequently Asked Questions')]
 class FaqPage extends Component
 {
     public function render(): View
@@ -35,6 +33,7 @@ class FaqPage extends Component
                 ->published()
                 ->get();
 
-        return view('website::livewire.faq-page', ['faqs' => $faqs]);
+        return view('website::livewire.faq-page', ['faqs' => $faqs])
+            ->title(__('Frequently Asked Questions'));
     }
 }

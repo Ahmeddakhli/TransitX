@@ -7,7 +7,6 @@ namespace Modules\Website\Livewire;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Booking\Services\SeatAvailabilityService;
 use Modules\Booking\Services\TripMapDataService;
@@ -16,7 +15,6 @@ use Modules\Operations\Models\RouteStop;
 use Modules\Operations\Models\Trip;
 
 #[Layout('website::layouts.public')]
-#[Title('Bus365 - Book a Trip')]
 class BookingSearch extends Component
 {
     public string $originStationId = '';
@@ -559,6 +557,7 @@ class BookingSearch extends Component
         return view('website::livewire.booking-search', [
             'googleMapsApiKey' => $this->getGoogleMapsApiKey(),
             'filteredTrips' => $this->applyFilters($this->trips),
-        ]);
+        ])
+            ->title(__('Book a Trip'));
     }
 }

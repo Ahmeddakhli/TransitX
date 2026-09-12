@@ -6,12 +6,10 @@ namespace Modules\Website\Livewire;
 
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Booking\Models\Booking;
 
 #[Layout('website::layouts.public')]
-#[Title('Bus365 - Booking Confirmed')]
 class BookingConfirmation extends Component
 {
     public string $bookingId;
@@ -91,6 +89,7 @@ class BookingConfirmation extends Component
 
     public function render(): View
     {
-        return view('website::livewire.booking-confirmation');
+        return view('website::livewire.booking-confirmation')
+            ->title(__('Booking Confirmed'));
     }
 }

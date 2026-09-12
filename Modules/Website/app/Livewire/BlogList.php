@@ -6,13 +6,11 @@ namespace Modules\Website\Livewire;
 
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Website\Models\BlogPost;
 
 #[Layout('website::layouts.public')]
-#[Title('Our Blog')]
 class BlogList extends Component
 {
     use WithPagination;
@@ -47,7 +45,8 @@ class BlogList extends Component
 
         return view('website::livewire.blog-list', [
             'posts' => $posts,
-        ]);
+        ])
+            ->title(__('Our Blog'));
     }
 
     public function updatingSearch(): void

@@ -7,13 +7,11 @@ namespace Modules\Website\Livewire;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Booking\Services\SeatAvailabilityService;
 use Modules\Operations\Models\Trip;
 
 #[Layout('website::layouts.public')]
-#[Title('Bus365 - Select Seats')]
 class SeatSelection extends Component
 {
     public string $tripId;
@@ -330,6 +328,7 @@ class SeatSelection extends Component
 
     public function render(): View
     {
-        return view('website::livewire.seat-selection');
+        return view('website::livewire.seat-selection')
+            ->title(__('Select Seats'));
     }
 }

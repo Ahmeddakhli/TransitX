@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use Filament\FontProviders\BunnyFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -32,8 +33,24 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->brandName('TransitX Platform')
             ->colors([
-                'primary' => Color::Amber,
+                // Amber read as a permanent warning state and collided with
+                // the warning colour itself. Platform admin is the same brand
+                // as everything else; it is distinguished by path and brand
+                // name, not by a clashing hue.
+                'primary' => Color::hex('#6D5EF7'),
+                'danger' => Color::hex('#DC2626'),
+                'success' => Color::hex('#16A34A'),
+                'warning' => Color::hex('#F59E0B'),
+                'info' => Color::hex('#0EA5E9'),
             ])
+            // Arabic is the panel's primary language, so the Arabic face
+            // leads. Bunny subsets by unicode-range, so an Arabic session
+            // never downloads the Latin faces.
+            ->font(
+                'IBM Plex Sans Arabic',
+                url: 'https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:400,500,600,700&display=swap',
+                provider: BunnyFontProvider::class,
+            )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverResources(in: base_path('Modules/Finance/app/Filament/Resources'), for: 'Modules\Finance\Filament\Resources')
             ->discoverResources(in: base_path('Modules/Website/app/Filament/Resources'), for: 'Modules\Website\Filament\Resources')

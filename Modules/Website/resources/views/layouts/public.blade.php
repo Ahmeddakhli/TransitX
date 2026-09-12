@@ -21,6 +21,21 @@
     <link rel="alternate" hreflang="x-default" href="{{ url('/') }}">
     <link rel="sitemap" type="application/xml" href="{{ route('website.sitemap') }}">
 
+    <!-- Fonts -->
+    {{-- IBM Plex Sans Arabic carries the Arabic text and Inter the Latin.
+         Bunny serves them with unicode-range subsets, so an Arabic reader never
+         downloads the Latin faces and vice versa. --}}
+    <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+    <link rel="preload" as="style"
+          href="https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:400,500,600,700|inter:400,500,600,700">
+    <link rel="stylesheet"
+          href="https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:400,500,600,700|inter:400,500,600,700"
+          media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet"
+              href="https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:400,500,600,700|inter:400,500,600,700">
+    </noscript>
+
     <!-- Styles -->
     {{-- Use Tailwind Play CDN when Vite is not compiled --}}
     @if (file_exists(public_path('build/manifest.json')))
@@ -31,19 +46,25 @@
             tailwind.config = {
                 theme: {
                     extend: {
+                        fontFamily: {
+                            sans: ['IBM Plex Sans Arabic', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        },
                         colors: {
+                            background: '#F8FAFC',
+                            surface: '#FFFFFF',
+                            text: '#0F172A',
                             primary: {
-                                50: '#eff6ff',
-                                100: '#dbeafe',
-                                200: '#bfdbfe',
-                                300: '#93c5fd',
-                                400: '#60a5fa',
-                                500: '#3b82f6',
-                                600: '#2563eb',
-                                700: '#1d4ed8',
-                                800: '#1e40af',
-                                900: '#1e3a8a',
-                                950: '#172554',
+                                50: '#F5F4FE',
+                                100: '#EEECFE',
+                                200: '#DEDAFC',
+                                300: '#C4BCF9',
+                                400: '#9B8EF9',
+                                500: '#6D5EF7',
+                                600: '#5146D8',
+                                700: '#4136AE',
+                                800: '#352D8B',
+                                900: '#2C2670',
+                                950: '#1B1745',
                             },
                         }
                     }
@@ -56,7 +77,11 @@
     @endif
     @livewireStyles
 </head>
-<body class="font-sans antialiased bg-gray-50 text-gray-900">
+<body class="font-sans antialiased bg-background text-text">
+    <a href="#main-content"
+       class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:text-white">
+        {{ __('Skip to main content') }}
+    </a>
     <!-- Header -->
     <header class="bg-white shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -207,7 +232,7 @@
     </header>
 
     <!-- Main Content -->
-    <main class="min-h-screen">
+    <main id="main-content" tabindex="-1" class="min-h-screen">
         @yield('content')
         {{ $slot ?? '' }}
     </main>

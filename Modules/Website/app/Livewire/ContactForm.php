@@ -6,13 +6,11 @@ namespace Modules\Website\Livewire;
 
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 use Modules\Organization\Models\Tenant;
 use Modules\Website\Models\Inquiry;
 
 #[Layout('website::layouts.public')]
-#[Title('Bus365 - Contact Us')]
 class ContactForm extends Component
 {
     public string $name = '';
@@ -74,6 +72,7 @@ class ContactForm extends Component
 
     public function render(): View
     {
-        return view('website::livewire.contact-form');
+        return view('website::livewire.contact-form')
+            ->title(__('Contact Us'));
     }
 }
