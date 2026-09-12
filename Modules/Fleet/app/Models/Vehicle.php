@@ -112,6 +112,20 @@ class Vehicle extends BaseModel
     }
 
     /**
+     * The seat map this vehicle is laid out from.
+     *
+     * The seat_layout_id column and the VehicleForm select both existed, but
+     * the relation did not — so rendering the Create Vehicle page threw
+     * "relationship [seatLayout] does not exist" and the screen was unusable.
+     *
+     * @return BelongsTo<SeatLayout, $this>
+     */
+    public function seatLayout(): BelongsTo
+    {
+        return $this->belongsTo(SeatLayout::class);
+    }
+
+    /**
      * Check if the vehicle is available for trip scheduling.
      * Vehicles under maintenance cannot be scheduled (FR-013).
      */
