@@ -184,3 +184,118 @@ test('overlapping segment on the same seat is rejected', function (): void {
         toStopSequence: 4,
     );
 })->group('booking')->throws(\InvalidArgumentException::class, 'This seat is already booked for an overlapping segment.');
+
+// ─── Tax actually reaches the amount charged ────────────────────────────
+//
+// The existing "Tax in totals" block in BookingAdvancedTest only asserts on
+// the TaxDefinition model, so it never noticed that CreateBookingAction
+// computed tax, stored it, and then charged the pre-tax figure — the tenant
+// absorbed every piastre of tax it recorded.
+
+test('an active tax is added to the amount the passenger is charged', function (): void {
+    \Modules\Finance\Models\TaxDefinition::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'name' => 'VAT',
+        'percentage' => 1400, // 14.00% in basis points
+        'is_active' => true,
+    ]);
+
+    $seat = Seat::query()->where('vehicle_id', $this->vehicle->id)->first();
+
+    $booking = app(CreateBookingAction::class)->execute(
+        tripId: $this->trip->id,
+        passengerId: $this->passenger->id,
+        seatId: $seat->id,
+        pickupStopId: tripStopId($this->trip, 1),
+        dropoffStopId: tripStopId($this->trip, 2),
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'cash',
+    );
+
+    $expectedTax = (int) round($booking->fare_amount * 1400 / 10000);
+
+    expect($booking->tax_amount)->toBe($expectedTax)
+        ->and($booking->tax_amount)->toBeGreaterThan(0)
+        ->and($booking->total_amount)->toBe($booking->fare_amount + $expectedTax);
+});
+
+test('tax is charged on the discounted fare, not the gross fare', function (): void {
+    \Modules\Finance\Models\TaxDefinition::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'name' => 'VAT',
+        'percentage' => 1000, // 10%
+        'is_active' => true,
+    ]);
+
+    $seat = Seat::query()->where('vehicle_id', $this->vehicle->id)->first();
+
+    $booking = app(CreateBookingAction::class)->execute(
+        tripId: $this->trip->id,
+        passengerId: $this->passenger->id,
+        seatId: $seat->id,
+        pickupStopId: tripStopId($this->trip, 1),
+        dropoffStopId: tripStopId($this->trip, 2),
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'cash',
+        roundTripDiscountPercent: 20,
+    );
+
+    $net = $booking->fare_amount - $booking->discount_amount;
+
+    expect($booking->discount_amount)->toBeGreaterThan(0)
+        ->and($booking->tax_amount)->toBe((int) round($net * 1000 / 10000))
+        ->and($booking->total_amount)->toBe($net + $booking->tax_amount);
+});
+
+test('no tax definition means no tax is added', function (): void {
+    $seat = Seat::query()->where('vehicle_id', $this->vehicle->id)->first();
+
+    $booking = app(CreateBookingAction::class)->execute(
+        tripId: $this->trip->id,
+        passengerId: $this->passenger->id,
+        seatId: $seat->id,
+        pickupStopId: tripStopId($this->trip, 1),
+        dropoffStopId: tripStopId($this->trip, 2),
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'cash',
+    );
+
+    expect($booking->tax_amount)->toBe(0)
+        ->and($booking->total_amount)->toBe($booking->fare_amount);
+});
+
+test('the checkout quote equals the amount the booking actually charges', function (): void {
+    // The checkout page used to print "Taxes are calculated at booking" and
+    // quote a pre-tax total. Now that tax is genuinely charged, the quoted
+    // grand total and the persisted total_amount must agree to the piastre,
+    // otherwise the passenger is debited more than the page promised.
+    \Modules\Finance\Models\TaxDefinition::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'name' => 'VAT',
+        'percentage' => 1400,
+        'is_active' => true,
+    ]);
+
+    $seat = Seat::query()->where('vehicle_id', $this->vehicle->id)->first();
+
+    $booking = app(CreateBookingAction::class)->execute(
+        tripId: $this->trip->id,
+        passengerId: $this->passenger->id,
+        seatId: $seat->id,
+        pickupStopId: tripStopId($this->trip, 1),
+        dropoffStopId: tripStopId($this->trip, 2),
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'cash',
+    );
+
+    // Reproduce what Checkout::grandTotal() renders for the same segment.
+    $calculator = app(\Modules\Finance\Services\TaxCalculator::class);
+    $netBeforeTax = $booking->fare_amount - $booking->discount_amount;
+    $quotedTotal = $netBeforeTax + $calculator->taxFor($netBeforeTax, $this->tenant->id);
+
+    expect($quotedTotal)->toBe($booking->total_amount);
+});

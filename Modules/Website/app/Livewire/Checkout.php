@@ -63,6 +63,14 @@ class Checkout extends Component
 
     public int $discountAmount = 0;
 
+    /**
+     * Tax the booking will add on top of the post-discount fare.
+     *
+     * Quoted here because CreateBookingAction charges it; showing a total that
+     * excludes it would mean the customer is debited more than the page said.
+     */
+    public int $taxAmount = 0;
+
     public string $couponMessage = '';
 
     // ─── Return leg (combined round-trip) ────────────────────────
@@ -212,6 +220,7 @@ class Checkout extends Component
         $this->perSeatFare = $perSeatFare;
         $this->fareAmount = $perSeatFare * count($this->seats);
         $this->tenantId = (string) $tripModel->tenant_id;
+        $this->refreshTax();
 
         // ── Combined round-trip: load the return leg if provided ────
         $returnTrip = $request->query('r_trip', '');
@@ -285,6 +294,7 @@ class Checkout extends Component
         $this->returnFareAmount = $returnPerSeat * count($this->returnSeats);
         $this->roundTripDiscountPercent = (int) ($returnTripModel->route->round_trip_discount_percent ?? 0);
         $this->roundTripDiscount = (int) round($this->returnFareAmount * $this->roundTripDiscountPercent / 100);
+        $this->refreshTax();
         $this->hasReturn = count($this->returnSeats) > 0;
     }
 
@@ -296,6 +306,7 @@ class Checkout extends Component
     {
         $this->couponApplied = false;
         $this->discountAmount = 0;
+        $this->refreshTax();
         $this->couponMessage = '';
 
         $code = trim($this->couponCode);
@@ -339,6 +350,7 @@ class Checkout extends Component
         $discount = min($discount, $basis);
 
         $this->discountAmount = $discount;
+        $this->refreshTax();
         $this->couponApplied = true;
         $this->couponMessage = __('Coupon applied.');
     }
@@ -348,6 +360,7 @@ class Checkout extends Component
         $this->couponCode = '';
         $this->couponApplied = false;
         $this->discountAmount = 0;
+        $this->refreshTax();
         $this->couponMessage = '';
     }
 
@@ -514,6 +527,29 @@ class Checkout extends Component
             $this->errorMessage = 'An error occurred while processing your booking. Please try again.';
             report($e);
         }
+    }
+
+    /**
+     * Fare for both legs, less every discount, before tax.
+     */
+    public function netBeforeTax(): int
+    {
+        return max(0, $this->fareAmount + $this->returnFareAmount - $this->discountAmount - $this->roundTripDiscount);
+    }
+
+    /**
+     * Recomputed whenever a discount changes, so the quote stays in step.
+     */
+    public function refreshTax(): void
+    {
+        $this->taxAmount = $this->tenantId === ''
+            ? 0
+            : app(\Modules\Finance\Services\TaxCalculator::class)->taxFor($this->netBeforeTax(), $this->tenantId);
+    }
+
+    public function grandTotal(): int
+    {
+        return $this->netBeforeTax() + $this->taxAmount;
     }
 
     public function render(): View

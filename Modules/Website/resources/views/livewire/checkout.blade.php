@@ -94,11 +94,16 @@
                         <span>- {{ number_format($discountAmount / 100, 2) }} EGP</span>
                     </div>
                 @endif
+                @if($taxAmount > 0)
+                    <div class="flex justify-between">
+                        <span>{{ __('Tax') }}</span>
+                        <span>{{ number_format($taxAmount / 100, 2) }} EGP</span>
+                    </div>
+                @endif
                 <div class="flex justify-between font-semibold text-gray-900 text-base pt-1">
                     <span>Total</span>
-                    <span>{{ number_format(max(0, $fareAmount + $returnFareAmount - $discountAmount - $roundTripDiscount) / 100, 2) }} EGP</span>
+                    <span>{{ number_format($this->grandTotal() / 100, 2) }} EGP</span>
                 </div>
-                <p class="text-xs text-gray-400">Taxes are calculated at booking.</p>
             </div>
         </div>
 

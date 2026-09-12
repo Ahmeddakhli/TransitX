@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Company\Resources\Bookings\Tables;
+
+use App\Support\Money;
+use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Modules\Booking\Actions\CancelBookingAction;
+use Modules\Booking\Enums\BookingStatus;
+use Modules\Booking\Models\Booking;
+use Modules\Identity\Enums\RoleName;
+
+class BookingsTable
+{
+    /**
+     * Who may cancel or refund a ticket.
+     *
+     * BookingPolicy intentionally leaves managers() empty — bookings are never
+     * hand-edited — so there is no update ability to lean on here. Cancellation
+     * and refund are money-moving operations, so they are restricted to the
+     * roles that own revenue rather than to everyone who can read the list
+     * (a Dispatcher and a Driver can both view tickets).
+     */
+    protected static function canManageTickets(): bool
+    {
+        $roles = auth()->user()?->panelRoles() ?? [];
+
+        return (bool) array_intersect($roles, [
+            RoleName::CompanyAdmin->value,
+            RoleName::BranchManager->value,
+            RoleName::Accountant->value,
+        ]);
+    }
+
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('reference_number')
+                    ->label('Reference')
+                    ->searchable()
+                    ->sortable()
+                    ->copyable(),
+                TextColumn::make('passenger.user.name')
+                    ->label('Passenger')
+                    ->searchable()
+                    ->default('—'),
+                TextColumn::make('trip.reference_number')
+                    ->label('Trip')
+                    ->searchable(),
+                TextColumn::make('trip.route.name')
+                    ->label('Route')
+                    ->default('—'),
+                TextColumn::make('seat.label')
+                    ->label('Seat')
+                    ->default('—'),
+                TextColumn::make('status')
+                    ->badge()
+                    ->sortable()
+                    ->color(fn (BookingStatus|string $state): string => match (is_string($state) ? $state : $state->value) {
+                        'confirmed', 'completed' => 'success',
+                        'boarded' => 'info',
+                        'pending' => 'warning',
+                        'cancelled', 'no_show' => 'danger',
+                        'refunded' => 'gray',
+                        default => 'gray',
+                    }),
+                TextColumn::make('payment_method')
+                    ->label('Payment')
+                    ->badge()
+                    ->sortable(),
+                // Money is stored as integer piastres; never format it as a
+                // float (ENG money rule).
+                TextColumn::make('total_amount')
+                    ->label('Total')
+                    ->formatStateUsing(fn (?int $state, Booking $record): string => Money::fromPiastres((int) $state, $record->currency)->format())
+                    ->sortable()
+                    ->alignEnd(),
+                TextColumn::make('created_at')
+                    ->label('Booked')
+                    ->dateTime('Y-m-d H:i')
+                    ->sortable(),
+            ])
+            ->defaultSort('created_at', 'desc')
+            ->filters([
+                SelectFilter::make('status')
+                    ->options(collect(BookingStatus::cases())
+                        ->mapWithKeys(fn (BookingStatus $s): array => [$s->value => ucfirst(str_replace('_', ' ', $s->value))])
+                        ->all())
+                    ->multiple(),
+                SelectFilter::make('payment_method')
+                    ->options([
+                        'wallet' => 'Wallet',
+                        'card' => 'Card',
+                        'cash' => 'Cash',
+                        'pay_later' => 'Pay later',
+                    ])
+                    ->multiple(),
+                Filter::make('booked_between')
+                    ->schema([
+                        \Filament\Forms\Components\DatePicker::make('from')->label('Booked from'),
+                        \Filament\Forms\Components\DatePicker::make('until')->label('Booked until'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            // Half-open range on the raw column: a ::date cast
+                            // would forfeit idx_bookings_tenant_created.
+                            ->when($data['from'] ?? null, fn (Builder $q, string $d): Builder => $q->where('created_at', '>=', \Carbon\Carbon::parse($d)->startOfDay()))
+                            ->when($data['until'] ?? null, fn (Builder $q, string $d): Builder => $q->where('created_at', '<', \Carbon\Carbon::parse($d)->addDay()->startOfDay()));
+                    }),
+            ])
+            ->recordActions([
+                ViewAction::make(),
+
+                // Cancellation goes through the domain Action so the refund,
+                // seat release and BookingCancelled event all happen.
+                Action::make('cancel')
+                    ->label('Cancel')
+                    ->icon(Heroicon::OutlinedXCircle)
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Cancel this ticket')
+                    ->modalDescription('The seat is returned to sale. A wallet-paid ticket is refunded to the passenger wallet according to the cancellation policy.')
+                    ->schema([
+                        Textarea::make('reason')
+                            ->label('Reason')
+                            ->required()
+                            ->maxLength(500),
+                    ])
+                    ->visible(fn (Booking $record): bool => $record->status->canTransitionTo(BookingStatus::Cancelled)
+                        && self::canManageTickets())
+                    ->action(function (Booking $record, array $data): void {
+                        try {
+                            app(CancelBookingAction::class)->execute(
+                                bookingId: $record->getKey(),
+                                reason: $data['reason'],
+                            );
+
+                            Notification::make()
+                                ->title('Ticket cancelled')
+                                ->success()
+                                ->send();
+                        } catch (\Throwable $e) {
+                            Notification::make()
+                                ->title('Could not cancel this ticket')
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    }),
+            ])
+            ->toolbarActions([]);
+    }
+}

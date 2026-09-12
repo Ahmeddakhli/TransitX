@@ -12,7 +12,7 @@ use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Events\BookingCreated;
 use Modules\Booking\Models\Booking;
 use Modules\Finance\Actions\RedeemCouponAction;
-use Modules\Finance\Models\TaxDefinition;
+use Modules\Finance\Services\TaxCalculator;
 use Modules\Finance\Services\WalletService;
 use Modules\Fleet\Models\Seat;
 use Modules\Operations\Models\Trip;
@@ -22,6 +22,7 @@ class CreateBookingAction
     public function __construct(
         private readonly WalletService $walletService,
         private readonly RedeemCouponAction $redeemCoupon,
+        private readonly TaxCalculator $taxCalculator,
     ) {
     }
 
@@ -187,14 +188,19 @@ class CreateBookingAction
                 $totalAmount = $fareAmount - $discountAmount;
             }
 
-            // ── Calculate tax: sum all active tax percentages in basis pts ─
-            $activeTaxes = TaxDefinition::query()
-                ->where('tenant_id', $tenantId)
-                ->where('is_active', true)
-                ->get();
+            // ── Calculate tax (shared with the checkout + counter previews) ─
+            $taxAmount = $this->taxCalculator->taxFor($totalAmount, $tenantId);
 
-            $totalBasisPoints = $activeTaxes->sum('percentage');
-            $taxAmount = (int) round($totalAmount * $totalBasisPoints / 10000);
+            // Tax is exclusive: it is added on top of the (post-discount) fare,
+            // which is what the product documentation means by "all the tax
+            // amount will be automatically added to any transaction".
+            //
+            // This line was missing. tax_amount was computed and persisted, but
+            // total_amount stayed at the pre-tax figure — so the wallet debit,
+            // paid_amount and every revenue report used the untaxed number
+            // while the booking row claimed tax had been collected. The company
+            // silently absorbed every piastre of tax it charged.
+            $totalAmount += $taxAmount;
 
             // ── Generate reference number: TX-BK-YYYYMMDD-SEQ ──────
             // Counted with a half-open range rather than whereDate(). A date
