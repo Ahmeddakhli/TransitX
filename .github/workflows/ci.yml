@@ -181,6 +181,25 @@ jobs:
         env:
           DB_CONNECTION: sqlite
 
+      # Contrast and target size are measured from computed styles against the
+      # running site, because both only fail in combination: a token that is
+      # fine on white fails on the brand ground, and a 44px rule only applies
+      # to elements its selector actually reaches. Static review missed both —
+      # white on the brand amber measured 2.15:1 and 51 targets were under
+      # 44px while the tokens claimed otherwise.
+      - name: Serve the application
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8000 &
+          npx wait-on http://127.0.0.1:8000/ar --timeout 60000
+        env:
+          DB_CONNECTION: sqlite
+
+      - name: Audit colour contrast (WCAG 2.2 AA)
+        run: node tests/a11y/contrast-audit.js http://127.0.0.1:8000
+
+      - name: Audit touch target size
+        run: node tests/a11y/touch-target-audit.js http://127.0.0.1:8000
+
       - name: Upload the report on failure
         if: failure()
         uses: actions/upload-artifact@v4

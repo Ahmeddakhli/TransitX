@@ -14,11 +14,11 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold
-                        @if($trip['status'] === 'in_progress') bg-green-500 text-white
-                        @elseif($trip['status'] === 'boarding') bg-blue-500 text-white
-                        @elseif($trip['status'] === 'scheduled') bg-amber-500 text-white
+                        @if($trip['status'] === 'in_progress') bg-success-strong text-white
+                        @elseif($trip['status'] === 'boarding') bg-brand text-white
+                        @elseif($trip['status'] === 'scheduled') bg-warning text-navy
                         @elseif($trip['status'] === 'completed') bg-gray-600 text-white
-                        @elseif($trip['status'] === 'cancelled') bg-red-500 text-white
+                        @elseif($trip['status'] === 'cancelled') bg-danger text-white
                         @else bg-gray-400 text-white @endif">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                         {{ $trip['status_label'] ?? $trip['status'] ?? '' }}
@@ -47,21 +47,21 @@
     </div>
 
     @if(!$googleMapsApiKey)
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-center mb-6">
-            <p class="text-amber-800 text-sm font-medium">{{ __('Google Maps API key is not configured. Please add GOOGLE_MAPS_API_KEY to your .env file.') }}</p>
+        <div class="bg-warning-soft border border-warning-soft rounded-xl p-4 text-center mb-6">
+            <p class="text-warning-strong text-sm font-medium">{{ __('Google Maps API key is not configured. Please add GOOGLE_MAPS_API_KEY to your .env file.') }}</p>
         </div>
     @endif
 
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <!-- Map Container -->
-        <div class="lg:col-span-3 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden" style="height: 600px;">
+        <div class="lg:col-span-3 bg-surface rounded-xl shadow-lg border border-border overflow-hidden" style="height: 600px;">
             @if(count($routeCoordinates) > 0)
                 <div id="driver-map" class="w-full h-full"></div>
             @else
-                <div class="w-full h-full flex items-center justify-center bg-gray-50">
+                <div class="w-full h-full flex items-center justify-center bg-background">
                     <div class="text-center">
                         <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-                        <p class="text-gray-500 text-sm">{{ __('Route coordinates not available.') }}</p>
+                        <p class="text-text-muted text-sm">{{ __('Route coordinates not available.') }}</p>
                     </div>
                 </div>
             @endif
@@ -70,17 +70,17 @@
         <!-- Sidebar -->
         <div class="space-y-4">
             <!-- Location Sharing Toggle -->
-            <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-4">
-                <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
-                    <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <div class="bg-surface rounded-xl shadow-lg border border-border p-4">
+                <h3 class="text-sm font-semibold text-text mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     {{ __('Share Your Location') }}
                 </h3>
                 <button wire:click="toggleSharing"
                         class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200
                         @if($sharingLocation)
-                            bg-green-500 text-white hover:bg-green-600 shadow-md shadow-green-200
+                            bg-success-strong text-white hover:bg-success-strong shadow-md shadow-success-soft
                         @else
-                            bg-gray-100 text-gray-600 hover:bg-gray-200
+                            bg-surface-muted text-text-muted hover:bg-gray-200
                         @endif">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         @if($sharingLocation)
@@ -92,20 +92,20 @@
                     {{ $sharingLocation ? __('Sharing Enabled') : __('Share My Location') }}
                 </button>
                 @if($sharingLocation)
-                    <p class="text-xs text-green-600 mt-2 text-center">{{ __('Your location is being shared with passengers.') }}</p>
+                    <p class="text-xs text-success-strong mt-2 text-center">{{ __('Your location is being shared with passengers.') }}</p>
                 @endif
             </div>
 
             <!-- Passengers List -->
-            <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-4">
-                <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
-                    <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <div class="bg-surface rounded-xl shadow-lg border border-border p-4">
+                <h3 class="text-sm font-semibold text-text mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     {{ __('Passengers') }}
-                    <span class="text-xs font-normal text-gray-500">({{ count($passengers) }})</span>
+                    <span class="text-xs font-normal text-text-muted">({{ count($passengers) }})</span>
                 </h3>
 
                 @if(count($passengers) === 0)
-                    <p class="text-sm text-gray-500 text-center py-6">{{ __('No passengers on this trip yet.') }}</p>
+                    <p class="text-sm text-text-muted text-center py-6">{{ __('No passengers on this trip yet.') }}</p>
                 @else
                     <div class="space-y-2 max-h-80 overflow-y-auto">
                         @foreach($passengers as $passenger)
@@ -114,21 +114,21 @@
                                     fn ($p) => ($p['booking_reference'] ?? '') === $passenger['reference_number']
                                 );
                             @endphp
-                            <div class="flex items-center justify-between px-3 py-2 rounded-lg {{ $isSharing ? 'bg-emerald-50 border border-emerald-200' : 'bg-gray-50 border border-gray-100' }}">
+                            <div class="flex items-center justify-between px-3 py-2 rounded-lg {{ $isSharing ? 'bg-success-soft border border-success-soft' : 'bg-background border border-border' }}">
                                 <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 truncate">{{ $passenger['passenger_name'] }}</p>
+                                    <p class="text-sm font-medium text-text truncate">{{ $passenger['passenger_name'] }}</p>
                                     @if($passenger['passenger_phone'])
-                                        <p class="text-xs text-gray-500">{{ $passenger['passenger_phone'] }}</p>
+                                        <p class="text-xs text-text-muted">{{ $passenger['passenger_phone'] }}</p>
                                     @endif
                                 </div>
                                 <span class="flex-shrink-0 ml-2">
                                     @if($isSharing)
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
-                                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-success-soft text-success-strong">
+                                            <span class="w-1.5 h-1.5 bg-success rounded-full animate-pulse"></span>
                                             {{ __('Live') }}
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-muted text-text-muted">
                                             {{ __('Offline') }}
                                         </span>
                                     @endif
@@ -140,50 +140,50 @@
             </div>
 
             <!-- Trip Info -->
-            <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-4">
-                <h3 class="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
-                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div class="bg-surface rounded-xl shadow-lg border border-border p-4">
+                <h3 class="text-sm font-semibold text-text mb-2 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     {{ __('Trip Details') }}
                 </h3>
                 <dl class="space-y-1.5 text-sm">
                     <div class="flex justify-between">
-                        <dt class="text-gray-500">{{ __('Reference') }}</dt>
-                        <dd class="font-medium text-gray-900">{{ $trip['reference_number'] ?? '—' }}</dd>
+                        <dt class="text-text-muted">{{ __('Reference') }}</dt>
+                        <dd class="font-medium text-text">{{ $trip['reference_number'] ?? '—' }}</dd>
                     </div>
                     <div class="flex justify-between">
-                        <dt class="text-gray-500">{{ __('Route') }}</dt>
-                        <dd class="font-medium text-gray-900 text-right">{{ $trip['route_name'] ?? '—' }}</dd>
+                        <dt class="text-text-muted">{{ __('Route') }}</dt>
+                        <dd class="font-medium text-text text-right">{{ $trip['route_name'] ?? '—' }}</dd>
                     </div>
                     <div class="flex justify-between">
-                        <dt class="text-gray-500">{{ __('Vehicle') }}</dt>
-                        <dd class="font-medium text-gray-900">{{ $trip['vehicle_type'] ?? '—' }}</dd>
+                        <dt class="text-text-muted">{{ __('Vehicle') }}</dt>
+                        <dd class="font-medium text-text">{{ $trip['vehicle_type'] ?? '—' }}</dd>
                     </div>
                 </dl>
             </div>
 
             <!-- Legend -->
-            <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-4">
-                <h3 class="text-sm font-semibold text-gray-700 mb-2">{{ __('Map Legend') }}</h3>
+            <div class="bg-surface rounded-xl shadow-lg border border-border p-4">
+                <h3 class="text-sm font-semibold text-text mb-2">{{ __('Map Legend') }}</h3>
                 <div class="space-y-2 text-xs">
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-green-500 border-2 border-white shadow-sm flex-shrink-0"></span>
-                        <span class="text-gray-600">{{ __('Origin Stop') }}</span>
+                        <span class="w-4 h-4 rounded-full bg-success border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="text-text-muted">{{ __('Origin Stop') }}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-sm flex-shrink-0"></span>
-                        <span class="text-gray-600">{{ __('Destination Stop') }}</span>
+                        <span class="w-4 h-4 rounded-full bg-brand border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="text-text-muted">{{ __('Destination Stop') }}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-yellow-400 border-2 border-white shadow-sm flex-shrink-0"></span>
-                        <span class="text-gray-600">{{ __('Intermediate Stop') }}</span>
+                        <span class="w-4 h-4 rounded-full bg-warning border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="text-text-muted">{{ __('Intermediate Stop') }}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-red-500 border-2 border-white shadow-sm flex-shrink-0"></span>
-                        <span class="text-gray-600">{{ __('Bus / Driver') }}</span>
+                        <span class="w-4 h-4 rounded-full bg-danger border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="text-text-muted">{{ __('Bus / Driver') }}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-purple-500 border-2 border-white shadow-sm flex-shrink-0"></span>
-                        <span class="text-gray-600">{{ __('Passenger (Live)') }}</span>
+                        <span class="w-4 h-4 rounded-full bg-brand border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="text-text-muted">{{ __('Passenger (Live)') }}</span>
                     </div>
                 </div>
             </div>

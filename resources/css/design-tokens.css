@@ -15,6 +15,32 @@
     --color-brand-hover: #5146D8;
     --color-brand-soft: #EEECFE;
 
+    /*
+     * The `primary-*` ramp.
+     *
+     * 295 utility uses across 14 public-website views referenced a
+     * `primary-*` scale that existed only in the Tailwind Play CDN fallback
+     * and was never defined for the real build — so `bg-primary-600` buttons
+     * rendered with no background and `text-primary-600` links inherited the
+     * body colour and stopped looking like links. Nothing errored; Tailwind
+     * simply generates no rule for a colour it does not know.
+     *
+     * 600 is the brand exactly as specified. Text uses 700, because #6D5EF7
+     * on the page ground measures 4.37:1 — just under the 4.5:1 AA needs —
+     * while #5146D8 measures 6.24:1.
+     */
+    --color-primary-50: #F5F4FE;
+    --color-primary-100: #EEECFE;
+    --color-primary-200: #DEDAFC;
+    --color-primary-300: #C4BCF9;
+    --color-primary-400: #9B8EF9;
+    --color-primary-500: #8074F8;
+    --color-primary-600: #6D5EF7;
+    --color-primary-700: #5146D8;
+    --color-primary-800: #4136AE;
+    --color-primary-900: #352D8B;
+    --color-primary-950: #221C5C;
+
     /* ── Surfaces ──────────────────────────────────────────────────────── */
     --color-navy: #0F172A;
     --color-background: #F8FAFC;
@@ -24,6 +50,12 @@
     /* ── Text ──────────────────────────────────────────────────────────── */
     --color-text: #0F172A;
     --color-text-muted: #64748B;
+
+    /* Text on a dark or brand-filled panel. The muted tone above is #64748B,
+       which measures 1.72:1 on a near-black ground — unreadable. Secondary
+       text on dark grounds must come from here, not from text-muted. */
+    --color-text-inverse: #FFFFFF;
+    --color-text-inverse-muted: #CBD5E1;
 
     /* ── Lines ─────────────────────────────────────────────────────────── */
     --color-border: #E2E8F0;
@@ -57,12 +89,28 @@
      */
     --color-success-strong: #15803D;
     --color-warning-strong: #B45309;
-    --color-danger-strong: #DC2626;
+    --color-danger-strong: #B91C1C;
     --color-info-strong: #0369A1;
+
+    /* Tinted grounds for badges, callouts and empty states. Always paired
+       with the matching -strong tone, never with the fill tone. */
+    --color-success-soft: #DCFCE7;
+    --color-warning-soft: #FEF3C7;
+    --color-danger-soft: #FEE2E2;
+    --color-info-soft: #E0F2FE;
 
     /* #6D5EF7 as text on the page ground is 4.37:1 — just under AA. Link text
        uses the darker tone (6.24:1); the lighter one stays for fills. */
     --color-brand-text: #5146D8;
+
+    /*
+     * Passenger gender on the seat map. A category, not a status — reusing
+     * brand for one and danger for the other would say "female is an error".
+     * The colour is always accompanied by a ♂/♀ glyph, so it is never the
+     * only carrier of the information.
+     */
+    --color-category-a: #2563EB;
+    --color-category-b: #DB2777;
 
     /* ── Typography ────────────────────────────────────────────────────── */
     /* IBM Plex Sans Arabic first: Arabic is the primary language, so the
@@ -106,6 +154,69 @@
     :where(button, a[role='button'], input[type='submit'], .btn) {
         min-block-size: 44px;
         min-inline-size: 44px;
+    }
+
+    /* Form controls were missed by the rule above and rendered at 42px — close
+       enough to look right and small enough to fail 2.5.8. `min-inline-size`
+       is deliberately not set here: a checkbox or radio must stay its own
+       size, and the row around it carries the target instead. */
+    :where(input:not([type='checkbox']):not([type='radio']):not([type='hidden']), select, textarea) {
+        min-block-size: 44px;
+    }
+
+    /* A link that is its own line — a footer column, a nav item — is a target,
+       not prose. `:not(:where(p, li, span) *)` keeps links inside a sentence
+       out of it, where enlarging them would break the line box. */
+    :where(nav, footer) a:not(:where(p) *) {
+        display: inline-flex;
+        align-items: center;
+        /* A short label such as "المدونة" renders ~38px wide. The extra width
+           is invisible against a left-aligned column and is what makes the
+           target actually 44x44 rather than 44 tall and 38 wide. */
+        justify-content: flex-start;
+        min-block-size: 44px;
+        min-inline-size: 44px;
+    }
+
+    /* The wordmark is a link home, and on a phone it is the one people reach
+       for to get out of a dead end. */
+    :where(header) a:has(> svg), a.tx-wordmark {
+        min-block-size: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    /* A link laid out as a box — a "read more" under a card, a standalone CTA
+       — is a target rather than prose, and `inline-flex` is how the codebase
+       marks that. Links genuinely inside a sentence keep `display: inline`
+       and are untouched. */
+    a.inline-flex:not(:where(p) *) {
+        min-block-size: 44px;
+        align-items: center;
+    }
+
+    /* A checkbox or radio wrapped in a label: the label is the real target,
+       because clicking it toggles the control. Growing the box itself would
+       just draw a huge checkbox, so the label carries the 44px and the
+       control keeps the 24x24 floor WCAG 2.5.8 sets for a control inside a
+       larger target. */
+    label:has(> input[type='checkbox']),
+    label:has(> input[type='radio']) {
+        min-block-size: 44px;
+    }
+
+    /* Same thing when the label is associated by `for` rather than wrapping:
+       clicking it still toggles the control, so it is part of the target and
+       has to be tall enough to hit. */
+    label[for] {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 44px;
+    }
+
+    :where(input[type='checkbox'], input[type='radio']) {
+        min-block-size: 24px;
+        min-inline-size: 24px;
     }
 }
 

@@ -1,10 +1,10 @@
 <div class="min-h-[70vh] flex items-center justify-center">
-    <div class="bg-white rounded-lg shadow-md p-8 w-full max-w-md">
-        <h1 class="text-2xl font-bold text-center text-gray-900 mb-6">{{ __('Create Account') }}</h1>
+    <div class="bg-surface rounded-lg shadow-md p-8 w-full max-w-md">
+        <h1 class="text-2xl font-bold text-center text-text mb-6">{{ __('Create Account') }}</h1>
 
         <!-- Error Message -->
         @if($error)
-            <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
+            <div class="bg-danger-soft border border-danger-soft text-danger-strong px-4 py-3 rounded-lg mb-4 text-sm">
                 {{ $error }}
             </div>
         @endif
@@ -13,45 +13,45 @@
             <!-- Registration Form -->
             <div class="space-y-4">
                 <div>
-                    <label for="name" class="block text-sm font-medium text-gray-700 mb-1">{{ __('Full Name') }}</label>
+                    <label for="name" class="block text-sm font-medium text-text mb-1">{{ __('Full Name') }}</label>
                     <input
                         type="text"
                         id="name"
                         wire:model="name"
                         placeholder="{{ __('Your full name') }}"
-                        class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                        class="w-full border border-border-strong rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                         maxlength="255"
                         autocomplete="name"
                     >
-                    @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    @error('name') <p class="text-danger text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">{{ __('Phone Number') }}</label>
+                    <label for="phone" class="block text-sm font-medium text-text mb-1">{{ __('Phone Number') }}</label>
                     <input
                         type="tel"
                         id="phone"
                         wire:model="phone"
                         placeholder="{{ __('Enter your phone number') }}"
-                        class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                        class="w-full border border-border-strong rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                         maxlength="20"
                         autocomplete="tel"
                     >
-                    @error('phone') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    @error('phone') <p class="text-danger text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">{{ __('Email Address') }}</label>
+                    <label for="email" class="block text-sm font-medium text-text mb-1">{{ __('Email Address') }}</label>
                     <input
                         type="email"
                         id="email"
                         wire:model="email"
                         placeholder="{{ __('Your email address') }}"
-                        class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                        class="w-full border border-border-strong rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                         maxlength="255"
                         autocomplete="email"
                     >
-                    @error('email') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    @error('email') <p class="text-danger text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <button
@@ -64,36 +64,36 @@
                 </button>
             </div>
 
-            <p class="text-center text-sm text-gray-500 mt-6">
+            <p class="text-center text-sm text-text-muted mt-6">
                 {{ __('Already have an account?') }}
-                <a href="{{ route('website.login', ['locale' => app()->getLocale()]) }}" class="text-primary-600 hover:underline" wire:navigate>
+                <a href="{{ route('website.login', ['locale' => app()->getLocale()]) }}" class="text-primary-700 hover:underline" wire:navigate>
                     {{ __('Login') }}
                 </a>
             </p>
         @else
             <!-- OTP Verification -->
             <div class="space-y-4">
-                <div class="text-center text-sm text-gray-600 mb-4">
+                <div class="text-center text-sm text-text-muted mb-4">
                     {{ __('Enter the 6-digit code sent to') }}
-                    <strong dir="ltr" class="block mt-1 text-lg text-gray-900">{{ $phone }}</strong>
-                    <button wire:click="backToForm" class="text-primary-600 hover:underline text-xs mt-1">
+                    <strong dir="ltr" class="block mt-1 text-lg text-text">{{ $phone }}</strong>
+                    <button wire:click="backToForm" class="text-primary-700 hover:underline text-xs mt-1">
                         {{ __('Change information') }}
                     </button>
                 </div>
 
                 <div>
-                    <label for="otpCode" class="block text-sm font-medium text-gray-700 mb-1">{{ __('OTP Code') }}</label>
+                    <label for="otpCode" class="block text-sm font-medium text-text mb-1">{{ __('OTP Code') }}</label>
                     <input
                         type="text"
                         id="otpCode"
                         wire:model="otpCode"
                         placeholder="123456"
-                        class="w-full text-center text-2xl tracking-widest border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                        class="w-full text-center text-2xl tracking-widest border border-border-strong rounded-lg px-4 py-3 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                         maxlength="6"
                         inputmode="numeric"
                         autocomplete="one-time-code"
                     >
-                    @error('otpCode') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    @error('otpCode') <p class="text-danger text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <button

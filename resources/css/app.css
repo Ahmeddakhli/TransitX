@@ -1,6 +1,14 @@
 @import 'tailwindcss';
 @import './design-tokens.css';
 
+/* Blog posts and CMS pages are operator-authored HTML, so their body
+   styling has to come from a typography layer rather than from utility
+   classes we cannot add to content we do not write. The views already
+   used `prose`; the plugin behind it was never installed, so every
+   article rendered with no heading sizes, no paragraph spacing and no
+   list markers. */
+@plugin '@tailwindcss/typography';
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
