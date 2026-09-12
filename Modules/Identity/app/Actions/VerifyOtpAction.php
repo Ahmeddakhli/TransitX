@@ -7,7 +7,9 @@ namespace Modules\Identity\Actions;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Modules\Booking\Models\Passenger;
+use Modules\Identity\Exceptions\AccountTemporarilyLockedException;
 use Modules\Identity\Exceptions\InvalidOtpException;
 use Modules\Identity\Exceptions\OtpExpiredException;
 use Modules\Identity\Models\OtpCode;
@@ -16,12 +18,30 @@ use Modules\Organization\Models\Tenant;
 class VerifyOtpAction
 {
     /**
+     * Wrong guesses allowed per phone before the number is locked out.
+     *
+     * A six-digit code is only a million combinations, and the code stays
+     * valid for minutes. Without a ceiling the validity window is simply a
+     * brute-force budget, so verification is throttled the same way password
+     * login is.
+     */
+    private const MAX_ATTEMPTS = 5;
+
+    private const LOCKOUT_SECONDS = 900;
+
+    /**
      * Verify an OTP code and log in (or register) the user.
      *
      * @return array{token: string, user: User, is_new: bool}
      */
     public function execute(string $phone, string $code, string $purpose = OtpCode::PURPOSE_LOGIN, string $deviceName = 'mobile'): array
     {
+        $throttleKey = 'otp-verify:' . $purpose . ':' . $phone;
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
+            throw new AccountTemporarilyLockedException(RateLimiter::availableIn($throttleKey));
+        }
+
         // Find valid OTP
         /** @var OtpCode|null $otp */
         $otp = OtpCode::query()
@@ -42,6 +62,8 @@ class VerifyOtpAction
                 ->orderByDesc('created_at')
                 ->first();
 
+            RateLimiter::hit($throttleKey, self::LOCKOUT_SECONDS);
+
             if ($expired !== null && $expired->expires_at->isPast()) {
                 throw new OtpExpiredException();
             }
@@ -51,6 +73,8 @@ class VerifyOtpAction
 
         // Mark OTP as verified
         $otp->update(['verified_at' => now()]);
+
+        RateLimiter::clear($throttleKey);
 
         // Find or create user by phone
         return DB::transaction(function () use ($phone, $deviceName): array {
