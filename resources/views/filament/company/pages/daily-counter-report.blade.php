@@ -2,7 +2,7 @@
     <div class="space-y-6">
         <div class="filament-section rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
             <div class="mb-4 flex items-center justify-between">
-                <h2 class="text-base font-semibold text-gray-950 dark:text-white">Counter Sales by Seller</h2>
+                <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Counter Sales by Seller') }}</h2>
                 <input type="date" wire:model.live="date"
                     class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
             </div>
@@ -11,13 +11,13 @@
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="border-b border-gray-200 text-left text-gray-500 dark:border-gray-700 dark:text-gray-400">
-                            <th class="py-2 pr-4 font-medium">Seller</th>
-                            <th class="py-2 pr-4 font-medium">Agent</th>
-                            <th class="py-2 pr-4 text-right font-medium">Bookings</th>
-                            <th class="py-2 pr-4 text-right font-medium">Cash</th>
-                            <th class="py-2 pr-4 text-right font-medium">Card</th>
-                            <th class="py-2 pr-4 text-right font-medium">Wallet</th>
-                            <th class="py-2 text-right font-medium">Total</th>
+                            <th class="py-2 pr-4 font-medium">{{ __('Seller') }}</th>
+                            <th class="py-2 pr-4 font-medium">{{ __('Agent') }}</th>
+                            <th class="py-2 pr-4 text-right font-medium">{{ __('Bookings') }}</th>
+                            <th class="py-2 pr-4 text-right font-medium">{{ __('Cash') }}</th>
+                            <th class="py-2 pr-4 text-right font-medium">{{ __('Card') }}</th>
+                            <th class="py-2 pr-4 text-right font-medium">{{ __('Wallet') }}</th>
+                            <th class="py-2 text-right font-medium">{{ __('Total') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -33,7 +33,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-6 text-center text-gray-500 dark:text-gray-400">No counter sales for this date.</td>
+                                <td colspan="7" class="py-6 text-center text-gray-500 dark:text-gray-400">{{ __('No counter sales for this date.') }}</td>
                             </tr>
                         @endforelse
                     </tbody>

@@ -8,7 +8,7 @@
                         <x-filament::icon icon="heroicon-o-clock" class="h-6 w-6" />
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Scheduled</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Scheduled') }}</dt>
                         <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ $tripCounts['scheduled'] }}</dd>
                     </div>
                 </div>
@@ -20,7 +20,7 @@
                         <x-filament::icon icon="heroicon-o-users" class="h-6 w-6" />
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Boarding</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Boarding') }}</dt>
                         <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ $tripCounts['boarding'] }}</dd>
                     </div>
                 </div>
@@ -32,7 +32,7 @@
                         <x-filament::icon icon="heroicon-o-truck" class="h-6 w-6" />
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">In Progress</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('In Progress') }}</dt>
                         <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ $tripCounts['inProgress'] }}</dd>
                     </div>
                 </div>
@@ -44,7 +44,7 @@
                         <x-filament::icon icon="heroicon-o-exclamation-triangle" class="h-6 w-6" />
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Delayed</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Delayed') }}</dt>
                         <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ $tripCounts['delayed'] }}</dd>
                     </div>
                 </div>
@@ -58,7 +58,7 @@
                     Active Trips
                 </h2>
                 <span class="text-sm text-gray-500 dark:text-gray-400">
-                <x-filament::badge color="success">Live</x-filament::badge>
+                <x-filament::badge color="success">{{ __('Live') }}</x-filament::badge>
                 </span>
             </div>
 
@@ -66,13 +66,13 @@
                 <table class="w-full divide-y divide-gray-200 dark:divide-white/5">
                     <thead class="bg-gray-50 dark:bg-white/5">
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Ref #</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Route</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Vehicle</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Driver</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Departure</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Status</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Stops</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Ref #') }}</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Route') }}</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Vehicle') }}</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Driver') }}</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Departure') }}</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Status') }}</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Stops') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-white/5">
@@ -118,10 +118,10 @@
                                                     <span>{{ $stop->station?->name ?? 'Unknown' }}</span>
                                                     <span class="text-gray-400">{{ $stop->scheduled_arrival ? $stop->scheduled_arrival->format('H:i') : '-' }}</span>
                                                     @if ($stop->pickup_allowed)
-                                                        <x-filament::badge color="success" class="text-[10px]">Pickup</x-filament::badge>
+                                                        <x-filament::badge color="success" class="text-[10px]">{{ __('Pickup') }}</x-filament::badge>
                                                     @endif
                                                     @if ($stop->dropoff_allowed)
-                                                        <x-filament::badge color="info" class="text-[10px]">Dropoff</x-filament::badge>
+                                                        <x-filament::badge color="info" class="text-[10px]">{{ __('Dropoff') }}</x-filament::badge>
                                                     @endif
                                                 </li>
                                             @endforeach
@@ -133,7 +133,7 @@
                             <tr>
                                 <td colspan="7" class="px-6 py-12 text-center text-sm text-gray-500 dark:text-gray-400">
                                     <x-filament::icon icon="heroicon-o-inbox" class="mx-auto h-12 w-12 text-gray-300 dark:text-gray-600" />
-                                    <p class="mt-2">No active trips at this time.</p>
+                                    <p class="mt-2">{{ __('No active trips at this time.') }}</p>
                                 </td>
                             </tr>
                         @endforelse

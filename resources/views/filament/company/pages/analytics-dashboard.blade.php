@@ -11,7 +11,7 @@
                         <x-filament::icon icon="heroicon-o-truck" class="h-6 w-6" />
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Trips Today</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Trips Today') }}</dt>
                         <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ number_format($tripsScheduled) }}</dd>
                     </div>
                 </div>
@@ -24,7 +24,7 @@
                         <x-filament::icon icon="heroicon-o-users" class="h-6 w-6" />
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Boarded</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Boarded') }}</dt>
                         <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ number_format($passengersBoarded) }}</dd>
                     </div>
                 </div>
@@ -37,7 +37,7 @@
                         <x-filament::icon icon="heroicon-o-currency-dollar" class="h-6 w-6" />
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Revenue Today</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Revenue Today') }}</dt>
                         <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">{{ number_format($revenueCollected) }}</dd>
                     </div>
                 </div>
@@ -50,7 +50,7 @@
                         <x-filament::icon icon="heroicon-o-view-columns" class="h-6 w-6" />
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Seats Sold</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Seats Sold') }}</dt>
                         <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">
                             {{ number_format($seatsSold) }} / {{ number_format($seatsAvailable) }}
                         </dd>
@@ -63,7 +63,7 @@
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {{-- Occupancy rate card --}}
             <div class="filament-section rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-                <h2 class="mb-4 text-base font-semibold text-gray-950 dark:text-white">Occupancy Rate</h2>
+                <h2 class="mb-4 text-base font-semibold text-gray-950 dark:text-white">{{ __('Occupancy Rate') }}</h2>
                 <div class="flex items-center gap-4">
                     <div class="relative h-24 w-24">
                         <svg class="h-24 w-24 -rotate-90" viewBox="0 0 36 36">
@@ -86,22 +86,22 @@
 
             {{-- Quick summary --}}
             <div class="filament-section rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-                <h2 class="mb-4 text-base font-semibold text-gray-950 dark:text-white">Today's Summary</h2>
+                <h2 class="mb-4 text-base font-semibold text-gray-950 dark:text-white">{{ __('Today\'s Summary') }}</h2>
                 <dl class="space-y-3 text-sm">
                     <div class="flex justify-between">
-                        <dt class="text-gray-500 dark:text-gray-400">Trips</dt>
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('Trips') }}</dt>
                         <dd class="font-medium text-gray-950 dark:text-white">{{ number_format($tripsScheduled) }}</dd>
                     </div>
                     <div class="flex justify-between">
-                        <dt class="text-gray-500 dark:text-gray-400">Boarded</dt>
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('Boarded') }}</dt>
                         <dd class="font-medium text-gray-950 dark:text-white">{{ number_format($passengersBoarded) }}</dd>
                     </div>
                     <div class="flex justify-between">
-                        <dt class="text-gray-500 dark:text-gray-400">Revenue</dt>
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('Revenue') }}</dt>
                         <dd class="font-medium text-gray-950 dark:text-white">{{ number_format($revenueCollected) }} EGP</dd>
                     </div>
                     <div class="flex justify-between">
-                        <dt class="text-gray-500 dark:text-gray-400">Occupancy</dt>
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('Occupancy') }}</dt>
                         <dd class="font-medium text-gray-950 dark:text-white">{{ number_format($occupancyRate, 1) }}%</dd>
                     </div>
                 </dl>

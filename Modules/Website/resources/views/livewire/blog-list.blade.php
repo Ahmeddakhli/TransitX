@@ -34,7 +34,7 @@
                         @endif
                         <div class="p-6">
                             @if($post->published_at)
-                                <div class="text-xs text-gray-400 mb-2">{{ $post->published_at->format('M d, Y') }}</div>
+                                <div class="text-xs text-gray-400 mb-2">{{ $post->published_at->translatedFormat('d M Y') }}</div>
                             @endif
                             <h2 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-primary-600 transition-colors line-clamp-2">
                                 {{ app()->getLocale() === 'ar' && $post->title_ar ? $post->title_ar : $post->title }}

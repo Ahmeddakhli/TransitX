@@ -57,7 +57,7 @@
                         <div class="py-3 flex justify-between items-center">
                             <div>
                                 <p class="text-sm font-medium text-gray-900">{{ $txn->description }}</p>
-                                <p class="text-xs text-gray-500">{{ $txn->created_at?->format('M d, Y H:i') ?? 'N/A' }}</p>
+                                <p class="text-xs text-gray-500">{{ $txn->created_at?->translatedFormat('d M Y, H:i') ?? 'N/A' }}</p>
                             </div>
                             <div class="text-right">
                                 <span class="text-sm font-medium {{ in_array($txn->type, ['topup', 'refund', 'credit']) ? 'text-green-600' : 'text-red-600' }}">

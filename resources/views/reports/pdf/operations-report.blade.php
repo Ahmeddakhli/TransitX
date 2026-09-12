@@ -22,28 +22,28 @@
     </p>
 
     <div class="summary">
-        <h2>Summary</h2>
-        <div class="summary-row"><span>Total Trips</span><strong>{{ number_format($summary['total_trips']) }}</strong></div>
-        <div class="summary-row"><span>Completed Trips</span><strong>{{ number_format($summary['completed_trips']) }}</strong></div>
-        <div class="summary-row"><span>Cancelled Trips</span><strong>{{ number_format($summary['cancelled_trips']) }}</strong></div>
-        <div class="summary-row"><span>Total Bookings</span><strong>{{ number_format($summary['total_bookings']) }}</strong></div>
-        <div class="summary-row"><span>Total Revenue</span><strong>{{ number_format($summary['total_revenue'] / 100, 2) }} EGP</strong></div>
-        <div class="summary-row"><span>Occupancy Rate</span><strong>{{ number_format($summary['occupancy_rate'], 1) }}%</strong></div>
-        <div class="summary-row"><span>On-Time Rate</span><strong>{{ number_format($summary['on_time_departure_rate'], 1) }}%</strong></div>
-        <div class="summary-row"><span>Cancellation Rate</span><strong>{{ number_format($summary['cancellation_rate'], 1) }}%</strong></div>
+        <h2>{{ __('Summary') }}</h2>
+        <div class="summary-row"><span>{{ __('Total Trips') }}</span><strong>{{ number_format($summary['total_trips']) }}</strong></div>
+        <div class="summary-row"><span>{{ __('Completed Trips') }}</span><strong>{{ number_format($summary['completed_trips']) }}</strong></div>
+        <div class="summary-row"><span>{{ __('Cancelled Trips') }}</span><strong>{{ number_format($summary['cancelled_trips']) }}</strong></div>
+        <div class="summary-row"><span>{{ __('Total Bookings') }}</span><strong>{{ number_format($summary['total_bookings']) }}</strong></div>
+        <div class="summary-row"><span>{{ __('Total Revenue') }}</span><strong>{{ number_format($summary['total_revenue'] / 100, 2) }} EGP</strong></div>
+        <div class="summary-row"><span>{{ __('Occupancy Rate') }}</span><strong>{{ number_format($summary['occupancy_rate'], 1) }}%</strong></div>
+        <div class="summary-row"><span>{{ __('On-Time Rate') }}</span><strong>{{ number_format($summary['on_time_departure_rate'], 1) }}%</strong></div>
+        <div class="summary-row"><span>{{ __('Cancellation Rate') }}</span><strong>{{ number_format($summary['cancellation_rate'], 1) }}%</strong></div>
     </div>
 
     @if(count($daily_breakdown) > 0)
-        <h2>Daily Breakdown</h2>
+        <h2>{{ __('Daily Breakdown') }}</h2>
         <table>
             <thead>
                 <tr>
-                    <th>Date</th>
-                    <th>Trips</th>
-                    <th>Bookings</th>
-                    <th>Revenue</th>
-                    <th>Occupancy</th>
-                    <th>Cancelled</th>
+                    <th>{{ __('Date') }}</th>
+                    <th>{{ __('Trips') }}</th>
+                    <th>{{ __('Bookings') }}</th>
+                    <th>{{ __('Revenue') }}</th>
+                    <th>{{ __('Occupancy') }}</th>
+                    <th>{{ __('Cancelled') }}</th>
                 </tr>
             </thead>
             <tbody>

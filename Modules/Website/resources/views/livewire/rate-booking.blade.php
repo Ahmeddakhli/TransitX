@@ -20,7 +20,7 @@
                     → {{ $booking->dropoffStop?->station?->name ?? 'N/A' }}
                 </p>
                 <p class="text-gray-500">
-                    {{ $booking->trip?->scheduled_departure?->format('M d, Y H:i') ?? 'N/A' }}
+                    {{ $booking->trip?->scheduled_departure?->translatedFormat('d M Y, H:i') ?? 'N/A' }}
                 </p>
             </div>
 

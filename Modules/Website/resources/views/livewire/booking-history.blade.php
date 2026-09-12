@@ -33,7 +33,7 @@
                         <div>
                             <p class="text-lg font-semibold text-gray-900">{{ $booking->reference_number }}</p>
                             <p class="text-sm text-gray-500">
-                                {{ $booking->created_at->format('M d, Y H:i') }}
+                                {{ $booking->created_at->translatedFormat('d M Y, H:i') }}
                             </p>
                         </div>
                         <span class="px-3 py-1 text-xs font-medium rounded-full
@@ -57,7 +57,7 @@
                         <div>
                             <p class="text-gray-500">{{ __('Date & Time') }}</p>
                             <p class="font-medium">
-                                {{ $booking->trip?->scheduled_departure?->format('M d, Y H:i') ?? 'N/A' }}
+                                {{ $booking->trip?->scheduled_departure?->translatedFormat('d M Y, H:i') ?? 'N/A' }}
                             </p>
                         </div>
                         <div>

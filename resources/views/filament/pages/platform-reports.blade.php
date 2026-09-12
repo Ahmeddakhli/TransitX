@@ -2,14 +2,14 @@
     <div class="space-y-6">
         {{-- Filter form --}}
         <div class="filament-section rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <h2 class="mb-4 text-base font-semibold text-gray-950 dark:text-white">Report Filters</h2>
+            <h2 class="mb-4 text-base font-semibold text-gray-950 dark:text-white">{{ __('Report Filters') }}</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {{-- Tenant --}}
                 <div>
-                    <label for="tenantId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tenant</label>
+                    <label for="tenantId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Tenant') }}</label>
                     <select id="tenantId" wire:model="tenantId" wire:change="refreshFilterOptions"
                         class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                        <option value="">All Tenants (aggregate)</option>
+                        <option value="">{{ __('All Tenants (aggregate)') }}</option>
                         @foreach($tenants as $opt)
                             <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
                         @endforeach
@@ -18,24 +18,24 @@
 
                 {{-- Date from --}}
                 <div>
-                    <label for="dateFrom" class="block text-sm font-medium text-gray-700 dark:text-gray-300">From Date</label>
+                    <label for="dateFrom" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('From Date') }}</label>
                     <input type="date" id="dateFrom" wire:model.lazy="dateFrom"
                         class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
                 </div>
 
                 {{-- Date to --}}
                 <div>
-                    <label for="dateTo" class="block text-sm font-medium text-gray-700 dark:text-gray-300">To Date</label>
+                    <label for="dateTo" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('To Date') }}</label>
                     <input type="date" id="dateTo" wire:model.lazy="dateTo"
                         class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
                 </div>
 
                 {{-- Route --}}
                 <div>
-                    <label for="routeId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Route</label>
+                    <label for="routeId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Route') }}</label>
                     <select id="routeId" wire:model.lazy="routeId"
                         class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                        <option value="">All Routes</option>
+                        <option value="">{{ __('All Routes') }}</option>
                         @foreach($filterOptions['routes'] as $opt)
                             <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
                         @endforeach
@@ -44,10 +44,10 @@
 
                 {{-- Branch --}}
                 <div>
-                    <label for="branchId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Branch</label>
+                    <label for="branchId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Branch') }}</label>
                     <select id="branchId" wire:model.lazy="branchId"
                         class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                        <option value="">All Branches</option>
+                        <option value="">{{ __('All Branches') }}</option>
                         @foreach($filterOptions['branches'] as $opt)
                             <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
                         @endforeach
@@ -56,10 +56,10 @@
 
                 {{-- Driver --}}
                 <div>
-                    <label for="driverId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Driver</label>
+                    <label for="driverId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Driver') }}</label>
                     <select id="driverId" wire:model.lazy="driverId"
                         class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                        <option value="">All Drivers</option>
+                        <option value="">{{ __('All Drivers') }}</option>
                         @foreach($filterOptions['drivers'] as $opt)
                             <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
                         @endforeach
@@ -68,10 +68,10 @@
 
                 {{-- Vehicle --}}
                 <div>
-                    <label for="vehicleId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Vehicle</label>
+                    <label for="vehicleId" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Vehicle') }}</label>
                     <select id="vehicleId" wire:model.lazy="vehicleId"
                         class="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white">
-                        <option value="">All Vehicles</option>
+                        <option value="">{{ __('All Vehicles') }}</option>
                         @foreach($filterOptions['vehicles'] as $opt)
                             <option value="{{ $opt['value'] }}">{{ $opt['label'] }}</option>
                         @endforeach
@@ -101,7 +101,7 @@
                             <x-filament::icon icon="heroicon-o-truck" class="h-6 w-6" />
                         </div>
                         <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Trips</dt>
+                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Trips') }}</dt>
                             <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">
                                 {{ number_format($reportData['summary']['total_trips']) }}
                                 <span class="text-sm font-normal text-gray-500">/ {{ number_format($reportData['summary']['completed_trips']) }} done</span>
@@ -116,7 +116,7 @@
                             <x-filament::icon icon="heroicon-o-currency-dollar" class="h-6 w-6" />
                         </div>
                         <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Revenue</dt>
+                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Revenue') }}</dt>
                             <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">
                                 {{ \App\Filament\Pages\PlatformReports::formatMoney($reportData['summary']['total_revenue']) }}
                             </dd>
@@ -130,7 +130,7 @@
                             <x-filament::icon icon="heroicon-o-view-columns" class="h-6 w-6" />
                         </div>
                         <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Occupancy</dt>
+                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Occupancy') }}</dt>
                             <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">
                                 {{ number_format($reportData['summary']['occupancy_rate'], 1) }}%
                             </dd>
@@ -144,7 +144,7 @@
                             <x-filament::icon icon="heroicon-o-x-circle" class="h-6 w-6" />
                         </div>
                         <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Cancellations</dt>
+                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('Cancellations') }}</dt>
                             <dd class="text-2xl font-semibold tracking-tight text-gray-950 dark:text-white">
                                 {{ number_format($reportData['summary']['cancelled_trips']) }} trips
                                 <span class="text-sm font-normal text-gray-500">({{ number_format($reportData['summary']['cancellation_rate'], 1) }}%)</span>
@@ -157,18 +157,18 @@
             {{-- Detailed breakdown --}}
             <div class="filament-section rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
                 <div class="border-b border-gray-200 px-6 py-4 dark:border-white/10">
-                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">Daily Breakdown</h2>
+                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">{{ __('Daily Breakdown') }}</h2>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-white/10">
                         <thead class="bg-gray-50 dark:bg-gray-800/50">
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Date</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Trips</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Bookings</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Revenue</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Occupancy</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Cancelled</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Date') }}</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Trips') }}</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Bookings') }}</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Revenue') }}</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Occupancy') }}</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ __('Cancelled') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 bg-white dark:divide-white/10 dark:bg-gray-900">
@@ -196,7 +196,7 @@
             <div class="filament-section rounded-xl bg-white p-12 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
                 <div class="text-center">
                     <x-filament::icon icon="heroicon-o-document-chart-bar" class="mx-auto h-12 w-12 text-gray-400" />
-                    <h3 class="mt-4 text-base font-semibold text-gray-950 dark:text-white">No Report Generated Yet</h3>
+                    <h3 class="mt-4 text-base font-semibold text-gray-950 dark:text-white">{{ __('No Report Generated Yet') }}</h3>
                     <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
                         Pick a tenant (or leave "All Tenants"), choose a date range and optional filters, then click "Generate Report".
                     </p>

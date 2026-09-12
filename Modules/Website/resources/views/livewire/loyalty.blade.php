@@ -100,7 +100,7 @@
                         <div class="py-3 flex justify-between items-center">
                             <div>
                                 <p class="text-sm font-medium text-gray-900">{{ $entry->description }}</p>
-                                <p class="text-xs text-gray-500">{{ $entry->created_at->format('M d, Y H:i') }}</p>
+                                <p class="text-xs text-gray-500">{{ $entry->created_at->translatedFormat('d M Y, H:i') }}</p>
                             </div>
                             <span class="text-sm font-semibold {{ $entry->points > 0 ? 'text-green-600' : 'text-red-600' }}">
                                 {{ $entry->points > 0 ? '+' : '' }}{{ $entry->points }}

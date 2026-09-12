@@ -296,27 +296,27 @@
                         {{-- Fawry --}}
                         <div class="bg-gray-50 rounded-xl p-4 text-center hover:bg-gray-100 transition-colors">
                             <svg class="w-10 h-10 mx-auto mb-2 text-green-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                            <span class="text-xs font-medium text-gray-600">Fawry</span>
+                            <span class="text-xs font-medium text-gray-600">{{ __('Fawry') }}</span>
                         </div>
                         {{-- Aman --}}
                         <div class="bg-gray-50 rounded-xl p-4 text-center hover:bg-gray-100 transition-colors">
                             <svg class="w-10 h-10 mx-auto mb-2 text-red-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
-                            <span class="text-xs font-medium text-gray-600">Aman</span>
+                            <span class="text-xs font-medium text-gray-600">{{ __('Aman') }}</span>
                         </div>
                         {{-- Momken --}}
                         <div class="bg-gray-50 rounded-xl p-4 text-center hover:bg-gray-100 transition-colors">
                             <svg class="w-10 h-10 mx-auto mb-2 text-emerald-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                            <span class="text-xs font-medium text-gray-600">Momken</span>
+                            <span class="text-xs font-medium text-gray-600">{{ __('Momken') }}</span>
                         </div>
                         {{-- Khales --}}
                         <div class="bg-gray-50 rounded-xl p-4 text-center hover:bg-gray-100 transition-colors">
                             <svg class="w-10 h-10 mx-auto mb-2 text-cyan-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-                            <span class="text-xs font-medium text-gray-600">Khales</span>
+                            <span class="text-xs font-medium text-gray-600">{{ __('Khales') }}</span>
                         </div>
                         {{-- Sahl --}}
                         <div class="bg-gray-50 rounded-xl p-4 text-center hover:bg-gray-100 transition-colors">
                             <svg class="w-10 h-10 mx-auto mb-2 text-indigo-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
-                            <span class="text-xs font-medium text-gray-600">Sahl</span>
+                            <span class="text-xs font-medium text-gray-600">{{ __('Sahl') }}</span>
                         </div>
                         {{-- Wallet --}}
                         <div class="bg-gray-50 rounded-xl p-4 text-center hover:bg-gray-100 transition-colors">
@@ -482,7 +482,7 @@
                         @endif
                         <div class="p-6">
                             @if($post->published_at)
-                                <div class="text-xs text-gray-400 mb-2">{{ $post->published_at->format('M d, Y') }}</div>
+                                <div class="text-xs text-gray-400 mb-2">{{ $post->published_at->translatedFormat('d M Y') }}</div>
                             @endif
                             <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-primary-600 transition-colors line-clamp-2">
                                 {{ app()->getLocale() === 'ar' && $post->title_ar ? $post->title_ar : $post->title }}

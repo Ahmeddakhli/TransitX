@@ -5,31 +5,31 @@
             <svg class="mx-auto h-12 w-12 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            <h1 class="mt-4 text-2xl font-bold text-gray-900">Booking Confirmed!</h1>
-            <p class="mt-2 text-gray-600">Your booking has been confirmed successfully.</p>
+            <h1 class="mt-4 text-2xl font-bold text-gray-900">{{ __('Booking Confirmed!') }}</h1>
+            <p class="mt-2 text-gray-600">{{ __('Your booking has been confirmed successfully.') }}</p>
             <p class="mt-1 text-lg font-semibold text-green-700">Reference: {{ $booking['reference'] }}</p>
         </div>
 
         <!-- E-Ticket -->
         <div id="ticket-printable" class="bg-white rounded-lg shadow-sm p-6 mb-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">E-Ticket</h2>
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">{{ __('E-Ticket') }}</h2>
 
             <div class="border rounded-lg p-4 bg-gray-50">
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <p class="text-sm text-gray-500">Passenger</p>
+                        <p class="text-sm text-gray-500">{{ __('Passenger') }}</p>
                         <p class="font-medium">{{ $booking['passenger_name'] }}</p>
                     </div>
                     <div>
-                        <p class="text-sm text-gray-500">Email</p>
+                        <p class="text-sm text-gray-500">{{ __('Email') }}</p>
                         <p class="font-medium">{{ $booking['passenger_email'] }}</p>
                     </div>
                     <div>
-                        <p class="text-sm text-gray-500">Phone</p>
+                        <p class="text-sm text-gray-500">{{ __('Phone') }}</p>
                         <p class="font-medium">{{ $booking['passenger_phone'] }}</p>
                     </div>
                     <div>
-                        <p class="text-sm text-gray-500">Status</p>
+                        <p class="text-sm text-gray-500">{{ __('Status') }}</p>
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                             {{ ucfirst($booking['status']) }}
                         </span>
@@ -40,31 +40,31 @@
             <div class="mt-4 border-t pt-4">
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <p class="text-sm text-gray-500">Route</p>
+                        <p class="text-sm text-gray-500">{{ __('Route') }}</p>
                         <p class="font-medium">{{ $booking['trip_route'] }}</p>
                     </div>
                     <div>
-                        <p class="text-sm text-gray-500">Seat</p>
+                        <p class="text-sm text-gray-500">{{ __('Seat') }}</p>
                         <p class="font-medium">{{ $booking['seat_label'] }}</p>
                     </div>
                     <div>
-                        <p class="text-sm text-gray-500">Departure</p>
+                        <p class="text-sm text-gray-500">{{ __('Departure') }}</p>
                         <p class="font-medium">{{ $booking['trip_departure'] }}</p>
                     </div>
                     <div>
-                        <p class="text-sm text-gray-500">Arrival</p>
+                        <p class="text-sm text-gray-500">{{ __('Arrival') }}</p>
                         <p class="font-medium">{{ $booking['trip_arrival'] }}</p>
                     </div>
                     <div>
-                        <p class="text-sm text-gray-500">Pickup</p>
+                        <p class="text-sm text-gray-500">{{ __('Pickup') }}</p>
                         <p class="font-medium">{{ $booking['pickup_station'] }}</p>
                     </div>
                     <div>
-                        <p class="text-sm text-gray-500">Dropoff</p>
+                        <p class="text-sm text-gray-500">{{ __('Dropoff') }}</p>
                         <p class="font-medium">{{ $booking['dropoff_station'] }}</p>
                     </div>
                     <div class="col-span-2">
-                        <p class="text-sm text-gray-500">Fare Paid</p>
+                        <p class="text-sm text-gray-500">{{ __('Fare Paid') }}</p>
                         <p class="text-xl font-bold text-gray-900">{{ number_format($booking['fare_amount'] / 100, 2) }} EGP</p>
                     </div>
                 </div>
@@ -73,7 +73,7 @@
             {{-- QR code --}}
             @if($qrDataUri)
                 <div class="mt-6 flex flex-col items-center">
-                    <img src="{{ $qrDataUri }}" alt="E-ticket QR code" class="h-40 w-40" />
+                    <img src="{{ $qrDataUri }}" alt="{{ __('E-ticket QR code') }}" class="h-40 w-40" />
                     <p class="mt-2 text-xs text-gray-500">Show this code when boarding · {{ $booking['reference'] }}</p>
                 </div>
             @endif
@@ -89,7 +89,7 @@
         {{-- Other legs / tickets in this booking (e.g. round-trip return) --}}
         @if(count($relatedBookings) > 0)
             <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4">Also in this booking</h2>
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">{{ __('Also in this booking') }}</h2>
                 <div class="space-y-3">
                     @foreach($relatedBookings as $rb)
                         <div class="flex items-center justify-between border rounded-lg p-3 bg-gray-50">

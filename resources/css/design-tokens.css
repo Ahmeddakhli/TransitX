@@ -27,6 +27,10 @@
 
     /* ── Lines ─────────────────────────────────────────────────────────── */
     --color-border: #E2E8F0;
+    /* E2E8F0 is 1.18:1 against the page — fine for a decorative divider, far
+       below the 3:1 WCAG 1.4.11 needs from a line that is the *only* thing
+       marking an input's boundary. Form controls use the stronger tone. */
+    --color-border-strong: #8492A6;
 
     /*
      * Status colours carry meaning and are never used decoratively:
@@ -38,6 +42,27 @@
     --color-warning: #F59E0B;
     --color-danger: #DC2626;
     --color-info: #0EA5E9;
+
+    /*
+     * The brand status colours are chosen for fills and are *measured* rather
+     * than assumed: white text on #F59E0B is 2.15:1 and on #0EA5E9 is 2.77:1,
+     * both well under the 4.5:1 WCAG 2.2 AA asks for body text. The rule that
+     * falls out of the numbers, rather than out of taste:
+     *
+     *   - warning and info fills carry NAVY text (8.31:1 and 6.44:1)
+     *   - success and danger fills carry WHITE text
+     *   - coloured *text* on a light ground uses the -strong tone below
+     *
+     * Every -strong tone clears 4.5:1 on both #FFFFFF and #F8FAFC.
+     */
+    --color-success-strong: #15803D;
+    --color-warning-strong: #B45309;
+    --color-danger-strong: #DC2626;
+    --color-info-strong: #0369A1;
+
+    /* #6D5EF7 as text on the page ground is 4.37:1 — just under AA. Link text
+       uses the darker tone (6.24:1); the lighter one stays for fills. */
+    --color-brand-text: #5146D8;
 
     /* ── Typography ────────────────────────────────────────────────────── */
     /* IBM Plex Sans Arabic first: Arabic is the primary language, so the

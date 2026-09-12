@@ -8,14 +8,14 @@
                     <p class="text-gray-600 mt-1">
                         <span class="font-medium">{{ $tripData['vehicle_type'] }}</span>
                         &middot;
-                        {{ \Carbon\Carbon::parse($tripData['scheduled_departure'])->format('D, M j, Y') }}
+                        {{ \Carbon\Carbon::parse($tripData['scheduled_departure'])->translatedFormat('D، j M Y') }}
                         &middot;
                         {{ \Carbon\Carbon::parse($tripData['scheduled_departure'])->format('H:i') }} - {{ \Carbon\Carbon::parse($tripData['scheduled_arrival'])->format('H:i') }}
                     </p>
                 </div>
                 <div class="text-right text-sm text-gray-500">
-                    <p>From: <strong>{{ $segments[0]['from_station'] ?? 'N/A' }}</strong></p>
-                    <p>To: <strong>{{ $segments[count($segments) - 1]['to_station'] ?? 'N/A' }}</strong></p>
+                    <p>{{ __('From:') }} <strong>{{ $segments[0]['from_station'] ?? 'N/A' }}</strong></p>
+                    <p>{{ __('To:') }} <strong>{{ $segments[count($segments) - 1]['to_station'] ?? 'N/A' }}</strong></p>
                 </div>
             </div>
         </div>
@@ -25,7 +25,7 @@
             <div class="lg:col-span-2">
                 <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
                     <div class="flex items-center justify-between mb-6">
-                        <h2 class="text-lg font-semibold text-gray-900">Select Your Seat</h2>
+                        <h2 class="text-lg font-semibold text-gray-900">{{ __('Select Your Seat') }}</h2>
                         <div class="flex items-center gap-4 text-sm text-gray-500">
                             <span class="flex items-center gap-1">
                                 <span class="inline-block w-4 h-4 rounded border-2 border-gray-300 bg-white"></span> Available
@@ -41,7 +41,7 @@
 
                     <!-- Gender Filter -->
                     <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
-                        <span class="text-sm font-medium text-gray-600 me-2">Show:</span>
+                        <span class="text-sm font-medium text-gray-600 me-2">{{ __('Show:') }}</span>
                         <button wire:click="setPreferredGender('all')"
                                 class="px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-150
                                 {{ $preferredGender === 'all'
@@ -90,14 +90,14 @@
                                             &#9881;
                                         </div>
                                         <div>
-                                            <p class="text-xs text-gray-500 font-medium">DRIVER</p>
-                                            <p class="text-sm font-semibold text-gray-700">Steering Wheel</p>
+                                            <p class="text-xs text-gray-500 font-medium">{{ __('DRIVER') }}</p>
+                                            <p class="text-sm font-semibold text-gray-700">{{ __('Steering Wheel') }}</p>
                                         </div>
                                     </div>
                                     <div class="text-right">
-                                        <p class="text-xs text-gray-500">Entrance</p>
+                                        <p class="text-xs text-gray-500">{{ __('Entrance') }}</p>
                                         <div class="w-8 h-12 bg-gray-400 rounded border border-gray-500 mx-auto mt-1"></div>
-                                        <p class="text-xs text-gray-500 mt-1">Door</p>
+                                        <p class="text-xs text-gray-500 mt-1">{{ __('Door') }}</p>
                                     </div>
                                 </div>
                             </div>
@@ -236,7 +236,7 @@
                                 </div>
                             @empty
                                 <div class="text-center py-8 text-gray-500">
-                                    <p>No seats available for this trip.</p>
+                                    <p>{{ __('No seats available for this trip.') }}</p>
                                 </div>
                             @endforelse
 
@@ -279,7 +279,7 @@
                                                         F
                                                     </span>
                                                 </span>
-                                                <button wire:click="selectSeat('{{ $sid }}')" class="hover:text-blue-200 ms-0.5" title="Remove seat">&times;</button>
+                                                <button wire:click="selectSeat('{{ $sid }}')" class="hover:text-blue-200 ms-0.5" title="{{ __('Remove seat') }}">&times;</button>
                                             </span>
                                         @endif
                                     @endforeach
@@ -294,13 +294,13 @@
             <div class="lg:col-span-1">
                 <!-- Pickup/Dropoff Selection -->
                 <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Pickup & Dropoff</h2>
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">{{ __('Pickup & Dropoff') }}</h2>
                     <div class="space-y-4">
                         <div>
-                            <label for="pickup" class="block text-sm font-medium text-gray-700 mb-1">Pickup Point</label>
+                            <label for="pickup" class="block text-sm font-medium text-gray-700 mb-1">{{ __('Pickup Point') }}</label>
                             <select id="pickup" wire:model.live="pickupStopId"
                                     class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
-                                <option value="">Select pickup point</option>
+                                <option value="">{{ __('Select pickup point') }}</option>
                                 @foreach($segments as $segment)
                                     <option value="{{ $segment['from_id'] }}">
                                         {{ $segment['from_station'] }} ({{ $segment['departure_time'] }})
@@ -309,10 +309,10 @@
                             </select>
                         </div>
                         <div>
-                            <label for="dropoff" class="block text-sm font-medium text-gray-700 mb-1">Dropoff Point</label>
+                            <label for="dropoff" class="block text-sm font-medium text-gray-700 mb-1">{{ __('Dropoff Point') }}</label>
                             <select id="dropoff" wire:model.live="dropoffStopId"
                                     class="block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm">
-                                <option value="">Select dropoff point</option>
+                                <option value="">{{ __('Select dropoff point') }}</option>
                                 @foreach($segments as $segment)
                                     <option value="{{ $segment['to_id'] }}">
                                         {{ $segment['to_station'] }} ({{ $segment['arrival_time'] }})
@@ -325,30 +325,30 @@
 
                 <!-- Trip Summary & Checkout -->
                 <div class="bg-white rounded-lg shadow-sm p-6 sticky top-8">
-                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Trip Summary</h2>
+                    <h2 class="text-lg font-semibold text-gray-900 mb-4">{{ __('Trip Summary') }}</h2>
 
                     <div class="space-y-3 text-sm">
                         <div class="flex justify-between">
-                            <span class="text-gray-500">Vehicle</span>
+                            <span class="text-gray-500">{{ __('Vehicle') }}</span>
                             <span class="font-medium">{{ $tripData['vehicle_type'] }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-gray-500">Date</span>
-                            <span class="font-medium">{{ \Carbon\Carbon::parse($tripData['scheduled_departure'])->format('M j, Y') }}</span>
+                            <span class="text-gray-500">{{ __('Date') }}</span>
+                            <span class="font-medium">{{ \Carbon\Carbon::parse($tripData['scheduled_departure'])->translatedFormat('j M Y') }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-gray-500">Time</span>
+                            <span class="text-gray-500">{{ __('Time') }}</span>
                             <span class="font-medium">{{ \Carbon\Carbon::parse($tripData['scheduled_departure'])->format('H:i') }} - {{ \Carbon\Carbon::parse($tripData['scheduled_arrival'])->format('H:i') }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-gray-500">Seats</span>
+                            <span class="text-gray-500">{{ __('Seats') }}</span>
                             <span class="font-medium">{{ $tripData['total_seats'] }} total</span>
                         </div>
 
                         @if(count($selectedSeatIds) > 0)
                             <div class="border-t border-gray-200 pt-3 mt-3">
                                 <div class="flex justify-between text-base mb-2">
-                                    <span class="text-gray-700 font-medium">Selected Seats</span>
+                                    <span class="text-gray-700 font-medium">{{ __('Selected Seats') }}</span>
                                     <span class="font-bold text-blue-600">{{ count($selectedSeatIds) }}</span>
                                 </div>
                                 <div class="space-y-1.5">
@@ -376,7 +376,7 @@
                                                     </div>
                                                     <button wire:click="selectSeat('{{ $sid }}')"
                                                             class="text-red-400 hover:text-red-600 text-sm font-medium ms-1"
-                                                            title="Remove seat">
+                                                            title="{{ __('Remove seat') }}">
                                                         &times;
                                                     </button>
                                                 </div>

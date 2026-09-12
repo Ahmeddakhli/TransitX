@@ -61,11 +61,11 @@
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm mb-4">
                             <div>
                                 <p class="text-gray-400">{{ __('Departure') }}</p>
-                                <p class="font-medium text-gray-900">{{ $trip['scheduled_departure']->format('M d, H:i') }}</p>
+                                <p class="font-medium text-gray-900">{{ $trip['scheduled_departure']->translatedFormat('d M, H:i') }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-400">{{ __('Arrival') }}</p>
-                                <p class="font-medium text-gray-900">{{ $trip['scheduled_arrival']->format('M d, H:i') }}</p>
+                                <p class="font-medium text-gray-900">{{ $trip['scheduled_arrival']->translatedFormat('d M, H:i') }}</p>
                             </div>
                             <div>
                                 <p class="text-gray-400">{{ __('Passengers') }}</p>
