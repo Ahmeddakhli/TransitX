@@ -12,7 +12,7 @@ Updated after the production-hardening pass (2026-09-12).
 | Assertions | 1183 | 1211 | **1484** |
 | Tests passing (PostgreSQL 16) | 328 | 337 | **509** |
 | Browser E2E tests | 0 | 0 | **37** |
-| Measured coverage | never run | never run | **60.9%** |
+| Measured coverage | never run | never run | **61.1%** |
 | Failing tests | 0 | 0 | 0 |
 | Skipped tests | 0 | 0 | 0 |
 | PHPStan (level 8) | clean | clean | clean |
@@ -22,7 +22,7 @@ Updated after the production-hardening pass (2026-09-12).
 
 The 80% gate had **never executed** — no remote, no coverage driver in
 `phpunit.xml`, none installed locally. Installing xdebug produced the real
-number: **43.9%**. Raised to **60.9%** by covering what was untested, not by
+number: **43.9%**. Raised to **61.1%** by covering what was untested, not by
 excluding directories or lowering the bar.
 
 It is still short of 80%. The threshold has deliberately not been moved; the

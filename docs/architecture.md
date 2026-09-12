@@ -154,7 +154,7 @@ normal request.
 
 | Kind | Where |
 |---|---|
-| Unit / feature / integration | Pest, 522 tests |
+| Unit / feature / integration | Pest, 528 tests |
 | Browser end-to-end | Playwright, 37 tests |
 | Concurrency | `tests/Concurrency/` — real competing OS processes |
 | Accessibility | `tests/a11y/` — contrast, target size, reflow, measured from computed styles |

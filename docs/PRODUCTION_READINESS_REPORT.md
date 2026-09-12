@@ -2,30 +2,42 @@
 
 Date: **2026-09-12**
 
+> **Superseded by [`../FINAL_AUDIT.md`](../FINAL_AUDIT.md)**, which is the
+> current authority. This report is kept for the blocker history it records.
+> Where the two differ, the audit is right.
+
 ## Verdict
 
-**Conditionally production-ready**, with two remaining conditions — neither of
-which is a code defect.
+**CONDITIONALLY READY.** Three conditions, listed in `FINAL_AUDIT.md` §23.
 
-All three blockers from the previous report are **resolved**: gateways now
-charge and refund for real, a deployment artefact exists, and a backup has been
-restored and verified rather than assumed.
+All three blockers from the previous report are **resolved**: the gateways
+implement charge and refund and the application's half of that contract is
+tested, a deployment artefact exists, and a backup has been restored and
+verified rather than assumed.
+
+**One correction to an earlier wording in this report.** It said gateways
+"charge and refund for real". They do not, yet: no Stripe test-mode charge, no
+Paymob sandbox order and no Fawry staging reference has ever been executed.
+What is proven is the state machine, the refund ceiling, the row lock, replay
+handling and timeout-as-pending — TransitX's half. Provider verification is
+deliberately deferred and recorded as D1 in
+[`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md).
 
 | Area | Status |
 |---|---|
 | Architecture | ✅ Sound |
 | Database / migrations | ✅ Builds from zero on PostgreSQL 16 |
-| Automated tests | ✅ 509 passing on both drivers |
+| Automated tests | ✅ 528 passing on both drivers |
 | Browser E2E | ✅ 37 passing |
 | Static analysis | ✅ PHPStan level 8 clean, empty baseline |
-| Security | ✅ 3 HIGH fixed, 3 MEDIUM fixed; 2 MEDIUM + 2 LOW open |
-| Payments | ✅ Charge, refund, idempotency, webhook replay — all tested |
+| Security | ✅ 3 HIGH fixed, 4 MEDIUM fixed; 2 MEDIUM + 1 LOW open |
+| Payments | ⚠️ Logic tested; **never run against a real provider sandbox** (deferred) |
 | Performance | ✅ Measured at ~2M rows and 1M payments |
 | Queue / scheduler | ✅ Execution proven, not just dispatch |
 | Deployment | ✅ Dockerfile + production compose + entrypoint |
 | Backups | ✅ **Restore verified end to end** |
 | CI | ⚠️ Complete, but **has still never run** — no git remote |
-| Coverage | ⚠️ **60.9%**, below the project's own 80% gate |
+| Coverage | ⚠️ **61.1%**, below the project's own 80% gate |
 | Concurrency (SC-004/SC-012) | ❌ Still unverified — Octane absent |
 
 ---
@@ -134,7 +146,7 @@ driver run `queue:work`, not Horizon.
 | `postgres` | Schema built from zero on PostgreSQL 16, then the full suite |
 | `frontend` | `npm ci` + `vite build`, and fails if no manifest is produced |
 | `e2e` | 37 Playwright tests against a real browser, report uploaded on failure |
-| `coverage` | `--min=80`, `continue-on-error` with the measured 60.9% recorded beside it |
+| `coverage` | `--min=80`, `continue-on-error` with the measured 61.1% recorded beside it |
 
 The coverage threshold was deliberately **not** lowered to make the job green.
 Doing so would convert a known shortfall into a passing tick.
@@ -188,7 +200,7 @@ trigger a dump containing every tenant's data. Backups belong to infrastructure.
 1. **CI has still never executed.** The repository has no git remote, so every
    green result in this report is a local run. Pushing to a remote is the single
    highest-value remaining action — it converts an assertion into a check.
-2. **Coverage is 60.9% against the project's own 80% gate.** Measured for the
+2. **Coverage is 61.1% against the project's own 80% gate.** Measured for the
    first time this session (it started at 43.9%). The threshold was deliberately
    not lowered; the job is `continue-on-error` so the shortfall stays visible.
 3. **Concurrency is unverified.** SC-004 (500 concurrent) and SC-012 (read p95 <
