@@ -1,0 +1,161 @@
+# Open Questions
+
+These are **business decisions**, not things I could have settled by reading the code.
+Each one has a working assumption already in place, so nothing is blocked — but each
+assumption is reversible and worth confirming.
+
+Technical questions answerable from the repository are deliberately absent.
+
+---
+
+## Q1 · Should card payments be chargeable and refundable directly?
+
+**Why it matters.** The `PaymentGateway` interface has only `topUp()`. A card can
+fund a wallet but cannot pay for a booking, and **no refund can ever reach a card** —
+`CancelBookingAction` refunds wallet payments only. Cash, card and Fawry bookings have
+no refund path at all. This is the single largest functional gap and a likely
+consumer-protection problem.
+
+**Current assumption.** Card money enters through wallet top-up, and refunds go back
+to the wallet rather than the card.
+
+**Recommended.** Extend the interface with `charge()` and `refund()` and implement
+both for Paymob, Fawry and Stripe. Refund to the original instrument where the
+provider supports it, falling back to wallet credit.
+
+**Alternatives.** (a) Keep wallet-only and state it in the terms — cheap but poor for
+customers and possibly non-compliant. (b) Manual refunds through each provider's
+dashboard — works at low volume, unauditable at scale.
+
+**What changes on the answer.** Whether the booking funnel can accept cards at all,
+and whether the cancellation policy is honest as written.
+
+---
+
+## Q2 · What is the cancellation and refund fee policy?
+
+**Why it matters.** `CancelBookingAction` currently refunds the **full** amount inside
+the policy window and nothing outside it. There is no partial refund, no graduated
+scale, no administrative fee. Bus365 exposes refund as a free-form admin action.
+
+**Current assumption.** All-or-nothing at a 2-hour cutoff
+(`CancelBookingAction::DEFAULT_POLICY_HOURS`), no fee.
+
+**Recommended.** A graduated scale (for example 100% > 24h, 50% 2–24h, 0% < 2h) with a
+configurable fixed fee, stored per tenant so operators can differ.
+
+**Alternatives.** Keep all-or-nothing; or let staff set a refund amount per case
+(flexible, but invites inconsistency and disputes).
+
+**What changes on the answer.** Whether `refunded_amount` needs to diverge from
+`paid_amount`, and whether commission clawback should be proportional.
+
+---
+
+## Q3 · Does TransitX need expense tracking and a general ledger?
+
+**Why it matters.** Bus365's dashboard pairs **income and expense** at yearly, monthly
+and weekly granularity, and carries `accounthead`/`accounts` tables. TransitX has no
+expense entity, no chart of accounts and no journal — so four of the thirteen
+documented dashboard figures cannot be built at all. I implemented every income half
+and marked the expense halves NOT APPLICABLE rather than inventing an accounting
+module.
+
+**Current assumption.** TransitX is a booking and operations platform; operators keep
+their books elsewhere.
+
+**Recommended.** Keep it out of scope, and export revenue to whatever accounting
+system the operator already uses.
+
+**Alternatives.** A light expense log (fuel, maintenance, salaries) against a fixed
+category list — enough to complete the dashboard without becoming an accounting
+product. Full double-entry is a different product.
+
+**What changes on the answer.** Four dashboard widgets, a reporting module, and
+whether "profit" is a number the platform is allowed to state.
+
+---
+
+## Q4 · Should operators be able to define their own roles and permissions?
+
+**Why it matters.** `spatie/laravel-permission` is installed and migrated, but **not a
+single permission is ever created, assigned or checked**. Authorization is role-name
+matching against a hardcoded six-value enum. Bus365 ships Role List, Permission List
+and Menu List screens. Today an operator cannot grant an accountant refund rights
+without granting everything else that role carries.
+
+**Current assumption.** Six fixed roles are enough, and the security model is
+simpler — therefore safer — for it.
+
+**Recommended.** Keep fixed roles as presets, but back them with real permissions so
+they can be adjusted. Fully free-form roles in a multi-tenant system are a standing
+privilege-escalation risk.
+
+**Alternatives.** Leave as is (simple, inflexible); or full custom roles (flexible,
+needs careful guarding of which permissions a tenant admin may grant).
+
+**What changes on the answer.** Whether `RoleScopedPolicy` stays as it is or becomes
+permission-driven, and whether a Roles admin screen is needed.
+
+---
+
+## Q5 · Who may trigger a database backup, and at what scope?
+
+**Why it matters.** Bus365 offers a one-click "Db Backup" to the admin. TransitX is
+multi-tenant: the same button would let one operator dump a database containing every
+other operator's bookings, passengers and money movements. Nothing exists today.
+
+**Current assumption.** Backups belong to infrastructure (managed Postgres PITR), not
+to the panel. Deliberately not built.
+
+**Recommended.** Platform-level automated backups with a tested restore drill, plus a
+per-tenant **data export** (that operator's rows only) if operators need their own
+copy.
+
+**Alternatives.** A platform-admin-only backup action; or per-tenant logical export
+jobs — useful, but a slow full-table read on a shared database.
+
+**What changes on the answer.** Whether any backup UI is built, and whether
+per-tenant export becomes a product feature.
+
+---
+
+## Q6 · Is per-tenant data erasure required?
+
+**Why it matters.** `data-model.md` prohibits hard deletes and everything is
+soft-deleted, with no archival or erasure routine. A GDPR erasure request, or an
+operator leaving the platform, cannot be satisfied today without manual SQL. This also
+blocks the retention work that `PERFORMANCE_REPORT.md` recommends.
+
+**Current assumption.** Soft delete is sufficient; nobody has asked to be erased.
+
+**Recommended.** A documented retention policy (how long bookings are kept) and an
+erasure action that anonymises passenger PII while preserving the financial record —
+which is usually what the law actually requires.
+
+**Alternatives.** Hard-delete on request (breaks the financial audit trail); or
+per-tenant database export-then-purge on offboarding.
+
+**What changes on the answer.** Whether monthly partitioning is worth building, since
+its main payoff is making retention a `DROP` instead of a `DELETE`.
+
+---
+
+## Q7 · How many currencies must a single deployment support?
+
+**Why it matters.** Fares are integer piastres of **one** currency, defaulting to the
+literal `'EGP'`. The new Settings page records a display currency and says plainly
+that changing it does not convert stored amounts. `spec.md` A-001 defers multi-currency
+to RFC-001, and FR-059 allows one active currency per tenant.
+
+**Current assumption.** One currency per tenant, EGP, no conversion.
+
+**Recommended.** Keep it. Multi-currency means per-row currency, exchange-rate
+history, and a decision about which currency the books are kept in — a large change
+for speculative benefit.
+
+**Alternatives.** Per-tenant currency with no conversion (a small step from today); or
+full multi-currency with rate tracking.
+
+**What changes on the answer.** Whether `Money` stays single-currency, and whether
+cross-tenant platform reporting can sum revenue at all.
