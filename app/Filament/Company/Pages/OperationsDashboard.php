@@ -19,7 +19,6 @@ class OperationsDashboard extends Page
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-squares-2x2';
 
-    protected static ?string $navigationLabel = 'Live Operations';
 
     protected static ?string $title = 'Live Operations Dashboard';
 
@@ -35,11 +34,16 @@ class OperationsDashboard extends Page
 
     public string $tenantId = '';
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Live Operations');
+    }
+
     protected function getHeaderActions(): array
     {
         return [
             Action::make('refresh')
-                ->label('Refresh')
+                ->label(__('Refresh'))
                 ->icon('heroicon-o-arrow-path')
                 ->action('loadActiveTrips'),
         ];

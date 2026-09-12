@@ -25,7 +25,7 @@ class InquiriesTable
                     ->sortable()
                     ->limit(40),
                 TextColumn::make('handled_by')
-                    ->label('Handled By')
+                    ->label(__('Handled By'))
                     ->formatStateUsing(fn ($state): string => $state ? 'Yes' : 'No')
                     ->badge()
                     ->sortable(),

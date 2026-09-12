@@ -22,6 +22,21 @@ class HomepageSectionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Homepage Sections');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Homepage Section');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Homepage Sections');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return HomepageSectionForm::configure($schema);

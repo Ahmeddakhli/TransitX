@@ -22,6 +22,21 @@ class CmsPageResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('CMS Pages');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('CMS Page');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('CMS Pages');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return CmsPageForm::configure($schema);

@@ -16,7 +16,9 @@ setup('authenticate as a company admin', async ({ page }) => {
     // marker to the visible label, so an exact label match never resolves.
     await page.locator('input[type="email"]').fill(process.env.E2E_EMAIL ?? 'demo@transitx.test');
     await page.locator('input[type="password"]').fill(process.env.E2E_PASSWORD ?? 'password');
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    // Structural selector, not an English label: the panel is Arabic-first, so
+    // the button reads "تسجيل الدخول".
+    await page.locator('form button[type="submit"]').first().click();
 
     await expect(page).toHaveURL(
         new RegExp(`/company/${process.env.E2E_TENANT ?? 'demo-transport-co'}`),

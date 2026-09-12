@@ -23,7 +23,21 @@ class CharterRequestResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
 
-    protected static ?string $navigationLabel = 'Charter Requests';
+
+    public static function getModelLabel(): string
+    {
+        return __('Charter Request');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Charter Requests');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Charter Requests');
+    }
 
     public static function form(Schema $schema): Schema
     {

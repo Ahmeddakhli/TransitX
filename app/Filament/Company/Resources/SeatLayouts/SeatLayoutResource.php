@@ -24,6 +24,21 @@ class SeatLayoutResource extends Resource
 
     protected static ?int $navigationSort = 40;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Seat Layouts');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Seat Layout');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Seat Layouts');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return SeatLayoutForm::configure($schema);

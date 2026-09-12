@@ -35,20 +35,39 @@ class FaqResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQuestionMarkCircle;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Website';
 
     protected static ?string $recordTitleAttribute = 'question';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('FAQs');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('FAQ');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('FAQs');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Website');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
             Section::make('Question')->columns(2)->schema([
                 TextInput::make('question')->required()->maxLength(250)->columnSpanFull(),
-                TextInput::make('question_ar')->label('Question (Arabic)')->maxLength(250)->columnSpanFull(),
+                TextInput::make('question_ar')->label(__('Question (Arabic)'))->maxLength(250)->columnSpanFull(),
             ]),
             Section::make('Answer')->schema([
                 Textarea::make('answer')->required()->rows(5),
-                Textarea::make('answer_ar')->label('Answer (Arabic)')->rows(5),
+                Textarea::make('answer_ar')->label(__('Answer (Arabic)'))->rows(5),
             ]),
             Section::make('Publishing')->columns(2)->schema([
                 TextInput::make('sort_order')
@@ -64,14 +83,14 @@ class FaqResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('sort_order')->label('#')->sortable()->alignEnd(),
+                TextColumn::make('sort_order')->label(__('#'))->sortable()->alignEnd(),
                 TextColumn::make('question')->searchable()->limit(70)->wrap(),
-                IconColumn::make('is_published')->boolean()->label('Published'),
+                IconColumn::make('is_published')->boolean()->label(__('Published')),
                 TextColumn::make('updated_at')->dateTime('Y-m-d H:i')->sortable()->toggleable(),
             ])
             ->defaultSort('sort_order')
             ->filters([
-                TernaryFilter::make('is_published')->label('Published'),
+                TernaryFilter::make('is_published')->label(__('Published')),
             ])
             ->recordActions([
                 EditAction::make(),

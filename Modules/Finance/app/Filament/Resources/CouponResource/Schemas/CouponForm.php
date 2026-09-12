@@ -25,20 +25,20 @@ class CouponForm
                     ->options(CouponType::class)
                     ->required(),
                 TextInput::make('value')
-                    ->label('Value (in cents / percentage * 100)')
+                    ->label(__('Value (in cents / percentage * 100)'))
                     ->numeric()
                     ->required()
                     ->minValue(1),
                 TextInput::make('max_uses')
-                    ->label('Max uses (0 = unlimited)')
+                    ->label(__('Max uses (0 = unlimited)'))
                     ->numeric()
                     ->default(0),
                 TextInput::make('min_order_amount')
-                    ->label('Min order amount (cents)')
+                    ->label(__('Min order amount (cents)'))
                     ->numeric()
                     ->default(0),
                 TextInput::make('max_discount')
-                    ->label('Max discount (cents, 0 = no max)')
+                    ->label(__('Max discount (cents, 0 = no max)'))
                     ->numeric()
                     ->default(0),
                 DateTimePicker::make('valid_from')

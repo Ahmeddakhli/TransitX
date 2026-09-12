@@ -40,11 +40,11 @@ class BlogPostForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('title_ar')
-                            ->label('Title (Arabic)')
+                            ->label(__('Title (Arabic)'))
                             ->required()
                             ->maxLength(255),
                         RichEditor::make('body_ar')
-                            ->label('Body (Arabic)')
+                            ->label(__('Body (Arabic)'))
                             ->required()
                             ->columnSpanFull(),
                     ]),
@@ -52,11 +52,11 @@ class BlogPostForm
                     ->columns(2)
                     ->schema([
                         FileUpload::make('cover_path')
-                            ->label('Cover Image')
+                            ->label(__('Cover Image'))
                             ->image(),
                         DateTimePicker::make('published_at'),
                         KeyValue::make('meta')
-                            ->label('SEO Meta')
+                            ->label(__('SEO Meta'))
                             ->columnSpanFull(),
                     ]),
             ]);

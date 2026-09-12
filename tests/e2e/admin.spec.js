@@ -52,18 +52,23 @@ test.describe('authentication', () => {
         await page.goto('/company/login');
         await page.locator('input[type="email"]').fill(CREDENTIALS.email);
         await page.locator('input[type="password"]').fill('definitely-not-the-password');
-        await page.getByRole('button', { name: 'Sign in' }).click();
+        await page.locator('form button[type="submit"]').first().click();
 
         // Still on the login screen, with a visible complaint.
         await expect(page).toHaveURL(/login/);
-        await expect(page.locator('body')).toContainText(/credentials|match our records|incorrect/i);
+        // Arabic-first, so match the Arabic message or the English fallback.
+        await expect(page.locator('body')).toContainText(
+            /credentials|match our records|incorrect|بيانات|صحيحة|تطابق/i,
+        );
 
         await context.close();
     });
 
     test('signs in and reaches the dashboard', async ({ page }) => {
         await signIn(page);
-        await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+        // The dashboard heading is Arabic by default.
+        await expect(page.locator('h1').first()).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     });
 
     test('keeps a company admin out of the platform panel', async ({ page }) => {
@@ -81,10 +86,10 @@ test.describe('dashboard', () => {
         await signIn(page);
 
         // The dashboard was empty before this work; these are the BUS365
-        // figures it is supposed to carry.
-        await expect(page.locator('body')).toContainText('Trips today');
-        await expect(page.locator('body')).toContainText('Takings today');
-        await expect(page.locator('body')).toContainText('Dormant passengers');
+        // figures it is supposed to carry, rendered in Arabic.
+        await expect(page.locator('body')).toContainText('رحلات اليوم');
+        await expect(page.locator('body')).toContainText('إيرادات اليوم');
+        await expect(page.locator('body')).toContainText('ركاب غير نشطين');
 
         // Both charts must actually mount, not just have their headings.
         await expect(page.locator('canvas')).toHaveCount(2);
@@ -98,7 +103,7 @@ test.describe('tickets', () => {
         await signIn(page);
         await page.goto(`/company/${TENANT}/bookings`);
 
-        await expect(page.getByRole('heading', { name: 'Bookings' })).toBeVisible();
+        await expect(page.locator('h1').first()).toBeVisible();
 
         const rows = page.locator('.fi-ta-table tbody tr');
         await expect(rows.first()).toBeVisible();
@@ -113,12 +118,14 @@ test.describe('tickets', () => {
         await signIn(page);
         await page.goto(`/company/${TENANT}/bookings`);
 
-        await page.locator('.fi-ta-table tbody tr').first().getByRole('link', { name: 'View' }).click();
+        // The row action is labelled in Arabic; select it structurally.
+        await page.locator('.fi-ta-table tbody tr').first().locator('a').last().click();
 
         // The regression this guards: a date entry using default('—') fed the
         // em dash to the formatter and returned 500.
-        await expect(page.locator('body')).toContainText('Reference');
-        await expect(page.locator('body')).toContainText('Payment');
+        // Arabic labels from the ticket infolist.
+        await expect(page.locator('body')).toContainText('رقم المرجع');
+        await expect(page.locator('body')).toContainText('الدفع');
         await expect(page.locator('body')).not.toContainText('Server Error');
 
         expect(problems).toEqual([]);
@@ -128,8 +135,14 @@ test.describe('tickets', () => {
         await signIn(page);
         await page.goto(`/company/${TENANT}/bookings`);
 
-        await page.getByRole('button', { name: 'Filter' }).click();
-        await expect(page.locator('body')).toContainText(/Status/i);
+        // Scoped to the table: an unscoped icon-button selector matches the
+        // sidebar toggle, which is hidden at desktop width.
+        const filterTrigger = page.locator('.fi-ta-header-ctn button, .fi-ta-filters-trigger').first();
+        await expect(filterTrigger).toBeVisible();
+        await filterTrigger.click();
+
+        // The filter panel carries the status options.
+        await expect(page.locator('body')).toContainText(/الحالة|Status/i);
     });
 });
 
@@ -139,10 +152,11 @@ test.describe('passengers', () => {
         await signIn(page);
         await page.goto(`/company/${TENANT}/passengers`);
 
-        await expect(page.getByRole('heading', { name: 'Passengers' })).toBeVisible();
-        await page.locator('.fi-ta-table tbody tr').first().getByRole('link', { name: 'View' }).click();
+        await expect(page.locator('h1').first()).toBeVisible();
+        // The row action is labelled in Arabic; select it structurally.
+        await page.locator('.fi-ta-table tbody tr').first().locator('a').last().click();
 
-        await expect(page.locator('body')).toContainText('Booking history');
+        await expect(page.locator('body')).toContainText('سجل الحجوزات');
 
         expect(problems).toEqual([]);
     });
@@ -153,15 +167,17 @@ test.describe('settings', () => {
         await signIn(page);
         await page.goto(`/company/${TENANT}/settings`);
 
-        await expect(page.locator('body')).toContainText('Site name');
+        await expect(page.locator('body')).toContainText('اسم الموقع');
 
         const name = `E2E Lines ${Date.now()}`;
         await page.locator('input[id*="site_name"]').fill(name);
         // Livewire binds on change; blur before submitting.
         await page.locator('input[id*="site_name"]').blur();
-        await page.getByRole('button', { name: 'Save settings' }).click();
+        // Scoped to the settings form: the page also contains the panel's
+        // global search form, whose submit button would otherwise match.
+        await page.locator('form:has(input[id*="site_name"]) button[type="submit"]').click();
 
-        await expect(page.locator('body')).toContainText('Settings saved');
+        await expect(page.locator('body')).toContainText(/Settings saved|تم حفظ/i);
 
         // The setting must actually drive the public site, not just persist.
         await page.goto('/en');
@@ -170,18 +186,20 @@ test.describe('settings', () => {
 });
 
 test.describe('navigation', () => {
+    // Arabic headings: the panel is Arabic-first, so asserting English here
+    // would be asserting a regression.
     const screens = [
-        ['trips', 'Trips'],
-        ['vehicles', 'Vehicles'],
-        ['drivers', 'Drivers'],
-        ['routes', 'Routes'],
-        ['stations', 'Stations'],
-        ['employees', 'Employees'],
-        ['sales-agents', 'Sales Agents'],
-        ['reports', 'Report Builder'],
-        ['counter-sales', 'Counter Sales'],
-        ['analytics', 'Analytics Dashboard'],
-        ['operations', 'Live Operations'],
+        ['trips', 'الرحلات'],
+        ['vehicles', 'الحافلات'],
+        ['drivers', 'السائقون'],
+        ['routes', 'خطوط السير'],
+        ['stations', 'المحطات'],
+        ['employees', 'الموظفون'],
+        ['sales-agents', 'مندوبو المبيعات'],
+        ['reports', 'التقارير'],
+        ['counter-sales', 'مبيعات الشباك'],
+        ['analytics', 'التحليلات'],
+        ['operations', 'العمليات المباشرة'],
     ];
 
     for (const [slug, heading] of screens) {

@@ -35,7 +35,6 @@ class Settings extends Page implements HasForms
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static ?string $navigationLabel = 'Settings';
 
     protected static ?int $navigationSort = 90;
 
@@ -48,6 +47,11 @@ class Settings extends Page implements HasForms
      * Settings decide what every customer sees on the public site, so they are
      * limited to the tenant's own administrators.
      */
+    public static function getNavigationLabel(): string
+    {
+        return __('Settings');
+    }
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -78,36 +82,36 @@ class Settings extends Page implements HasForms
                 Tabs::make()->tabs([
                     Tabs\Tab::make('Website')->schema([
                         Section::make('Identity')->columns(2)->schema([
-                            TextInput::make('site_name')->label('Site name')->required()->maxLength(100),
+                            TextInput::make('site_name')->label(__('Site name'))->required()->maxLength(100),
                             TextInput::make('tagline')->maxLength(150),
                             FileUpload::make('logo_path')
-                                ->label('Logo')
+                                ->label(__('Logo'))
                                 ->image()
                                 // Tenant-scoped directory: one operator's
                                 // uploads must never land in another's folder.
                                 ->directory('branding/' . $this->tenantId())
                                 ->maxSize(1024),
                             FileUpload::make('favicon_path')
-                                ->label('Favicon')
+                                ->label(__('Favicon'))
                                 ->image()
                                 ->directory('branding/' . $this->tenantId())
                                 ->maxSize(256),
                         ]),
                         Section::make('Contact')->columns(3)->schema([
-                            TextInput::make('contact_email')->label('Email')->email()->maxLength(150),
-                            TextInput::make('contact_phone')->label('Phone')->tel()->maxLength(40),
-                            TextInput::make('contact_address')->label('Address')->maxLength(250),
+                            TextInput::make('contact_email')->label(__('Email'))->email()->maxLength(150),
+                            TextInput::make('contact_phone')->label(__('Phone'))->tel()->maxLength(40),
+                            TextInput::make('contact_address')->label(__('Address'))->maxLength(250),
                         ]),
                     ]),
 
                     Tabs\Tab::make('Social media')->schema([
                         Section::make('Profile links')->columns(2)->schema([
-                            TextInput::make('social_facebook')->label('Facebook')->url()->maxLength(200),
-                            TextInput::make('social_instagram')->label('Instagram')->url()->maxLength(200),
-                            TextInput::make('social_x')->label('X')->url()->maxLength(200),
-                            TextInput::make('social_youtube')->label('YouTube')->url()->maxLength(200),
+                            TextInput::make('social_facebook')->label(__('Facebook'))->url()->maxLength(200),
+                            TextInput::make('social_instagram')->label(__('Instagram'))->url()->maxLength(200),
+                            TextInput::make('social_x')->label(__('X'))->url()->maxLength(200),
+                            TextInput::make('social_youtube')->label(__('YouTube'))->url()->maxLength(200),
                             TextInput::make('social_whatsapp')
-                                ->label('WhatsApp number')
+                                ->label(__('WhatsApp number'))
                                 ->tel()
                                 ->helperText('Digits only, including country code.')
                                 ->maxLength(40),
@@ -128,13 +132,13 @@ class Settings extends Page implements HasForms
                             // out-of-scope item (spec A-001), so this records
                             // the display currency only.
                             TextInput::make('currency')
-                                ->label('Currency (ISO 4217)')
+                                ->label(__('Currency (ISO 4217)'))
                                 ->required()
                                 ->minLength(3)
                                 ->maxLength(3)
                                 ->helperText('Display currency. Changing this does not convert stored amounts.'),
                             Select::make('default_locale')
-                                ->label('Default language')
+                                ->label(__('Default language'))
                                 ->options(['en' => 'English', 'ar' => 'العربية'])
                                 ->required(),
                         ]),
@@ -142,8 +146,8 @@ class Settings extends Page implements HasForms
 
                     Tabs\Tab::make('Email')->schema([
                         Section::make('Sender identity')->columns(2)->schema([
-                            TextInput::make('mail_from_name')->label('From name')->maxLength(100),
-                            TextInput::make('mail_from_address')->label('From address')->email()->maxLength(150),
+                            TextInput::make('mail_from_name')->label(__('From name'))->maxLength(100),
+                            TextInput::make('mail_from_address')->label(__('From address'))->email()->maxLength(150),
                         ])->description(
                             'SMTP host, port and credentials are configured in the deployment environment, '
                             . 'never in the panel — no one should be able to read or change a mail secret from a browser.'

@@ -27,7 +27,6 @@ class CounterSales extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shopping-cart';
 
-    protected static ?string $navigationLabel = 'Counter Sales';
 
     protected static ?string $title = 'Counter Sales';
 
@@ -57,6 +56,11 @@ class CounterSales extends Page
     // ── Completed sale (printable ticket) ─────────────────────────
     /** @var array<string, mixed>|null */
     public ?array $lastSale = null;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Counter Sales');
+    }
 
     public function updatedTripId(): void
     {

@@ -25,7 +25,7 @@ class HomepageSectionForm
                     ])
                     ->required(),
                 KeyValue::make('content')
-                    ->label('Section Content (JSON key-value pairs)')
+                    ->label(__('Section Content (JSON key-value pairs)'))
                     ->required(),
                 TextInput::make('sort_order')
                     ->numeric()

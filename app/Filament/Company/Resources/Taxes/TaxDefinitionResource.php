@@ -17,7 +17,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Modules\Finance\Models\TaxDefinition;
-use UnitEnum;
 
 class TaxDefinitionResource extends Resource
 {
@@ -25,28 +24,47 @@ class TaxDefinitionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCurrencyDollar;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Finance';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Tax Definitions');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Tax Definition');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Tax Definitions');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Finance');
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Name')
+                    ->label(__('Name'))
                     ->required()
                     ->maxLength(255),
                 TextInput::make('name_ar')
-                    ->label('Name (Arabic)')
+                    ->label(__('Name (Arabic)'))
                     ->maxLength(255),
                 TextInput::make('percentage')
-                    ->label('Percentage (basis points)')
+                    ->label(__('Percentage (basis points)'))
                     ->helperText('e.g. 1400 = 14%')
                     ->numeric()
                     ->required()
                     ->minValue(0)
                     ->maxValue(10000),
                 Toggle::make('is_active')
-                    ->label('Active')
+                    ->label(__('Active'))
                     ->default(true),
             ]);
     }
@@ -58,12 +76,12 @@ class TaxDefinitionResource extends Resource
                 TextColumn::make('name')
                     ->searchable(),
                 TextColumn::make('name_ar')
-                    ->label('Arabic'),
+                    ->label(__('Arabic')),
                 TextColumn::make('percentage')
-                    ->label('Rate')
+                    ->label(__('Rate'))
                     ->formatStateUsing(fn (int $state): string => ($state / 100) . '%'),
                 ToggleColumn::make('is_active')
-                    ->label('Active'),
+                    ->label(__('Active')),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable(),

@@ -26,7 +26,10 @@ class TodayOverview extends StatsOverviewWidget
 {
     protected static ?int $sort = -20;
 
-    protected ?string $heading = 'Today';
+    public function getHeading(): string
+    {
+        return __('Today');
+    }
 
     /**
      * Statuses that represent a ticket someone actually owes or has paid for.
@@ -54,24 +57,24 @@ class TodayOverview extends StatsOverviewWidget
         );
 
         return [
-            Stat::make('Trips today', (string) $data['trips'])
-                ->description('Scheduled, excluding cancelled')
+            Stat::make(__('Trips today'), (string) $data['trips'])
+                ->description(__('Scheduled, excluding cancelled'))
                 ->color('info'),
 
-            Stat::make('Tickets booked today', (string) $data['tickets'])
-                ->description('Confirmed, boarded or completed')
+            Stat::make(__('Tickets booked today'), (string) $data['tickets'])
+                ->description(__('Confirmed, boarded or completed'))
                 ->color('success'),
 
-            Stat::make('Takings today', Money::fromPiastres($data['revenue'])->format())
-                ->description('Total of today\'s ticket sales')
+            Stat::make(__('Takings today'), Money::fromPiastres($data['revenue'])->format())
+                ->description(__('Total of today\'s ticket sales'))
                 ->color('success'),
 
-            Stat::make('Passengers travelling today', (string) $data['passengers'])
-                ->description('Seats sold on today\'s departures')
+            Stat::make(__('Passengers travelling today'), (string) $data['passengers'])
+                ->description(__('Seats sold on today\'s departures'))
                 ->color('info'),
 
-            Stat::make('Dormant passengers', (string) $data['dormant'])
-                ->description('Registered, never booked')
+            Stat::make(__('Dormant passengers'), (string) $data['dormant'])
+                ->description(__('Registered, never booked'))
                 ->color('gray'),
         ];
     }

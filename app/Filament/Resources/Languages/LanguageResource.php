@@ -15,7 +15,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use UnitEnum;
 
 class LanguageResource extends Resource
 {
@@ -23,9 +22,28 @@ class LanguageResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGlobeAlt;
 
-    protected static UnitEnum|string|null $navigationGroup = 'Localization';
 
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Languages');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Language');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Languages');
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return __('Localization');
+    }
 
     public static function form(Schema $schema): Schema
     {

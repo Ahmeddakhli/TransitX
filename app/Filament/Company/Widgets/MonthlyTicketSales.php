@@ -22,7 +22,10 @@ class MonthlyTicketSales extends ChartWidget
 {
     protected static ?int $sort = -10;
 
-    protected ?string $heading = 'Tickets and revenue by month';
+    public function getHeading(): string
+    {
+        return __('Tickets and revenue by month');
+    }
 
     protected int|string|array $columnSpan = 'full';
 
@@ -50,7 +53,7 @@ class MonthlyTicketSales extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label' => 'Tickets',
+                    'label' => __('Tickets'),
                     'data' => $series['tickets'],
                     'borderColor' => 'rgb(14, 165, 233)',
                     'backgroundColor' => 'rgba(14, 165, 233, 0.15)',
@@ -58,7 +61,7 @@ class MonthlyTicketSales extends ChartWidget
                     'fill' => true,
                 ],
                 [
-                    'label' => 'Revenue (EGP)',
+                    'label' => __('Revenue (EGP)'),
                     'data' => $series['revenue'],
                     'borderColor' => 'rgb(16, 185, 129)',
                     'backgroundColor' => 'rgba(16, 185, 129, 0.15)',

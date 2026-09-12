@@ -16,12 +16,12 @@ class PassengerInfolist
             Section::make('Passenger')
                 ->columns(3)
                 ->schema([
-                    TextEntry::make('user.name')->label('Name'),
-                    TextEntry::make('user.phone')->label('Phone')->placeholder('—'),
-                    TextEntry::make('user.email')->label('Email')->placeholder('—'),
+                    TextEntry::make('user.name')->label(__('Name')),
+                    TextEntry::make('user.phone')->label(__('Phone'))->placeholder('—'),
+                    TextEntry::make('user.email')->label(__('Email'))->placeholder('—'),
                     TextEntry::make('gender')->badge()->placeholder('—'),
-                    TextEntry::make('date_of_birth')->label('Date of birth')->date()->placeholder('—'),
-                    TextEntry::make('created_at')->label('Registered')->date('Y-m-d'),
+                    TextEntry::make('date_of_birth')->label(__('Date of birth'))->date()->placeholder('—'),
+                    TextEntry::make('created_at')->label(__('Registered'))->date('Y-m-d'),
                 ]),
         ]);
     }

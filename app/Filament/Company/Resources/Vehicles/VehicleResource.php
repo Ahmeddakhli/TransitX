@@ -24,6 +24,21 @@ class VehicleResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Vehicles');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Vehicle');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Vehicles');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return VehicleForm::configure($schema);

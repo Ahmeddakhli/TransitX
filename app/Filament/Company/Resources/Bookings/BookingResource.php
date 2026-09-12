@@ -34,11 +34,25 @@ class BookingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
 
-    protected static ?string $navigationLabel = 'Tickets';
 
     protected static ?string $recordTitleAttribute = 'reference_number';
 
     protected static ?int $navigationSort = 5;
+
+    public static function getModelLabel(): string
+    {
+        return __('Ticket');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Tickets');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Tickets');
+    }
 
     public static function infolist(Schema $schema): Schema
     {

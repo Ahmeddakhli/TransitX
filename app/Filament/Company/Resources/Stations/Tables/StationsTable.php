@@ -18,7 +18,7 @@ class StationsTable
         return $table
             ->columns([
                 TextColumn::make('id')
-                    ->label('ID')
+                    ->label(__('ID'))
                     ->searchable(),
                 TextColumn::make('city.name')
                     ->searchable(),

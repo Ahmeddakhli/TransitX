@@ -26,7 +26,6 @@ class PlatformReports extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-chart-bar';
 
-    protected static ?string $navigationLabel = 'Platform Reports';
 
     protected static ?string $title = 'Platform Reports';
 
@@ -62,6 +61,11 @@ class PlatformReports extends Page
         'drivers' => [],
         'vehicles' => [],
     ];
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Platform Reports');
+    }
 
     public function mount(): void
     {
@@ -105,20 +109,20 @@ class PlatformReports extends Page
     {
         $actions = [
             Action::make('generate')
-                ->label('Generate Report')
+                ->label(__('Generate Report'))
                 ->icon('heroicon-o-play')
                 ->action('generateReport'),
         ];
 
         if ($this->reportData !== null) {
             $actions[] = Action::make('exportCsv')
-                ->label('Export CSV')
+                ->label(__('Export CSV'))
                 ->icon('heroicon-o-table-cells')
                 ->color('success')
                 ->action('exportCsv');
 
             $actions[] = Action::make('exportPdf')
-                ->label('Export PDF')
+                ->label(__('Export PDF'))
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('danger')
                 ->action('exportPdf');

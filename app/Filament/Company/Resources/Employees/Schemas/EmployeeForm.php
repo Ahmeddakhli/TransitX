@@ -20,7 +20,7 @@ class EmployeeForm
                     ->relationship('branch', 'name')
                     ->required(),
                 Select::make('user_id')
-                    ->label('User')
+                    ->label(__('User'))
                     ->options(
                         // Only users not already employed anywhere — never
                         // expose another tenant's staff in the dropdown.

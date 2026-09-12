@@ -41,7 +41,7 @@ class TripsTable
                     ->badge()
                     ->sortable(),
                 TextColumn::make('tripTemplate.id')
-                    ->label('Template')
+                    ->label(__('Template'))
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([

@@ -25,7 +25,6 @@ class AnalyticsDashboard extends Page
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-chart-bar';
 
-    protected static ?string $navigationLabel = 'Analytics';
 
     protected static ?string $title = 'Analytics Dashboard';
 
@@ -63,11 +62,16 @@ class AnalyticsDashboard extends Page
      */
     public float $occupancyRate = 0.0;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Analytics');
+    }
+
     protected function getHeaderActions(): array
     {
         return [
             Action::make('refresh')
-                ->label('Refresh')
+                ->label(__('Refresh'))
                 ->icon('heroicon-o-arrow-path')
                 ->action('loadTodayStats'),
         ];

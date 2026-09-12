@@ -27,6 +27,21 @@ class InquiryResource extends Resource
      * ViewInquiry and EditInquiry previously rendered empty pages, so a contact
      * message could be listed but never actually read.
      */
+    public static function getNavigationLabel(): string
+    {
+        return __('Inquiries');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Inquiry');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Inquiries');
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
@@ -41,8 +56,8 @@ class InquiryResource extends Resource
             Section::make('Message')
                 ->schema([
                     TextEntry::make('subject')->placeholder('—'),
-                    TextEntry::make('message')->label('')->prose()->placeholder('—'),
-                    TextEntry::make('created_at')->label('Received')->dateTime('Y-m-d H:i'),
+                    TextEntry::make('message')->label(__(''))->prose()->placeholder('—'),
+                    TextEntry::make('created_at')->label(__('Received'))->dateTime('Y-m-d H:i'),
                 ]),
         ]);
     }

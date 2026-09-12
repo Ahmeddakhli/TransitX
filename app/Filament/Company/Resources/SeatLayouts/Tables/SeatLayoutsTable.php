@@ -23,7 +23,7 @@ class SeatLayoutsTable
                 TextColumn::make('decks')
                     ->sortable(),
                 TextColumn::make('grid')
-                    ->label('Seats')
+                    ->label(__('Seats'))
                     ->formatStateUsing(static fn ($state): string => (string) count(array_filter((array) $state, static fn (array $cell): bool => ($cell['element'] ?? '') === 'seat'))),
                 IconColumn::make('is_active')
                     ->boolean(),

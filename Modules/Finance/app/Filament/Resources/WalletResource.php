@@ -26,23 +26,38 @@ class WalletResource extends Resource
     /**
      * ViewWallet previously rendered an empty page.
      */
+    public static function getNavigationLabel(): string
+    {
+        return __('Wallets');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Wallet');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Wallets');
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
             Section::make('Wallet')
                 ->columns(3)
                 ->schema([
-                    TextEntry::make('owner_type')->label('Owner type')->badge(),
-                    TextEntry::make('owner_id')->label('Owner id')->copyable(),
+                    TextEntry::make('owner_type')->label(__('Owner type'))->badge(),
+                    TextEntry::make('owner_id')->label(__('Owner id'))->copyable(),
                     TextEntry::make('currency'),
                     TextEntry::make('balance')
-                        ->label('Available balance')
+                        ->label(__('Available balance'))
                         ->weight('bold')
                         ->formatStateUsing(fn (?int $state, Wallet $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
                     TextEntry::make('reserved_balance')
-                        ->label('Reserved')
+                        ->label(__('Reserved'))
                         ->formatStateUsing(fn (?int $state, Wallet $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
-                    TextEntry::make('created_at')->label('Opened')->dateTime('Y-m-d H:i'),
+                    TextEntry::make('created_at')->label(__('Opened'))->dateTime('Y-m-d H:i'),
                 ]),
         ]);
     }

@@ -24,28 +24,28 @@ class SalesAgentForm
                     ->required()
                     ->maxLength(20),
                 Select::make('user_id')
-                    ->label('Login user')
+                    ->label(__('Login user'))
                     ->relationship('user', 'email')
                     ->searchable()
                     ->required(),
                 Select::make('branch_id')
-                    ->label('Home branch')
+                    ->label(__('Home branch'))
                     ->options(fn (): array => Branch::query()->pluck('name', 'id')->all())
                     ->nullable(),
                 TextInput::make('commission_percent')
-                    ->label('Commission % (basis points, 500 = 5%)')
+                    ->label(__('Commission % (basis points, 500 = 5%)'))
                     ->numeric()
                     ->required()
                     ->minValue(0)
                     ->maxValue(10000),
                 TextInput::make('max_discount_percent')
-                    ->label('Max discount % (basis points)')
+                    ->label(__('Max discount % (basis points)'))
                     ->numeric()
                     ->default(0)
                     ->minValue(0)
                     ->maxValue(10000),
                 TextInput::make('national_id')
-                    ->label('National ID')
+                    ->label(__('National ID'))
                     ->maxLength(30),
                 Select::make('status')
                     ->options([

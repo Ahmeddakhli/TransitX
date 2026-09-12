@@ -26,16 +26,16 @@ class PassengersRelationManager extends RelationManager
             ->defaultSort('seat.seat_number')
             ->columns([
                 TextColumn::make('reference_number')
-                    ->label('Reference')
+                    ->label(__('Reference'))
                     ->searchable(),
                 TextColumn::make('seat.seat_number')
-                    ->label('Seat')
+                    ->label(__('Seat'))
                     ->sortable(),
                 TextColumn::make('passenger.user.name')
-                    ->label('Passenger')
+                    ->label(__('Passenger'))
                     ->searchable(),
                 TextColumn::make('passenger.user.phone')
-                    ->label('Phone'),
+                    ->label(__('Phone')),
                 TextColumn::make('status')
                     ->badge(),
             ])

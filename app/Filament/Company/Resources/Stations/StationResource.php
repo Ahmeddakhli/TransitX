@@ -27,6 +27,21 @@ class StationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Stations');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Station');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Stations');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return StationForm::configure($schema);

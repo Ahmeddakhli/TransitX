@@ -22,7 +22,6 @@ class ReportBuilder extends Page
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-document-chart-bar';
 
-    protected static ?string $navigationLabel = 'Reports';
 
     protected static ?string $title = 'Report Builder';
 
@@ -55,6 +54,11 @@ class ReportBuilder extends Page
         'vehicles' => [],
     ];
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Reports');
+    }
+
     public function mount(ReportBuilderService $service): void
     {
         $this->dateFrom = now()->subDays(30)->toDateString();
@@ -66,20 +70,20 @@ class ReportBuilder extends Page
     {
         $actions = [
             Action::make('generate')
-                ->label('Generate Report')
+                ->label(__('Generate Report'))
                 ->icon('heroicon-o-play')
                 ->action('generateReport'),
         ];
 
         if ($this->reportData !== null) {
             $actions[] = Action::make('exportPdf')
-                ->label('Export PDF')
+                ->label(__('Export PDF'))
                 ->icon('heroicon-o-document-arrow-down')
                 ->color('danger')
                 ->action('exportPdf');
 
             $actions[] = Action::make('exportCsv')
-                ->label('Export CSV')
+                ->label(__('Export CSV'))
                 ->icon('heroicon-o-table-cells')
                 ->color('success')
                 ->action('exportCsv');

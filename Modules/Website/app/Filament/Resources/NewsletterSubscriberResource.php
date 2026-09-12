@@ -25,6 +25,21 @@ class NewsletterSubscriberResource extends Resource
     /**
      * ViewNewsletterSubscriber previously rendered an empty page.
      */
+    public static function getNavigationLabel(): string
+    {
+        return __('Newsletter Subscribers');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Newsletter Subscriber');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Newsletter Subscribers');
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
@@ -32,7 +47,7 @@ class NewsletterSubscriberResource extends Resource
                 ->columns(2)
                 ->schema([
                     TextEntry::make('email')->copyable(),
-                    TextEntry::make('created_at')->label('Subscribed')->dateTime('Y-m-d H:i'),
+                    TextEntry::make('created_at')->label(__('Subscribed'))->dateTime('Y-m-d H:i'),
                 ]),
         ]);
     }

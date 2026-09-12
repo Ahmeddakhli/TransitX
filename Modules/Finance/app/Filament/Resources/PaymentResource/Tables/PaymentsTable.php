@@ -14,7 +14,7 @@ class PaymentsTable
         return $table
             ->columns([
                 TextColumn::make('id')
-                    ->label('ID')
+                    ->label(__('ID'))
                     ->searchable(),
                 TextColumn::make('wallet_id')
                     ->searchable()

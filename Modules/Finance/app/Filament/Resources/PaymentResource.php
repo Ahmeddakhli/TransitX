@@ -27,16 +27,31 @@ class PaymentResource extends Resource
      * ViewPayment previously rendered an empty page: form() returned the bare
      * schema and no infolist was declared.
      */
+    public static function getNavigationLabel(): string
+    {
+        return __('Payments');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Payment');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Payments');
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
             Section::make('Payment')
                 ->columns(3)
                 ->schema([
-                    TextEntry::make('id')->label('Payment id')->copyable(),
+                    TextEntry::make('id')->label(__('Payment id'))->copyable(),
                     TextEntry::make('status')->badge(),
                     TextEntry::make('amount')
-                        ->label('Amount')
+                        ->label(__('Amount'))
                         // Explicit local rather than `$record->wallet?->currency`:
                         // larastan's belongsTo nullability inference flip-flops
                         // between runs, so flow narrowing keeps this stable.
@@ -49,8 +64,8 @@ class PaymentResource extends Resource
                             )->format();
                         }),
                     TextEntry::make('gateway')->badge(),
-                    TextEntry::make('gateway_reference')->label('Gateway reference')->placeholder('—')->copyable(),
-                    TextEntry::make('created_at')->label('Received')->dateTime('Y-m-d H:i'),
+                    TextEntry::make('gateway_reference')->label(__('Gateway reference'))->placeholder('—')->copyable(),
+                    TextEntry::make('created_at')->label(__('Received'))->dateTime('Y-m-d H:i'),
                 ]),
 
             Section::make('Gateway response')
@@ -60,7 +75,7 @@ class PaymentResource extends Resource
                     // formatted JSON rather than a key/value grid because its
                     // shape differs per gateway.
                     TextEntry::make('gateway_response')
-                        ->label('')
+                        ->label(__(''))
                         ->placeholder('—')
                         ->formatStateUsing(fn (mixed $state): string => $state === null
                             ? '—'

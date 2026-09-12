@@ -22,6 +22,21 @@ class TenantResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Tenants');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Tenant');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Tenants');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return TenantForm::configure($schema);

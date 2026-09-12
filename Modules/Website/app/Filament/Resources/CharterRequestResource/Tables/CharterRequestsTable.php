@@ -22,13 +22,13 @@ class CharterRequestsTable
                 TextColumn::make('phone')
                     ->searchable(),
                 TextColumn::make('passenger_count')
-                    ->label('Pax')
+                    ->label(__('Pax'))
                     ->sortable(),
                 TextColumn::make('originStation.name')
-                    ->label('From')
+                    ->label(__('From'))
                     ->placeholder('—'),
                 TextColumn::make('destinationStation.name')
-                    ->label('To')
+                    ->label(__('To'))
                     ->placeholder('—'),
                 TextColumn::make('travel_date')
                     ->date()

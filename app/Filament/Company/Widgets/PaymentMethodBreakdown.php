@@ -17,7 +17,10 @@ class PaymentMethodBreakdown extends ChartWidget
 {
     protected static ?int $sort = -9;
 
-    protected ?string $heading = 'Takings by payment method (last 30 days)';
+    public function getHeading(): string
+    {
+        return __('Takings by payment method (last 30 days)');
+    }
 
     private const PAID_STATUSES = [
         BookingStatus::Confirmed,
@@ -65,7 +68,7 @@ class PaymentMethodBreakdown extends ChartWidget
 
         return [
             'datasets' => [[
-                'label' => 'EGP',
+                'label' => __('EGP'),
                 'data' => $series['values'],
                 'backgroundColor' => [
                     'rgb(14, 165, 233)',

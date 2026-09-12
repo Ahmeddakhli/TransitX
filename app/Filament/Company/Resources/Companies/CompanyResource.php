@@ -24,6 +24,21 @@ class CompanyResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Companies');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Company');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Companies');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return CompanyForm::configure($schema);

@@ -34,6 +34,21 @@ class PassengerResource extends Resource
 
     protected static ?int $navigationSort = 6;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Passengers');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Passenger');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Passengers');
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return PassengerInfolist::configure($schema);

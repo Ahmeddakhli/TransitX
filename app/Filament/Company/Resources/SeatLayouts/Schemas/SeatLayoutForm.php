@@ -25,7 +25,7 @@ class SeatLayoutForm
                     ->maxValue(10)
                     ->required(),
                 KeyValue::make('grid')
-                    ->label('Seat Grid')
+                    ->label(__('Seat Grid'))
                     ->keyLabel('Cell')
                     ->valueLabel('Element')
                     ->columnSpanFull(),

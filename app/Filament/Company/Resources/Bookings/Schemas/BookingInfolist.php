@@ -25,53 +25,53 @@ class BookingInfolist
             Section::make('Ticket')
                 ->columns(3)
                 ->schema([
-                    TextEntry::make('reference_number')->label('Reference')->copyable(),
+                    TextEntry::make('reference_number')->label(__('Reference'))->copyable(),
                     TextEntry::make('status')->badge(),
-                    TextEntry::make('created_at')->label('Booked at')->dateTime('Y-m-d H:i'),
+                    TextEntry::make('created_at')->label(__('Booked at'))->dateTime('Y-m-d H:i'),
                 ]),
 
             Section::make('Passenger')
                 ->columns(3)
                 ->schema([
-                    TextEntry::make('passenger.user.name')->label('Name')->placeholder('—'),
-                    TextEntry::make('passenger.user.phone')->label('Phone')->placeholder('—'),
-                    TextEntry::make('passenger.user.email')->label('Email')->placeholder('—'),
+                    TextEntry::make('passenger.user.name')->label(__('Name'))->placeholder('—'),
+                    TextEntry::make('passenger.user.phone')->label(__('Phone'))->placeholder('—'),
+                    TextEntry::make('passenger.user.email')->label(__('Email'))->placeholder('—'),
                 ]),
 
             Section::make('Journey')
                 ->columns(3)
                 ->schema([
-                    TextEntry::make('trip.reference_number')->label('Trip'),
-                    TextEntry::make('trip.route.name')->label('Route')->placeholder('—'),
-                    TextEntry::make('trip.departure_date')->label('Departure')->date(),
-                    TextEntry::make('seat.label')->label('Seat')->placeholder('—'),
-                    TextEntry::make('pickupStop.station.name')->label('Pickup')->placeholder('—'),
-                    TextEntry::make('dropoffStop.station.name')->label('Drop-off')->placeholder('—'),
+                    TextEntry::make('trip.reference_number')->label(__('Trip')),
+                    TextEntry::make('trip.route.name')->label(__('Route'))->placeholder('—'),
+                    TextEntry::make('trip.departure_date')->label(__('Departure'))->date(),
+                    TextEntry::make('seat.label')->label(__('Seat'))->placeholder('—'),
+                    TextEntry::make('pickupStop.station.name')->label(__('Pickup'))->placeholder('—'),
+                    TextEntry::make('dropoffStop.station.name')->label(__('Drop-off'))->placeholder('—'),
                 ]),
 
             Section::make('Payment')
                 ->columns(3)
                 ->schema([
-                    TextEntry::make('payment_method')->label('Method')->badge(),
+                    TextEntry::make('payment_method')->label(__('Method'))->badge(),
                     // Integer piastres throughout — formatted, never divided
                     // into a float.
-                    TextEntry::make('fare_amount')->label('Fare')
+                    TextEntry::make('fare_amount')->label(__('Fare'))
                         ->formatStateUsing(fn (?int $state, Booking $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
-                    TextEntry::make('discount_amount')->label('Discount')
+                    TextEntry::make('discount_amount')->label(__('Discount'))
                         ->formatStateUsing(fn (?int $state, Booking $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
-                    TextEntry::make('tax_amount')->label('Tax')
+                    TextEntry::make('tax_amount')->label(__('Tax'))
                         ->formatStateUsing(fn (?int $state, Booking $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
-                    TextEntry::make('total_amount')->label('Total')->weight('bold')
+                    TextEntry::make('total_amount')->label(__('Total'))->weight('bold')
                         ->formatStateUsing(fn (?int $state, Booking $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
-                    TextEntry::make('paid_amount')->label('Paid')
+                    TextEntry::make('paid_amount')->label(__('Paid'))
                         ->formatStateUsing(fn (?int $state, Booking $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
-                    TextEntry::make('refunded_amount')->label('Refunded')
+                    TextEntry::make('refunded_amount')->label(__('Refunded'))
                         ->formatStateUsing(fn (?int $state, Booking $record): string => Money::fromPiastres((int) $state, $record->currency)->format()),
                     // placeholder(), not default(): default() substitutes the
                     // string *before* the dateTime formatter runs, so Carbon
                     // would try to parse the em dash and 500 the page.
-                    TextEntry::make('pay_later_expires_at')->label('Pay-later cutoff')->dateTime('Y-m-d H:i')->placeholder('—'),
-                    TextEntry::make('cancellation_reason')->label('Cancellation reason')->placeholder('—'),
+                    TextEntry::make('pay_later_expires_at')->label(__('Pay-later cutoff'))->dateTime('Y-m-d H:i')->placeholder('—'),
+                    TextEntry::make('cancellation_reason')->label(__('Cancellation reason'))->placeholder('—'),
                 ]),
         ]);
     }

@@ -23,7 +23,6 @@ class DriverPerformance extends Page
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-user-group';
 
-    protected static ?string $navigationLabel = 'Driver Performance';
 
     protected static ?string $title = 'Driver Performance';
 
@@ -51,7 +50,7 @@ class DriverPerformance extends Page
     {
         return [
             Action::make('refresh')
-                ->label('Refresh')
+                ->label(__('Refresh'))
                 ->icon('heroicon-o-arrow-path')
                 ->action('loadStats'),
         ];

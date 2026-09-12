@@ -19,7 +19,6 @@ class DailyCounterReport extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-banknotes';
 
-    protected static ?string $navigationLabel = 'Daily Counter Report';
 
     protected static ?string $title = 'Daily Counter Report';
 
@@ -28,6 +27,11 @@ class DailyCounterReport extends Page
     protected static ?int $navigationSort = 21;
 
     public string $date = '';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Daily Counter Report');
+    }
 
     public function mount(): void
     {

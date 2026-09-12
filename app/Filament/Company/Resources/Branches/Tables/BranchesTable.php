@@ -21,7 +21,7 @@ class BranchesTable
         return $table
             ->columns([
                 TextColumn::make('id')
-                    ->label('ID')
+                    ->label(__('ID'))
                     ->searchable(),
                 TextColumn::make('company.name')
                     ->searchable(),

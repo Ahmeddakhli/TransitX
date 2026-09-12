@@ -80,7 +80,11 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    // Arabic-first: TransitX serves an Egyptian market, so Arabic is the
+    // product's primary language rather than a translation of English. The
+    // fallback stays English so a missing Arabic key degrades to readable text
+    // instead of printing the raw key at a customer.
+    'locale' => env('APP_LOCALE', 'ar'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

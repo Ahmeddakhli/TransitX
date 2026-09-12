@@ -28,14 +28,14 @@ class SalesAgentsTable
                 TextColumn::make('phone')
                     ->searchable(),
                 TextColumn::make('branch.name')
-                    ->label('Branch')
+                    ->label(__('Branch'))
                     ->placeholder('—'),
                 TextColumn::make('commission_percent')
-                    ->label('Commission')
+                    ->label(__('Commission'))
                     ->formatStateUsing(fn (int $state): string => number_format($state / 100, 2).'%')
                     ->sortable(),
                 TextColumn::make('unsettled_balance')
-                    ->label('Unsettled balance')
+                    ->label(__('Unsettled balance'))
                     ->state(fn (SalesAgent $record): string => Money::fromPiastres($record->unsettledBalance())->format()),
                 TextColumn::make('status')
                     ->badge()
@@ -44,7 +44,7 @@ class SalesAgentsTable
             ->recordActions([
                 EditAction::make(),
                 Action::make('approveSettlement')
-                    ->label('Settle balance')
+                    ->label(__('Settle balance'))
                     ->icon('heroicon-o-banknotes')
                     ->color('success')
                     ->visible(fn (): bool => auth()->user()?->hasRole(RoleName::Accountant->value) === true
@@ -54,7 +54,7 @@ class SalesAgentsTable
                         .' and mark all unsettled commission entries as settled. This cannot be undone.')
                     ->schema([
                         Textarea::make('notes')
-                            ->label('Settlement notes')
+                            ->label(__('Settlement notes'))
                             ->rows(2),
                     ])
                     ->action(function (SalesAgent $record, array $data): void {

@@ -17,7 +17,10 @@ class BookingsRelationManager extends RelationManager
 {
     protected static string $relationship = 'bookings';
 
-    protected static ?string $title = 'Booking history';
+    public static function getTitle(\Illuminate\Database\Eloquent\Model $ownerRecord, string $pageClass): string
+    {
+        return __('Booking history');
+    }
 
     public function table(Table $table): Table
     {
@@ -29,16 +32,16 @@ class BookingsRelationManager extends RelationManager
                 'seat:id,label',
             ]))
             ->columns([
-                TextColumn::make('reference_number')->label('Reference')->searchable(),
-                TextColumn::make('trip.route.name')->label('Route')->placeholder('—'),
-                TextColumn::make('trip.departure_date')->label('Departure')->date('Y-m-d')->placeholder('—'),
-                TextColumn::make('seat.label')->label('Seat')->placeholder('—'),
+                TextColumn::make('reference_number')->label(__('Reference'))->searchable(),
+                TextColumn::make('trip.route.name')->label(__('Route'))->placeholder('—'),
+                TextColumn::make('trip.departure_date')->label(__('Departure'))->date('Y-m-d')->placeholder('—'),
+                TextColumn::make('seat.label')->label(__('Seat'))->placeholder('—'),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('total_amount')
-                    ->label('Total')
+                    ->label(__('Total'))
                     ->formatStateUsing(fn (?int $state, Booking $record): string => Money::fromPiastres((int) $state, $record->currency)->format())
                     ->alignEnd(),
-                TextColumn::make('created_at')->label('Booked')->dateTime('Y-m-d H:i')->sortable(),
+                TextColumn::make('created_at')->label(__('Booked'))->dateTime('Y-m-d H:i')->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->headerActions([])

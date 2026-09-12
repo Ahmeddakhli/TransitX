@@ -24,6 +24,21 @@ class RouteResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Routes');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Route');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Routes');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return RouteForm::configure($schema);

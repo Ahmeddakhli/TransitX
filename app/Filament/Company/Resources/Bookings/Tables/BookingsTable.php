@@ -47,22 +47,22 @@ class BookingsTable
         return $table
             ->columns([
                 TextColumn::make('reference_number')
-                    ->label('Reference')
+                    ->label(__('Reference'))
                     ->searchable()
                     ->sortable()
                     ->copyable(),
                 TextColumn::make('passenger.user.name')
-                    ->label('Passenger')
+                    ->label(__('Passenger'))
                     ->searchable()
                     ->default('—'),
                 TextColumn::make('trip.reference_number')
-                    ->label('Trip')
+                    ->label(__('Trip'))
                     ->searchable(),
                 TextColumn::make('trip.route.name')
-                    ->label('Route')
+                    ->label(__('Route'))
                     ->default('—'),
                 TextColumn::make('seat.label')
-                    ->label('Seat')
+                    ->label(__('Seat'))
                     ->default('—'),
                 TextColumn::make('status')
                     ->badge()
@@ -76,18 +76,18 @@ class BookingsTable
                         default => 'gray',
                     }),
                 TextColumn::make('payment_method')
-                    ->label('Payment')
+                    ->label(__('Payment'))
                     ->badge()
                     ->sortable(),
                 // Money is stored as integer piastres; never format it as a
                 // float (ENG money rule).
                 TextColumn::make('total_amount')
-                    ->label('Total')
+                    ->label(__('Total'))
                     ->formatStateUsing(fn (?int $state, Booking $record): string => Money::fromPiastres((int) $state, $record->currency)->format())
                     ->sortable()
                     ->alignEnd(),
                 TextColumn::make('created_at')
-                    ->label('Booked')
+                    ->label(__('Booked'))
                     ->dateTime('Y-m-d H:i')
                     ->sortable(),
             ])
@@ -108,8 +108,8 @@ class BookingsTable
                     ->multiple(),
                 Filter::make('booked_between')
                     ->schema([
-                        \Filament\Forms\Components\DatePicker::make('from')->label('Booked from'),
-                        \Filament\Forms\Components\DatePicker::make('until')->label('Booked until'),
+                        \Filament\Forms\Components\DatePicker::make('from')->label(__('Booked from')),
+                        \Filament\Forms\Components\DatePicker::make('until')->label(__('Booked until')),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
@@ -125,7 +125,7 @@ class BookingsTable
                 // Cancellation goes through the domain Action so the refund,
                 // seat release and BookingCancelled event all happen.
                 Action::make('cancel')
-                    ->label('Cancel')
+                    ->label(__('Cancel'))
                     ->icon(Heroicon::OutlinedXCircle)
                     ->color('danger')
                     ->requiresConfirmation()
@@ -133,7 +133,7 @@ class BookingsTable
                     ->modalDescription('The seat is returned to sale. A wallet-paid ticket is refunded to the passenger wallet according to the cancellation policy.')
                     ->schema([
                         Textarea::make('reason')
-                            ->label('Reason')
+                            ->label(__('Reason'))
                             ->required()
                             ->maxLength(500),
                     ])

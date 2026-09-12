@@ -24,7 +24,21 @@ class SalesAgentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
-    protected static ?string $navigationLabel = 'Sales Agents';
+
+    public static function getModelLabel(): string
+    {
+        return __('Sales Agent');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Sales Agents');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Sales Agents');
+    }
 
     public static function form(Schema $schema): Schema
     {

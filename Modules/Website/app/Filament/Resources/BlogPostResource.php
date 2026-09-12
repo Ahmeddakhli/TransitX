@@ -22,6 +22,21 @@ class BlogPostResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNewspaper;
 
+    public static function getNavigationLabel(): string
+    {
+        return __('Blog Posts');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('Blog Post');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('Blog Posts');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return BlogPostForm::configure($schema);

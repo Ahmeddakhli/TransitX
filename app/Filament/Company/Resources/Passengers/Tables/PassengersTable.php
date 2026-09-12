@@ -18,26 +18,26 @@ class PassengersTable
         return $table
             ->columns([
                 TextColumn::make('user.name')
-                    ->label('Name')
+                    ->label(__('Name'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('user.phone')
-                    ->label('Phone')
+                    ->label(__('Phone'))
                     ->searchable(),
                 TextColumn::make('user.email')
-                    ->label('Email')
+                    ->label(__('Email'))
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('gender')
                     ->badge()
                     ->placeholder('—'),
                 TextColumn::make('bookings_count')
-                    ->label('Tickets')
+                    ->label(__('Tickets'))
                     ->counts('bookings')
                     ->sortable()
                     ->alignEnd(),
                 TextColumn::make('created_at')
-                    ->label('Registered')
+                    ->label(__('Registered'))
                     ->date('Y-m-d')
                     ->sortable(),
             ])
@@ -49,7 +49,7 @@ class PassengersTable
                 // The BUS365 dashboard counts "inactive users in the
                 // marketplace"; this is the list behind that number.
                 Filter::make('never_booked')
-                    ->label('Never booked')
+                    ->label(__('Never booked'))
                     ->query(fn (Builder $q): Builder => $q->doesntHave('bookings')),
             ])
             ->recordActions([

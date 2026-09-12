@@ -361,7 +361,10 @@ test('driver dashboard shows an empty state for users without a driver profile',
     Livewire::actingAs($user)
         ->test(\Modules\Website\Livewire\DriverDashboard::class)
         ->assertOk()
-        ->assertSee('No driver profile');
+        // Asserted through __() rather than as a literal: the suite runs
+        // Arabic-first, so a hardcoded English string would fail for the wrong
+        // reason while the page is behaving correctly.
+        ->assertSee(__('No driver profile'));
 });
 
 test('driver dashboard route requires authentication', function (): void {
