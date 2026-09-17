@@ -166,15 +166,37 @@ before any offline scanner is built. Still not fixed here: changing the payload 
 touches a mobile scanner that cannot be re-tested in this environment, and doing it
 blind risks breaking boarding for a benefit that is currently theoretical.
 
-### SEC-06 · Permissions declared but never enforced · **MEDIUM**
+### SEC-06 · Permissions declared but never enforced · **MEDIUM** — *audited, not exploitable*
 
 `spatie/laravel-permission` is installed and the `permissions` table migrated, but no
 permission is ever created, assigned or checked. Authorization is **role-name string
 matching** in `RoleScopedPolicy`.
 
-This is not currently exploitable — the role checks are correct and tested — but it
-means least privilege cannot be expressed. An operator cannot, for instance, grant an
-accountant refund rights without also granting everything else that role carries.
+**Audited 2026-09-17 specifically for an exploitable defect, and none was found.**
+The distinction being drawn: "the system is inflexible" is a product decision, while
+"a user can perform an operation they should not" is a bug. Only the first applies.
+
+| Check | Result |
+|---|---|
+| Company-panel resources with a policy | 14 of 14 |
+| Policies that actually resolve at runtime (`Gate::getPolicyFor`) | 11 of 11 models |
+| Custom company pages with `canAccess()` | 7 of 7 |
+| Policy-less models reachable by a tenant user | none — all 13 are on `/admin`, gated by `is_platform_admin` |
+| Managers who are not also readers | none |
+
+The runtime-resolution check is the one worth keeping. Filament grants **full**
+access to any model with no policy, so a policy that exists but was never registered
+is indistinguishable from one that permits everything — and module packages do not
+reliably get Laravel's auto-discovery. It is now a test rather than an assumption.
+
+Role separation between the middle roles was previously untested: a driver and a
+company admin were covered, nothing else. An accountant rewriting the timetable or a
+dispatcher reading the tax table would have passed every test that existed. Both are
+correctly denied, and `tests/Feature/RoleSeparationTest.php` pins it.
+
+**What remains is the flexibility gap, which is a business decision** (OPEN_QUESTIONS
+Q4): an operator cannot grant an accountant refund rights without also granting
+everything else that role carries.
 
 ### SEC-07 · Dev OTP path — **RESOLVED, finding was stale**
 

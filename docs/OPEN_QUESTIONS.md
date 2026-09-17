@@ -6,6 +6,23 @@ assumption is reversible and worth confirming.
 
 Technical questions answerable from the repository are deliberately absent.
 
+**None of these is resolved.** A question is closed only when the business
+decision is explicitly encoded in the repository or the specification — not
+when the groundwork to implement either answer happens to exist.
+
+| Q | Decision needed | Technical readiness | Blocked? |
+|---|---|---|---|
+| Q1 Refund destination when the provider cannot return it | **yes** | high — `RefundPaymentAction` needs one fallback branch | no, assumption in place |
+| Q2 Cancellation and refund fee policy | **yes** | high — the cutoff is already a constant | no |
+| Q3 Expenses and a general ledger | **yes** | none — no expense entity exists, by choice | no |
+| Q4 Custom roles and permissions | **yes** | high — one default-deny base class to change; **audited, no security defect** | no |
+| Q5 Per-tenant data export | **yes** | medium — platform backup exists; per-tenant export does not | no |
+| Q6 Erasure and retention | **yes** | medium — soft deletes throughout, no erasure routine | no |
+| Q7 Multi-currency | **yes** | low — `Money` is single-currency by design | no |
+
+Nothing here blocks release. Each has a working assumption already running in
+production code; the question is whether that assumption is the one you want.
+
 ---
 
 ## Q1 · Refunds — **IMPLEMENTED, one decision remains**
@@ -81,24 +98,53 @@ whether "profit" is a number the platform is allowed to state.
 
 ## Q4 · Should operators be able to define their own roles and permissions?
 
-**Why it matters.** `spatie/laravel-permission` is installed and migrated, but **not a
-single permission is ever created, assigned or checked**. Authorization is role-name
-matching against a hardcoded six-value enum. Bus365 ships Role List, Permission List
-and Menu List screens. Today an operator cannot grant an accountant refund rights
-without granting everything else that role carries.
+**Audited 2026-09-17 for a security defect, separately from the business
+question.** Those are different things, and only one of them is mine to settle:
 
-**Current assumption.** Six fixed roles are enough, and the security model is
-simpler — therefore safer — for it.
+- *"the system is inflexible"* — a product decision, still yours;
+- *"a user can perform an operation they should not"* — a bug, and it would
+  have been fixed here.
 
-**Recommended.** Keep fixed roles as presets, but back them with real permissions so
-they can be adjusted. Fully free-form roles in a multi-tenant system are a standing
-privilege-escalation risk.
+**No such bug was found.** What was checked, and how:
 
-**Alternatives.** Leave as is (simple, inflexible); or full custom roles (flexible,
-needs careful guarding of which permissions a tenant admin may grant).
+| Check | Result |
+|---|---|
+| Every company-panel resource has a policy | **14 of 14** |
+| Every policy actually *resolves* at runtime (`Gate::getPolicyFor`) | **11 of 11 models** |
+| Custom company pages gate access | **7 of 7** have `canAccess()` |
+| Policy-less models reachable by a tenant user | **none** — all 13 sit on `/admin`, gated by `is_platform_admin` |
+| Manager who is not also a reader (mutate what you cannot see) | **none** |
 
-**What changes on the answer.** Whether `RoleScopedPolicy` stays as it is or becomes
-permission-driven, and whether a Roles admin screen is needed.
+The registration check matters more than it looks. Filament grants **full**
+access to any model with no policy, so a policy that exists but was never
+registered reads exactly like one that permits everything — and module packages
+do not reliably get Laravel's auto-discovery. That is now a test rather than an
+assumption.
+
+Role separation between the middle roles was untested: a driver and a company
+admin were covered, but nothing stopped an accountant rewriting the timetable
+or a dispatcher reading the tax table. Both are correctly denied today, and
+`tests/Feature/RoleSeparationTest.php` (6 cases) now pins it.
+
+**Current implementation.** Role-name matching against a fixed six-value enum,
+default-deny, tenant-scoped through Spatie teams. `spatie/laravel-permission`
+is installed and migrated; **not a single permission is created, assigned or
+checked**.
+
+**Business decision still required: YES.** Whether an operator may grant an
+accountant refund rights without also granting everything else that role
+carries. Today they cannot.
+
+**Technical readiness.** High. The policy layer is a single default-deny base
+class with two role lists per model, so swapping `hasAnyPanelRole()` for a
+permission check is a change in one place, not twenty-seven. The permission
+tables already exist.
+
+**What would change after the decision.** Whether `RoleScopedPolicy` becomes
+permission-driven, whether a Roles admin screen is built, and — the part worth
+deciding carefully — which permissions a tenant admin may grant, since
+free-form roles in a multi-tenant system are a standing privilege-escalation
+risk.
 
 ---
 
