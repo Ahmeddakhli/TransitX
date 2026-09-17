@@ -236,7 +236,7 @@ recipient got the queue worker's locale rather than their own.
 | Important coverage | 6 / 26 (23%) |
 | Optional coverage | 0 / 27 (0%) |
 | Total coverage | **20 / 68 (29%)** |
-| Automated tests | **72** notification tests, **72 passing**, 0 failing |
+| Automated tests | **73** notification tests, **73 passing**, 0 failing |
 | Duplicate protection | **VERIFIED** — unique `dedupe_key`; 5 sends → 1 row |
 | Queue reliability | **VERIFIED** — failures raise and retry; queued off the request |
 | Tenant isolation | **VERIFIED** — tenant A event → 0 notifications for tenant B |

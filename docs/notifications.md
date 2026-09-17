@@ -409,11 +409,11 @@ copy facts that live in bookings, payments and the delivery log.
 | `NotificationCentreTest` | 6 | authorisation, unread count, cross-user protection, ordering |
 | `NotificationFanOutTest` | 15 | listener wiring (assertions corrected — see below) |
 | `SendTripRemindersTest` | 5 | reminder windowing |
-| `PaymentNotificationTest` | 7 | payment transitions → wallet owner, replay safety, no provider leakage |
+| `PaymentNotificationTest` | 8 | payment transitions → wallet owner, replay safety, no provider leakage |
 | `SecurityNotificationTest` | 6 | password/email/phone alerts, no secret in the payload |
 | `StaffAndDriverNotificationTest` | 6 | role-based staff routing, cross-tenant isolation, staff-only reference |
-| **Total** | **72** | all passing |
 | `ModelTest` | 8 | channel config and delivery-log models |
+| **Total** | **73** | all passing |
 
 **Two pre-existing assertions were wrong and were corrected.** They asserted
 that `fcm` and `sms` appeared in the channel list — true, and worthless, since
