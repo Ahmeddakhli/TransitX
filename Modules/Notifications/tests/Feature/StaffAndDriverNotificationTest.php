@@ -162,3 +162,54 @@ it('never notifies staff at another company about a failed refund', function ():
 
     expect(notifs($outsider))->toHaveCount(0);
 });
+
+// ─── Operations alerts ────────────────────────────────────────────────
+
+it('tells finance when a refund is requested, and does not tell the passenger', function (): void {
+    $payment = Payment::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'wallet_id' => $this->wallet->id,
+        'amount' => 25000,
+        'gateway' => 'stripe',
+        'gateway_reference' => 'pi_req_1',
+        'status' => PaymentStatus::Success,
+        'refunded_amount' => 25000,
+        'refund_reference' => 'rfnd_pending_1',
+        'idempotency_key' => uniqid('idem_'),
+    ]);
+
+    $payment->update(['status' => PaymentStatus::RefundPending]);
+
+    $staff = notifs($this->accountant, 'OperationsAlert');
+
+    expect($staff)->toHaveCount(1)
+        ->and($staff[0]['title'])->toBe('Refund requested')
+        ->and($staff[0]['body'])->toContain('250.00 EGP');
+
+    // The passenger is told when the money lands or when it fails — not that
+    // it is "being processed", which changes nothing they can act on and
+    // invites them to expect it sooner than it will come. (The top-up receipt
+    // from creating the payment is a separate, legitimate notification.)
+    expect(notifs($this->passengerUser, 'OperationsAlert'))->toHaveCount(0)
+        ->and(notifs($this->passengerUser, 'RefundFailed'))->toHaveCount(0);
+});
+
+it('routes a refund to finance and not to operations', function (): void {
+    // The two staff roles must not collapse into "everyone at the company":
+    // a dispatcher who receives every refund query stops reading entirely.
+    $payment = Payment::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'wallet_id' => $this->wallet->id,
+        'amount' => 12000,
+        'gateway' => 'stripe',
+        'gateway_reference' => 'pi_route_1',
+        'status' => PaymentStatus::Success,
+        'refunded_amount' => 12000,
+        'idempotency_key' => uniqid('idem_'),
+    ]);
+
+    $payment->update(['status' => PaymentStatus::RefundPending]);
+
+    expect(notifs($this->accountant, 'OperationsAlert'))->toHaveCount(1)
+        ->and(notifs($this->dispatcher, 'OperationsAlert'))->toHaveCount(0);
+});

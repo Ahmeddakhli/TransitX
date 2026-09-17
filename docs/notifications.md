@@ -170,8 +170,9 @@ notify the driver.
 | Refund failed | Accountant, Company Admin | ✅ | — | — | N/I | ✅ | Critical | **implemented** |
 | New booking | Dispatcher | | | | | | Normal | not implemented |
 | Payment received / failed | finance | | | | | | Normal | not implemented |
-| Refund requested | finance | | | | | | High | not implemented |
-| Trip created / modified / cancelled | operations | | | | | | High | not implemented |
+| Refund requested | Accountant, Company Admin | ✅ | — | — | N/I | ✅ | Normal | **implemented** |
+| Trip cancelled | Dispatcher, Branch Manager, Company Admin | ✅ | — | — | N/I | ✅ | High | **implemented** |
+| Trip created / modified | operations | | | | | | Normal | not implemented |
 | Driver / vehicle unavailable | operations | | | | | | High | not implemented |
 | System / integration failure | platform admin | | | | | | Critical | not implemented |
 | Company created / activated / suspended | platform admin | | | | | | High | not implemented |
@@ -227,9 +228,9 @@ Counted against the events this audit identified, not invented.
 | Class | Identified | Implemented | Coverage |
 |---|---|---|---|
 | **Critical** | 15 | 14 | **93%** |
-| **Important** | 26 | 3 | **12%** |
+| **Important** | 26 | 6 | **23%** |
 | **Optional** | 27 | 0 | **0%** |
-| **Total** | **68** | **17** | **25%** |
+| **Total** | **68** | **20** | **29%** |
 
 The critical figure is the one that matters. It has moved three times:
 
@@ -410,8 +411,8 @@ copy facts that live in bookings, payments and the delivery log.
 | `SendTripRemindersTest` | 5 | reminder windowing |
 | `PaymentNotificationTest` | 7 | payment transitions → wallet owner, replay safety, no provider leakage |
 | `SecurityNotificationTest` | 6 | password/email/phone alerts, no secret in the payload |
-| `StaffAndDriverNotificationTest` | 4 | role-based staff routing, cross-tenant isolation, staff-only reference |
-| **Total** | **69** | all passing |
+| `StaffAndDriverNotificationTest` | 6 | role-based staff routing, cross-tenant isolation, staff-only reference |
+| **Total** | **72** | all passing |
 | `ModelTest` | 8 | channel config and delivery-log models |
 
 **Two pre-existing assertions were wrong and were corrected.** They asserted
@@ -440,18 +441,21 @@ leaks it.
 1. **Push (FCM)** — install `kreait/laravel-firebase`, configure a service
    account. Channel, contracts and message bodies are already written.
 2. **SMS** — install a provider SDK and set credentials. Same.
-3. **Most company and platform admin notifications.** Failed refunds now reach
-   finance staff, and `StaffRecipients` gives the rest a route to follow — but
-   new booking, payment received, refund requested, trip changes,
-   driver/vehicle unavailable, system and integration failures and company
-   lifecycle are all still unbuilt. This remains the largest gap.
+3. **The remaining company and platform admin notifications.** Failed refunds,
+   refund requests and trip cancellations now reach the right staff by role.
+   Still unbuilt: new booking, payment received/failed, trip created/modified,
+   driver and vehicle unavailable, system and integration failures, and the
+   whole company-lifecycle set for platform admins. This remains the largest
+   gap, though it is now breadth rather than absence.
 4. **Sign-in alerts** — needs device or session fingerprinting. On Egyptian
    mobile carriers the IP changes constantly behind NAT, so an IP-based alert
    would fire several times a day for an ordinary passenger and train them to
    ignore it. Not shipped rather than shipped as noise.
-5. **Refund lifecycle notifications** — refund *completed* and *failed* are
-   implemented; *requested* and *processing* are not, so a passenger hears
-   nothing between asking for a refund and it landing.
+5. **Refund *processing* to the passenger** — deliberately not sent. The
+   passenger is told when the money lands and when it fails; "your refund is
+   being processed" changes nothing they can act on and invites them to expect
+   it sooner than it will come. Finance staff do get the request, because they
+   are the ones who action it.
 6. **Realtime delivery** — Reverb runs for trip tracking and the ops dashboard;
    notifications do not broadcast, so the centre needs a page load.
 7. **User notification preferences** — no UI. `NotificationPriority::isMutable()`

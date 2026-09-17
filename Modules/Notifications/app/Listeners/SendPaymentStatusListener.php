@@ -12,6 +12,7 @@ use Modules\Booking\Models\Passenger;
 use Modules\Finance\Enums\PaymentStatus;
 use Modules\Finance\Events\PaymentStatusChanged;
 use Modules\Finance\Models\Payment;
+use Modules\Notifications\Notifications\OperationsAlertNotification;
 use Modules\Notifications\Notifications\RefundFailedNotification;
 use Modules\Notifications\Notifications\WalletTopUpNotification;
 use Modules\Notifications\Services\StaffRecipients;
@@ -31,9 +32,11 @@ class SendPaymentStatusListener implements ShouldQueue
     public function handle(PaymentStatusChanged $event): void
     {
         $isRefundFailure = $event->to === PaymentStatus::RefundFailed;
+        $isRefundRequested = $event->to === PaymentStatus::RefundPending;
 
         if (! $event->isCapture() && ! $event->isFailure()
-            && ! $event->isAwaitingCustomer() && ! $isRefundFailure) {
+            && ! $event->isAwaitingCustomer() && ! $isRefundFailure
+            && ! $isRefundRequested) {
             return;
         }
 
@@ -51,6 +54,12 @@ class SendPaymentStatusListener implements ShouldQueue
 
         if ($isRefundFailure) {
             $this->refundFailed($payment, $owner, $event);
+
+            return;
+        }
+
+        if ($isRefundRequested) {
+            $this->refundRequested($payment, $owner, $event);
 
             return;
         }
@@ -156,5 +165,37 @@ class SendPaymentStatusListener implements ShouldQueue
             'user' => $user,
             'currency' => (string) $wallet->currency,
         ];
+    }
+
+    /**
+     * A refund has started but not yet landed.
+     *
+     * Finance staff only. The passenger is deliberately not told here: they
+     * are told when the money actually arrives, or when it fails. Announcing
+     * "your refund is being processed" adds a message that changes nothing
+     * they can act on, and invites them to expect the money sooner than it
+     * will come.
+     *
+     * @param  array{user: User, currency: string}  $owner
+     */
+    private function refundRequested(Payment $payment, array $owner, PaymentStatusChanged $event): void
+    {
+        $staff = app(StaffRecipients::class)
+            ->forTenant($event->tenantId, StaffRecipients::FINANCE);
+
+        if ($staff->isEmpty()) {
+            return;
+        }
+
+        $amount = $payment->refunded_amount > 0 ? $payment->refunded_amount : $payment->amount;
+
+        Notification::send($staff, new OperationsAlertNotification(
+            event: OperationsAlertNotification::REFUND_REQUESTED,
+            subject: $payment->id,
+            label: (string) ($payment->refund_reference ?? $payment->gateway_reference ?? $payment->id),
+            amount: $amount,
+            currency: $owner['currency'],
+            tenant: $event->tenantId,
+        ));
     }
 }

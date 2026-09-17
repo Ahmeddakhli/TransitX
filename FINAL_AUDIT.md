@@ -230,13 +230,13 @@ recipient got the queue worker's locale rather than their own.
 
 | | |
 |---|---|
-| Implemented | **17** notification types |
-| Missing | **51** |
+| Implemented | **20** notification types |
+| Missing | **48** |
 | Critical coverage | **14 / 15 (93%)** — was effectively 1/15 |
-| Important coverage | 3 / 26 (12%) |
+| Important coverage | 6 / 26 (23%) |
 | Optional coverage | 0 / 27 (0%) |
-| Total coverage | **17 / 68 (25%)** |
-| Automated tests | **69** notification tests, **69 passing**, 0 failing |
+| Total coverage | **20 / 68 (29%)** |
+| Automated tests | **72** notification tests, **72 passing**, 0 failing |
 | Duplicate protection | **VERIFIED** — unique `dedupe_key`; 5 sends → 1 row |
 | Queue reliability | **VERIFIED** — failures raise and retry; queued off the request |
 | Tenant isolation | **VERIFIED** — tenant A event → 0 notifications for tenant B |
@@ -298,8 +298,8 @@ notifications altogether.
 
 ### What is still missing
 
-Most company-staff and platform-admin notifications: new booking, payment
-received, refund requested, trip changes, driver/vehicle unavailable, system
+The rest of the company-staff and platform-admin set: new booking, payment
+received/failed, trip created/modified, driver and vehicle unavailable, system
 failures and company lifecycle. One Critical event remains — **backup failure**
 — and it cannot be wired from inside the application, because backup is an
 operations script rather than an in-app command, so there is no event to listen
@@ -596,7 +596,7 @@ Not READY, and the reasons are specific rather than a general hedge.
 
 **Non-blocking but should be scheduled:**
 
-4. **Notification coverage is 25% overall and 93% of critical events** (§10b).
+4. **Notification coverage is 29% overall and 93% of critical events** (§10b).
    The infrastructure is correct — persistence, deduplication, tenant
    isolation, retry safety and localisation are all verified. One Critical
    event remains open, backup failure, and it is blocked on there being no

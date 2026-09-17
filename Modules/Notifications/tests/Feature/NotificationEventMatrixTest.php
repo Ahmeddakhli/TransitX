@@ -144,6 +144,45 @@ it('tells the driver their trip was cancelled', function (): void {
         ->and($n['action_url'])->not->toBeNull();
 });
 
+it('tells company operations when a trip is cancelled', function (): void {
+    // A cancelled trip creates work for somebody other than the driver:
+    // passengers to rebook, a vehicle and a driver now free, and a phone that
+    // starts ringing within the hour.
+    $dispatcher = User::factory()->create(['locale' => 'en']);
+    \Modules\Organization\Models\Employee::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'user_id' => $dispatcher->id,
+        'title' => 'Dispatcher',
+    ]);
+    setPermissionsTeamId($this->tenant->id);
+    $dispatcher->assignRole(\Modules\Identity\Enums\RoleName::Dispatcher->value);
+
+    $trip = (new ScheduleTripAction())->execute(
+        tenantId: $this->tenant->id,
+        branchId: $this->branch->id,
+        routeId: $this->route->id,
+        vehicleId: $this->vehicle->id,
+        driverId: $this->driver->id,
+        departureDate: now()->addDay()->toDateString(),
+        scheduledDeparture: now()->addDay()->setTime(9, 0)->toDateTimeString(),
+    );
+
+    TripStatusChanged::dispatch(
+        $trip->id,
+        (string) $this->tenant->id,
+        TripStatus::Scheduled,
+        TripStatus::Cancelled,
+    );
+
+    $n = notificationsFor($dispatcher)->firstWhere('type', 'OperationsAlert');
+
+    expect($n)->not->toBeNull('operations were never told')
+        // Worded as work, not as news.
+        ->and($n['title'])->toContain('passengers need rebooking')
+        ->and($n['body'])->toContain('driver and vehicle are now free');
+});
+
 it('tells the driver even when the cancelled trip had no passengers', function (): void {
     // The passenger listener returns early when there are no bookings, which
     // is right for passengers and would be wrong for the driver — an empty

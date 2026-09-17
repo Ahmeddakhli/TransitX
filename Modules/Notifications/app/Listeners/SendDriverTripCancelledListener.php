@@ -7,6 +7,8 @@ namespace Modules\Notifications\Listeners;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 use Modules\Notifications\Notifications\DriverTripCancelledNotification;
+use Modules\Notifications\Notifications\OperationsAlertNotification;
+use Modules\Notifications\Services\StaffRecipients;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Operations\Events\TripStatusChanged;
 use Modules\Operations\Models\Trip;
@@ -40,6 +42,8 @@ class SendDriverTripCancelledListener implements ShouldQueue
             return;
         }
 
+        $this->alertOperations($trip);
+
         $user = $trip->driver?->user;
 
         if ($user === null) {
@@ -51,6 +55,33 @@ class SendDriverTripCancelledListener implements ShouldQueue
             tripLabel: $trip->route->name ?? $trip->id,
             departureDate: $trip->departure_date->translatedFormat('d M Y'),
             departureTime: $trip->scheduled_departure->translatedFormat('H:i'),
+            tenant: (string) $trip->tenant_id,
+        ));
+    }
+
+    /**
+     * Tell the company's own operations staff too.
+     *
+     * A cancelled trip creates work for somebody other than the driver:
+     * passengers to rebook, a vehicle and a driver now free, and a phone that
+     * starts ringing within the hour. Dispatchers and branch managers are the
+     * people who do that work.
+     */
+    private function alertOperations(Trip $trip): void
+    {
+        $staff = app(StaffRecipients::class)
+            ->forTenant((string) $trip->tenant_id, StaffRecipients::OPERATIONS);
+
+        if ($staff->isEmpty()) {
+            return;
+        }
+
+        Notification::send($staff, new OperationsAlertNotification(
+            event: OperationsAlertNotification::TRIP_CANCELLED,
+            subject: $trip->id,
+            label: $trip->route->name ?? $trip->id,
+            detail: $trip->departure_date->translatedFormat('d M Y')
+                . ' ' . $trip->scheduled_departure->translatedFormat('H:i'),
             tenant: (string) $trip->tenant_id,
         ));
     }
