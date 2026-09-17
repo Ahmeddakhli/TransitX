@@ -133,9 +133,9 @@ channel exists in code but cannot deliver in this environment.
 | Refund completed | passenger | ✅ | — | — | — | ✅ | High | **implemented** |
 | Account created | passenger | | | | | | Normal | not implemented |
 | Verification required | passenger | | | | | | High | not implemented |
-| Payment successful | passenger | | | | | | High | **not implemented — no payment event exists** |
-| Payment failed | passenger | | | | | | High | **not implemented — no payment event exists** |
-| Payment pending | passenger | | | | | | Normal | not implemented |
+| Wallet top-up succeeded | wallet owner | ✅ | — | — | N/I | ✅ | Normal | **implemented** |
+| Wallet top-up failed | wallet owner | ✅ | — | — | N/I | ✅ | High | **implemented** |
+| Wallet top-up awaiting payment | wallet owner | ✅ | — | — | N/I | ✅ | High | **implemented** |
 | Seat hold expiring | passenger | | | | | | High | not implemented |
 | Booking cancelled | passenger | | | | | | High | not implemented |
 | Refund requested | passenger | | | | | | Normal | not implemented |
@@ -171,8 +171,26 @@ security alerts, failed jobs, backup failure — is unbuilt.
 
 ### Authentication and security
 
-**None implemented.** No listener is attached to Laravel's `Registered`,
-`Login`, `Failed`, `PasswordReset` or `Lockout` events.
+| Event | Recipient | DB | Email | SMS | Push | Queue | Priority | Status |
+|---|---|---|---|---|---|---|---|---|
+| Password changed | account owner | ✅ | ✅ | — | N/I | ✅ | Critical | **implemented** |
+| Email address changed | account owner | ✅ | ✅ | — | N/I | ✅ | Critical | **implemented** |
+| Phone number changed | account owner | ✅ | ✅ | — | N/I | ✅ | Critical | **implemented** |
+| New sign-in from unknown device | account owner | | | | | | High | not implemented¹ |
+| Repeated failed login / lockout | account owner | | | | | | High | not implemented |
+| Account locked / unlocked | account owner | | | | | | High | not implemented |
+
+All three implemented alerts are **Critical and therefore not mutable** — a
+user must not be able to switch off the notification that tells them they are
+being compromised. Email is included deliberately: if an attacker has already
+changed the password, email is often the only channel still reaching the real
+owner.
+
+¹ A sign-in alert needs device or session fingerprinting to be useful. Without
+it the only signal available is the IP address, and on Egyptian mobile carriers
+that changes constantly behind NAT — so every passenger would be told they had
+a suspicious login several times a day, and would learn to ignore the alert
+that matters. Left unbuilt on purpose rather than shipped as noise.
 
 ---
 
@@ -182,18 +200,29 @@ Counted against the events this audit identified, not invented.
 
 | Class | Identified | Implemented | Coverage |
 |---|---|---|---|
-| **Critical** | 15 | 7 | **47%** |
-| **Important** | 26 | 1 | **4%** |
+| **Critical** | 15 | 12 | **80%** |
+| **Important** | 26 | 3 | **12%** |
 | **Optional** | 27 | 0 | **0%** |
-| **Total** | **68** | **8** | **12%** |
+| **Total** | **68** | **15** | **22%** |
 
-The critical figure is the one that matters, and it moved from an effective
-**1 of 15** (only booking confirmation reached anybody) to **7 of 15**.
+The critical figure is the one that matters. It has moved twice:
 
-Critical events still missing: payment succeeded, payment failed, refund
-failed, trip cancelled → *driver*, security alert, company refund request,
-backup failure. The two payment ones are blocked on something structural —
-**the domain has no payment events at all**, so there is nothing to listen to.
+- **1 of 15** at the start — only booking confirmation reached anybody at all.
+- **7 of 15** once the database channel existed and the dead channels stopped
+  swallowing everything.
+- **12 of 15** now that payment and security events exist.
+
+The payment ones were blocked on something structural rather than on effort:
+**the Finance module dispatched no events whatsoever**, so there was nothing to
+listen to. That is fixed by a `PaymentStatusChanged` event raised from a model
+observer — an observer rather than a dispatch at each call site, because
+payment status is written from four places (the Stripe and Paymob webhook
+handlers, `RefundPaymentAction`, and each gateway's `topUp()`) and a dispatch
+added to three of them is a notification that works until somebody uses the
+fourth.
+
+**Critical events still missing (3):** refund failed → passenger, trip
+cancelled → *driver*, backup failure → platform admin.
 
 ---
 
@@ -343,7 +372,9 @@ copy facts that live in bookings, payments and the delivery log.
 | `NotificationCentreTest` | 6 | authorisation, unread count, cross-user protection, ordering |
 | `NotificationFanOutTest` | 15 | listener wiring (assertions corrected — see below) |
 | `SendTripRemindersTest` | 5 | reminder windowing |
-| **Total** | **50** | all passing |
+| `PaymentNotificationTest` | 7 | payment transitions → wallet owner, replay safety, no provider leakage |
+| `SecurityNotificationTest` | 6 | password/email/phone alerts, no secret in the payload |
+| **Total** | **63** | all passing |
 | `ModelTest` | 8 | channel config and delivery-log models |
 
 **Two pre-existing assertions were wrong and were corrected.** They asserted
@@ -351,8 +382,19 @@ that `fcm` and `sms` appeared in the channel list — true, and worthless, since
 neither could deliver. They now assert the invariant that replaced it:
 `database` is always present, and a channel that cannot deliver is not listed.
 
-The delivery, matrix, reliability and centre suites deliberately **do not** use
-`Notification::fake()`. Faking is what allowed this defect to survive.
+The delivery, matrix, reliability, centre, payment and security suites
+deliberately **do not** use `Notification::fake()`. Faking is what allowed this
+defect to survive: it intercepts before any channel runs, so it proves dispatch
+and can never prove delivery. These suites read the `notifications` table and
+assert on what a recipient would actually see.
+
+Two of them exist specifically to pin things that are easy to get wrong later:
+`PaymentNotificationTest` asserts that a Paymob webhook replay does **not**
+produce a second "your money arrived" notification, and that no gateway
+reference or provider name reaches the payload. `SecurityNotificationTest`
+asserts that no password, hash or token appears in a security alert — the
+notification that exists to protect an account must not be the thing that
+leaks it.
 
 ---
 
@@ -361,11 +403,18 @@ The delivery, matrix, reliability and centre suites deliberately **do not** use
 1. **Push (FCM)** — install `kreait/laravel-firebase`, configure a service
    account. Channel, contracts and message bodies are already written.
 2. **SMS** — install a provider SDK and set credentials. Same.
-3. **Payment notifications** — blocked on the domain: there are **no payment
-   events**. `PaymentSucceeded` / `PaymentFailed` / `PaymentPending` must be
-   dispatched from the Finance module before anything can listen.
-4. **Company and platform admin notifications** — none.
-5. **Authentication and security notifications** — none.
+3. **Company and platform admin notifications** — none. No company staff or
+   platform admin receives any notification: new booking, payment received,
+   refund request, trip changes, driver/vehicle unavailable, system and
+   integration failures, company lifecycle, failed jobs and backup failure are
+   all unbuilt. This is now the largest remaining gap.
+4. **Sign-in alerts** — needs device or session fingerprinting. On Egyptian
+   mobile carriers the IP changes constantly behind NAT, so an IP-based alert
+   would fire several times a day for an ordinary passenger and train them to
+   ignore it. Not shipped rather than shipped as noise.
+5. **Refund lifecycle notifications** — refund *completed* is implemented;
+   requested, processing and **failed** are not. Refund failed is a Critical
+   gap: the passenger is left believing money is coming back.
 6. **Realtime delivery** — Reverb runs for trip tracking and the ops dashboard;
    notifications do not broadcast, so the centre needs a page load.
 7. **User notification preferences** — no UI. `NotificationPriority::isMutable()`

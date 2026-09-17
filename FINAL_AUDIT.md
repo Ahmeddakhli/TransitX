@@ -230,13 +230,13 @@ recipient got the queue worker's locale rather than their own.
 
 | | |
 |---|---|
-| Implemented | **8** notification types |
-| Missing | **60** |
-| Critical coverage | **7 / 15 (47%)** — was effectively 1/15 |
-| Important coverage | 1 / 26 (4%) |
+| Implemented | **15** notification types |
+| Missing | **53** |
+| Critical coverage | **12 / 15 (80%)** — was effectively 1/15 |
+| Important coverage | 3 / 26 (12%) |
 | Optional coverage | 0 / 27 (0%) |
-| Total coverage | **8 / 68 (12%)** |
-| Automated tests | **50** notification tests, **50 passing**, 0 failing |
+| Total coverage | **15 / 68 (22%)** |
+| Automated tests | **63** notification tests, **63 passing**, 0 failing |
 | Duplicate protection | **VERIFIED** — unique `dedupe_key`; 5 sends → 1 row |
 | Queue reliability | **VERIFIED** — failures raise and retry; queued off the request |
 | Tenant isolation | **VERIFIED** — tenant A event → 0 notifications for tenant B |
@@ -265,12 +265,35 @@ priority ordering and retention. Four new notifications: booking created,
 refund completed, driver assigned, driver unassigned — the driver ones being
 the first any driver in this system has ever received.
 
+Then the two categories that had been recorded as blocked:
+
+**Payment notifications.** The block was structural rather than effort: the
+Finance module dispatched **no events at all**. A `PaymentStatusChanged` event
+now comes from a model observer rather than from the call sites, because
+payment status is written from four places — the Stripe and Paymob webhook
+handlers, `RefundPaymentAction`, and each gateway's `topUp()` — and a dispatch
+added to three of them is a notification that works until somebody uses the
+fourth. The notification is deliberately about the **wallet**, not a booking:
+in this system a `Payment` belongs to a wallet and bookings are paid by
+debiting it, so "payment received for your booking" would name a relationship
+that does not exist.
+
+**Security notifications.** Password, email-address and phone-number changes
+now alert the account owner. All three are Critical and therefore not mutable —
+a user must not be able to switch off the alert that tells them they are being
+compromised — and email is included on purpose, because if an attacker has
+already changed the password, email is often the only channel still reaching
+the real owner.
+
 ### What is still missing
 
-Company-staff and platform-admin notifications (none at all), authentication
-and security notifications (none at all), and payment notifications — the last
-blocked on something structural: **the domain dispatches no payment events**,
-so there is nothing to listen to. That is recorded as a condition below.
+Company-staff and platform-admin notifications — **none at all**, now the
+largest remaining gap. Three Critical events remain: refund *failed* to the
+passenger, trip cancelled to the *driver*, and backup failure to a platform
+admin. Sign-in alerts are deliberately unbuilt: without device fingerprinting
+the only signal is the IP, which on Egyptian mobile carriers changes constantly
+behind NAT, so the alert would fire several times a day and teach people to
+ignore it.
 
 ---
 
@@ -497,13 +520,19 @@ refuses to start a Horizon worker on the wrong driver.
 
 ## 21. Deferred — not done, and not to be mistaken for done
 
-**Real payment-provider sandbox verification: DEFERRED.** No Stripe test-mode
-charge, no Paymob sandbox order, no Fawry staging reference has been executed.
-Unverified specifically: that request bodies are accepted as sent, that webhook
-signature verification matches what each provider actually signs, that refund
-responses parse against real payloads, and that the Fawry base-URL switch
-reaches a live host. Local and mock verification is not provider verification.
-No credentials were requested, invented or used.
+1. **Remote CI: DEFERRED.** It was not configured or executed in this phase.
+   Local gate results are not a claim that remote CI passes.
+2. **Real Stripe Sandbox: DEFERRED.** No test-mode API call, transaction,
+   refund, webhook, credential, or endpoint was used.
+3. **Real Paymob Sandbox: DEFERRED.** No sandbox API call, transaction,
+   refund, callback, credential, or endpoint was used.
+4. **Real Fawry Sandbox: DEFERRED.** No staging or sandbox API call,
+   transaction, refund, callback, credential, or provider URL change was made.
+
+Local and mock verification is not provider verification. The provider request
+format, signature compatibility, real refund parsing, and live Fawry routing
+remain NOT YET VERIFIED. No production payment-provider verification is
+claimed.
 
 **Octane: not installed.** Named in `plan.md` as the production runtime.
 SC-004 and SC-012 stay unverified and every latency figure here was taken under
@@ -552,13 +581,14 @@ Not READY, and the reasons are specific rather than a general hedge.
 
 **Non-blocking but should be scheduled:**
 
-4. **Notification coverage is 12% overall and 47% of critical events** (§10b).
-   The infrastructure is now correct — persistence, deduplication, tenant
-   isolation, retry safety and localisation are all verified — but company
-   staff, platform admins and every authentication event still receive nothing,
-   and **payment notifications cannot be built at all until the Finance module
-   dispatches payment events**, which it currently does not. Push and SMS are
-   written and inert pending an SDK and credentials.
+4. **Notification coverage is 22% overall and 80% of critical events** (§10b).
+   The infrastructure is correct — persistence, deduplication, tenant
+   isolation, retry safety and localisation are all verified — and payment and
+   security notifications, previously recorded here as blocked, are now built.
+   What remains: **company staff and platform admins receive nothing at all**,
+   and three Critical events are still open (refund failed → passenger, trip
+   cancelled → driver, backup failure → admin). Push and SMS are written and
+   inert pending an SDK and credentials.
 5. Octane is not installed, so the concurrency targets remain unverified and
    the latency figures are dev-server figures.
 6. Operator-entered content is still single-language: `Station.name` and

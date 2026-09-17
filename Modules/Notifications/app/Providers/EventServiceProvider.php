@@ -8,10 +8,12 @@ use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvi
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Events\BookingCreated;
 use Modules\Booking\Events\BookingRefunded;
+use Modules\Finance\Events\PaymentStatusChanged;
 use Modules\Notifications\Listeners\SendBookingConfirmationListener;
 use Modules\Notifications\Listeners\SendBookingCreatedListener;
 use Modules\Notifications\Listeners\SendBookingRefundedListener;
 use Modules\Notifications\Listeners\SendDriverTripAssignedListener;
+use Modules\Notifications\Listeners\SendPaymentStatusListener;
 use Modules\Notifications\Listeners\SendTripCancelledNotificationListener;
 use Modules\Notifications\Listeners\SendTripDelayedNotificationListener;
 use Modules\Operations\Events\DriverAssignedToTrip;
@@ -36,6 +38,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         DriverAssignedToTrip::class => [
             SendDriverTripAssignedListener::class,
+        ],
+        PaymentStatusChanged::class => [
+            SendPaymentStatusListener::class,
         ],
         TripStatusChanged::class => [
             SendTripDelayedNotificationListener::class,

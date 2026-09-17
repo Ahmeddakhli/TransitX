@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 use Livewire\Component;
 use Modules\Booking\Models\Passenger;
+use Modules\Notifications\Notifications\SecurityAlertNotification;
 
 class Profile extends Component
 {
@@ -86,11 +87,33 @@ class Profile extends Component
         try {
             /** @var \App\Models\User $user */
             $user = Auth::user();
+
+            // Captured before the write: these are the two fields an attacker
+            // changes to lock the real owner out of their own recovery, so a
+            // change to either is a security event, not a profile edit.
+            $emailChanged = $this->email !== $user->email;
+            $phoneChanged = $this->phone !== $user->phone;
+
             $user->update([
                 'name' => $this->name,
                 'email' => $this->email,
                 'phone' => $this->phone,
             ]);
+
+            foreach ([
+                [$emailChanged, SecurityAlertNotification::EVENT_EMAIL_CHANGED],
+                [$phoneChanged, SecurityAlertNotification::EVENT_PHONE_CHANGED],
+            ] as [$changed, $event]) {
+                if (! $changed) {
+                    continue;
+                }
+
+                $user->notify(new SecurityAlertNotification(
+                    event: $event,
+                    occurredAt: now()->translatedFormat('d M Y, H:i'),
+                    reference: $event . ':' . $user->id . ':' . now()->timestamp,
+                ));
+            }
 
             $passenger = $user->passenger;
             if ($passenger !== null) {
@@ -137,6 +160,16 @@ class Profile extends Component
             $user->update([
                 'password' => Hash::make($this->newPassword),
             ]);
+
+            // Tell the account owner their password changed. This is often the
+            // only way somebody discovers that another person has their
+            // credentials, so it is sent even though they are the one who just
+            // did it — the notification is for the case where they are not.
+            $user->notify(new SecurityAlertNotification(
+                event: SecurityAlertNotification::EVENT_PASSWORD_CHANGED,
+                occurredAt: now()->translatedFormat('d M Y, H:i'),
+                reference: 'password:' . $user->id . ':' . now()->timestamp,
+            ));
 
             $this->currentPassword = '';
             $this->newPassword = '';

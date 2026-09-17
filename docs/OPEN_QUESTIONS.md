@@ -178,46 +178,36 @@ cross-tenant platform reporting can sum revenue at all.
 Not business decisions — work that is deliberately **not done in this phase**
 and must not be mistaken for done.
 
-## D1 · Real payment-provider sandbox verification — **DEFERRED**
+## D1 · Remote CI — **DEFERRED**
 
-**Status: NOT VERIFIED against any real provider.**
+The repository's remote workflow has not been configured or executed in this
+development phase. Local checks do not establish that remote CI passes.
 
-`StripeGateway`, `PaymobGateway` and `FawryGateway` implement `topUp()`,
-`supportsRefund()` and `refund()`, and their behaviour is covered by tests
-against a fake driver and by unit tests of the request/response mapping. That
-proves the *application's* half of the contract: state transitions, the refund
-ceiling, the row lock, replay handling, timeout-as-pending.
+## D2 · Real Stripe Sandbox — **DEFERRED**
 
-It proves nothing about the providers. No Stripe test-mode charge, no Paymob
-sandbox order, no Fawry staging reference has been executed. Specifically
-unverified:
+**Status: NOT VERIFIED against Stripe.** No Stripe test-mode charge, refund,
+webhook, API call, credential, or webhook endpoint has been created or used.
 
-- that the request bodies are accepted as sent
-- that the webhook signature verification matches what each provider actually
-  signs
-- that refund responses parse against real payloads rather than documented ones
-- that the Fawry staging/production base-URL switch reaches a live host
+## D3 · Real Paymob Sandbox — **DEFERRED**
 
-**Local and mock verification is not provider verification.** No credentials
-were requested, invented, or used.
+**Status: NOT VERIFIED against Paymob.** No Paymob sandbox order, refund,
+callback, API call, credential, or external callback URL has been created or
+used.
 
-**What closes this:** a sandbox account per provider, one successful charge,
-one successful webhook, one successful refund and one deliberate timeout per
-provider, recorded with the response bodies.
+## D4 · Real Fawry Sandbox — **DEFERRED**
 
-**Until then:** payments must be treated as unverified against production
-providers, regardless of how green the test suite is.
+**Status: NOT VERIFIED against Fawry.** No Fawry staging or sandbox reference,
+refund, callback, API call, credential, or provider URL change has been made.
 
-## D2 · Octane — **NOT INSTALLED**
+`StripeGateway`, `PaymobGateway`, and `FawryGateway` are covered only by local
+tests, fakes, and request/response mapping tests. Those checks prove the
+application's state transitions, refund ceiling, row lock, replay handling,
+and timeout-as-pending; they do not verify any provider's side of the
+contract. No production payment-provider verification is claimed.
+
+## D5 · Octane — **NOT INSTALLED**
 
 `plan.md` names Octane as the production runtime. It is not installed, so the
 concurrency targets SC-004 and SC-012 remain unverified and every latency
 number in `ui-ux.md` was taken under `artisan serve` — single-threaded PHP with
 no OPcache.
-
-## D3 · Remote CI — **NOT EXECUTED**
-
-`.github/workflows/ci.yml` defines five jobs. The repository has no git remote,
-so the workflow has never run on GitHub Actions. Every gate it contains has
-been executed locally and the results are recorded in `FINAL_AUDIT.md`, but
-**CI itself has not run** and no claim is made that it passes.

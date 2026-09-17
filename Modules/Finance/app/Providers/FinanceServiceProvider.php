@@ -6,7 +6,9 @@ namespace Modules\Finance\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
+use Modules\Finance\Models\Payment;
 use Modules\Finance\Models\TaxDefinition;
+use Modules\Finance\Observers\PaymentObserver;
 use Modules\Finance\Policies\TaxDefinitionPolicy;
 use Modules\Finance\Services\PaymentGateway\FakePaymentGateway;
 use Modules\Finance\Services\PaymentGateway\FawryGateway;
@@ -77,6 +79,11 @@ class FinanceServiceProvider extends ModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Payment state is written from four different places — two webhook
+        // handlers, RefundPaymentAction and each gateway's topUp(). An observer
+        // cannot be bypassed by a code path that did not know about it.
+        Payment::observe(PaymentObserver::class);
 
         Gate::policy(TaxDefinition::class, TaxDefinitionPolicy::class);
     }
