@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\TripRated;
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Models\Passenger;
 use Modules\Booking\Models\Rating;
 
 class BookingRatingController extends Controller
@@ -20,8 +21,14 @@ class BookingRatingController extends Controller
     /**
      * Submit a rating for a completed booking.
      *
-     * Only bookings in Completed status may be rated.
-     * Each booking may only be rated once (unique booking_id constraint).
+     * Only bookings in Completed status may be rated, only by the passenger
+     * who travelled, and only once (unique booking_id constraint).
+     *
+     * The ownership check was missing, and its absence was worse than it
+     * looks: the rating is stored against `$booking->passenger_id`, not
+     * against the caller, so any authenticated user in the tenant could post a
+     * one-star review **in another passenger's name** — and it counted against
+     * that trip's driver, whose performance record is derived from these.
      */
     public function store(Request $request, string $id): JsonResponse
     {
@@ -30,7 +37,16 @@ class BookingRatingController extends Controller
             'comment' => 'nullable|string|max:2000',
         ]);
 
+        // Cross-tenant access: findOrFail on a tenant-scoped query returns 404.
         $booking = Booking::query()->findOrFail($id);
+
+        $passengerId = Passenger::query()
+            ->where('user_id', $request->user()?->getAuthIdentifier())
+            ->value('id');
+
+        if ($passengerId === null || $booking->passenger_id !== $passengerId) {
+            return $this->respondError('You can only rate your own bookings.', 403);
+        }
 
         if ($booking->status !== BookingStatus::Completed) {
             return $this->respondError('Only completed bookings may be rated.', 422);
