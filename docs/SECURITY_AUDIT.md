@@ -85,6 +85,61 @@ the quote to the amount charged.
 
 ---
 
+### SEC-12 · Two API endpoints authorised the tenant but not the booking · **HIGH** — **FIXED**
+
+`POST /bookings/{id}/board` and `POST /bookings/{id}/rating` enforced tenant
+isolation and nothing else. Tenant isolation is not per-booking authorisation:
+any authenticated user in the tenant could act on any stranger's booking.
+
+**Reproduced before changing anything.** A second passenger received HTTP 200
+from `board` and the victim's booking moved to `Boarded`; the same passenger
+received HTTP 201 from `rating`.
+
+Boarding somebody who has not travelled corrupts the manifest and the no-show
+record, and the real passenger can then no longer board — a booking already in
+`Boarded` is refused. The rating case is worse than it first appears: the row
+is written against `$booking->passenger_id` rather than the caller, so a
+stranger could post a one-star review **in another passenger's name**, counting
+against that trip's driver, whose performance record is derived from these.
+
+**Fixed.** `rating` now requires the caller to own the booking, matching the
+pattern `BookingController` already used for cancel and invoice. `board` is not
+a plain ownership check, because three parties legitimately board a booking:
+the owning passenger, the driver **assigned to that trip**, and counter or
+dispatch staff. The driver branch compares trip ids — being a driver is not the
+same as being this trip's driver — and there is a test for that distinction.
+Cross-tenant access still returns 404 rather than 403, deliberately.
+
+Tests: `Modules/API/tests/Feature/BookingOwnershipTest.php`, 7 cases.
+
+### SEC-13 · Report exports collided across tenants on disk · **HIGH** — **FIXED**
+
+Report export filenames were derived from the report period alone —
+`exports/report-2026-09-01-to-2026-09-30.csv` — with no tenant in the path. Two
+operators asking for the same month wrote to the same file: the second
+overwrote the first, and whoever downloaded next received another company's
+revenue and operational figures. The same held for the PDF export and the AI
+summary job.
+
+**The tenant scope could not prevent this.** It guards database queries, and
+this is a filesystem path. Isolation that lives only in the ORM stops at the
+edge of the ORM — worth stating because the model layer here is otherwise
+sound, which is exactly what made the gap easy to miss.
+
+**Reproduced before changing anything**, including a second defect found while
+writing the test: the report period is user input and reached the filename
+unsanitised, so a crafted value such as `../../` walked out of the intended
+directory — which would have defeated the per-tenant directory being added to
+fix the first problem.
+
+**Fixed.** Exports are written under `exports/tenant-<id>/`, falling back to
+`exports/shared` when no tenant is bound (console runs, platform-wide reports)
+so those land nowhere near a tenant's directory. Every user-supplied path
+segment is sanitised.
+
+Tests: `Modules/Reports/tests/Feature/ReportExportIsolationTest.php`, 3 cases
+covering CSV collision, PDF collision and path traversal.
+
 ## Open findings
 
 ### SEC-05 · Boarding QR payload is unsigned · **MEDIUM**
@@ -212,13 +267,19 @@ These were examined and found correct — recorded so the next audit need not re
 
 | Severity | Fixed | Open |
 |---|---|---|
-| HIGH | 3 | 0 |
+| HIGH | 5 | 0 |
 | MEDIUM | 4 | 2 |
 | LOW | 0 | 1 |
 
-The three HIGH findings — anonymous PII exposure, cross-tenant denial of service, and
-uncollected tax — were all reachable in normal operation, and none of them were
-visible to the test suite that existed at the time.
+The five HIGH findings — anonymous PII exposure, cross-tenant denial of service,
+uncollected tax, missing per-booking authorisation on two API endpoints, and
+cross-tenant collision of report exports on disk — were all reachable in normal
+operation, and none was visible to the test suite that existed at the time.
+
+The last two are worth noting together: both sat behind correct tenant
+isolation. Tenant scoping is not per-record authorisation, and a scope that
+guards the ORM does not guard the filesystem. Each was reproduced before being
+changed.
 
 **Still open:** unsigned boarding QR (SEC-05), permissions declared but never
 enforced (SEC-06), no per-tenant erasure path (SEC-09). None is HIGH; each is

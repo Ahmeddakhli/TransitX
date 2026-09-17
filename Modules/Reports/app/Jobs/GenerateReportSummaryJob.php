@@ -59,14 +59,32 @@ class GenerateReportSummaryJob implements ShouldQueue
         $text = $response->text;
 
         // Store the summary as a text file in the exports directory
-        $periodFrom = $period['from'] ?? 'unknown';
-        $periodTo = $period['to'] ?? 'unknown';
+        // Same per-tenant namespacing as ReportExportService, and for the same
+        // reason: the period alone is not a unique path, so two operators
+        // asking for the same month overwrote each other's summary.
+        $periodFrom = $this->safe((string) ($period['from'] ?? 'unknown'));
+        $periodTo = $this->safe((string) ($period['to'] ?? 'unknown'));
         $filename = "report-summary-{$periodFrom}-to-{$periodTo}.txt";
 
-        $path = "exports/{$filename}";
+        $directory = app()->bound('currentTenant')
+            ? 'exports/tenant-' . $this->safe((string) app('currentTenant')->getKey())
+            : 'exports/shared';
+
+        $path = "{$directory}/{$filename}";
         Storage::disk('local')->put($path, $text);
 
         return Storage::disk('local')->path($path);
+    }
+
+    /**
+     * Strip anything that could leave the intended directory; the report
+     * period is user input and reaches the filename.
+     */
+    private function safe(string $value): string
+    {
+        $value = (string) preg_replace('/[^A-Za-z0-9._-]/', '-', $value);
+
+        return trim((string) preg_replace('/\.{2,}/', '-', $value), '.-') ?: 'unknown';
     }
 
     /**

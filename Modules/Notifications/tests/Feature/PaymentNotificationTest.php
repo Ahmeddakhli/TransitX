@@ -172,3 +172,24 @@ it('never notifies a user who does not own the wallet', function (): void {
 
     expect(notificationsOf($stranger))->toHaveCount(0);
 });
+
+it('does not tell a passenger money arrived if the transaction rolls back', function (): void {
+    // The observer dispatches through DB::afterCommit precisely for this. A
+    // listener reading the payment inside the transaction would see a row that
+    // is about to disappear, and a rolled-back capture must never tell
+    // somebody their money arrived.
+    $payment = makePayment($this);
+
+    try {
+        DB::transaction(function () use ($payment): void {
+            $payment->update(['status' => PaymentStatus::Success]);
+
+            throw new RuntimeException('something failed after the capture was written');
+        });
+    } catch (RuntimeException) {
+        // expected
+    }
+
+    expect($payment->fresh()->status)->toBe(PaymentStatus::Pending)
+        ->and(notificationsOf($this->user)->where('type', 'WalletTopUp'))->toHaveCount(0);
+});
