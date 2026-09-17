@@ -133,14 +133,23 @@ than applied.
 
 | Severity | Fixed | Open |
 |---|---|---|
-| HIGH | 3 | 0 |
+| HIGH | 5 | 0 |
 | MEDIUM | 4 | 2 |
 | LOW | 0 | 1 |
 
 Fixed: anonymous passenger-manifest exposure, driver phone number exposed
 publicly, cross-tenant reference-number collision, tax recorded but never
 charged, OTP with no attempt ceiling, webhook replay reopening a refunded
-payment, and unthrottled booking funnel.
+payment, unthrottled booking funnel, **missing per-booking authorisation on two
+API endpoints (SEC-12)**, and **cross-tenant collision of report exports on
+disk (SEC-13)**.
+
+The last two sat behind correct tenant isolation, which is what made them easy
+to miss. Tenant scoping is not per-record authorisation — any authenticated
+user in a tenant could board or rate any stranger's booking — and a scope that
+guards the ORM does not guard the filesystem: export filenames carried no
+tenant, so two operators requesting the same month overwrote each other's
+revenue figures. Both were reproduced before being changed.
 
 **Open:** unsigned boarding QR (SEC-05), permissions declared but never
 enforced (SEC-06), no per-tenant erasure path (SEC-09). None is HIGH.
@@ -236,7 +245,7 @@ recipient got the queue worker's locale rather than their own.
 | Important coverage | 6 / 26 (23%) |
 | Optional coverage | 0 / 27 (0%) |
 | Total coverage | **20 / 68 (29%)** |
-| Automated tests | **73** notification tests, **73 passing**, 0 failing |
+| Automated tests | **74** notification tests, **74 passing**, 0 failing |
 | Duplicate protection | **VERIFIED** — unique `dedupe_key`; 5 sends → 1 row |
 | Queue reliability | **VERIFIED** — failures raise and retry; queued off the request |
 | Tenant isolation | **VERIFIED** — tenant A event → 0 notifications for tenant B |
@@ -576,6 +585,42 @@ These are business decisions, not things answerable by reading the code.
 
 ---
 
+## 22b. Application hardening pass — 2026-09-17
+
+A focused pass over the remaining application-level gaps, with the four
+external-verification items (remote CI, Stripe, Paymob, Fawry sandboxes) left
+untouched by instruction.
+
+| Area | Status | Evidence |
+|---|---|---|
+| Critical application gaps | **PASS** | SEC-12 and SEC-13 found, reproduced, fixed, tested |
+| Important application gaps | **OPEN** | SEC-06 permissions, SEC-09 erasure — both documented, neither exploitable |
+| Notifications | **PASS** | 74 tests passing; no regression from this pass |
+| Security | **PASS** | 5 HIGH fixed / 0 open; 2 MEDIUM + 1 LOW open, each with reasoning |
+| Tenant isolation | **PASS** | export collision closed; 10 dedicated isolation tests across API, reports, notifications |
+| Financial integrity | **PASS** | 14 refund-invariant tests; rollback safety of the new observer pinned |
+| Backup / recovery | **EXTERNAL** | heartbeats emitted and verified with stubs; monitor not yet configured |
+| Local regression | **PASS** | 584 tests, 1,677 assertions |
+| PHPStan level 8 | **PASS** | No errors, empty baseline |
+| Pint | **PASS** | passed |
+| Remote CI | **DEFERRED** | intentionally not executed |
+| Stripe sandbox | **DEFERRED** | intentionally not executed |
+| Paymob sandbox | **DEFERRED** | intentionally not executed |
+| Fawry sandbox | **DEFERRED** | intentionally not executed |
+
+Two findings from this pass are worth carrying forward as a lesson rather than
+just a fix. Both sat behind tenant isolation that was itself correct, and that
+correctness is what hid them:
+
+- **Tenant scoping is not per-record authorisation.** Being in the right tenant
+  said nothing about owning the booking, and two endpoints checked nothing
+  further.
+- **A scope that guards the ORM does not guard the filesystem.** Every query
+  was scoped properly; the export path was not, and it carried the same data.
+
+Anywhere isolation is enforced in one layer, it is worth asking which layers it
+does not reach.
+
 ## 23. Verdict
 
 # CONDITIONALLY READY
@@ -612,8 +657,10 @@ Not READY, and the reasons are specific rather than a general hedge.
 6. Operator-entered content is still single-language: `Station.name` and
    `Route.name` have no `*_ar` column, so an Arabic passenger sees "Turgoman
    Station". Most visible remaining gap to a real user.
-7. Three open security findings, none HIGH: unsigned boarding QR, permissions
-   declared but never enforced, no per-tenant erasure path.
+7. Three open security findings, none HIGH: unsigned boarding QR (re-verified —
+   the QR is not a boarding credential, so the risk is information disclosure
+   rather than forgery), permissions declared but never enforced, and no
+   per-tenant erasure path.
 8. No screen-reader pass; `aria-expanded` missing on the Alpine dropdowns.
 
 **What is genuinely solid**, and is not being hedged: tenant isolation is

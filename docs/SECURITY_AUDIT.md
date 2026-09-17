@@ -151,9 +151,20 @@ validates against the database — `BoardBookingController` does look the bookin
 the practical risk is limited to information disclosure plus any client that trusts the
 payload offline.
 
-**Recommendation.** HMAC the payload with an app-scoped key and verify on scan.
-Not fixed here because changing the payload format touches the mobile scanner, which
-cannot be re-tested in this environment.
+**Re-verified 2026-09-17, and the practical risk is lower than first written.**
+Reading the current code: `POST /bookings/{id}/board` takes a **booking id**, not the QR
+payload, and never parses or trusts the QR at all. The QR is therefore not a boarding
+credential in this system — forging one grants nothing, because the server looks the
+booking up by id and now also checks that the caller is entitled to board it (SEC-12).
+
+What remains is genuine but narrower: the payload is **readable**, so anyone holding a
+ticket image can see the trip and seat ids, and any *future* client that validates the
+QR offline would be trusting unsigned data.
+
+**Recommendation, unchanged in substance.** HMAC the payload with an app-scoped key
+before any offline scanner is built. Still not fixed here: changing the payload format
+touches a mobile scanner that cannot be re-tested in this environment, and doing it
+blind risks breaking boarding for a benefit that is currently theoretical.
 
 ### SEC-06 · Permissions declared but never enforced · **MEDIUM**
 
