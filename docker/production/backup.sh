@@ -8,7 +8,53 @@
 # This is a safety net, not the primary recovery mechanism. Point-in-time
 # recovery on a managed Postgres is the primary mechanism; a nightly logical
 # dump cannot recover the hours since it ran. See docs/BACKUP_AND_RESTORE.md.
+#
+# FAILURE ALERTING
+#
+# This script reports to an external monitor and does NOT notify through the
+# application. That is a deliberate boundary, not an omission.
+#
+# The failure that actually happens is not "the dump errored" — it is "the
+# backup never ran at all": the container did not start, the schedule was
+# never installed, the host is gone. In that case no line of this script
+# executes, so there is nothing to raise an event, and an application waiting
+# to be told of a failure waits forever. The same is true when the database is
+# down: the backup fails *and* the application cannot write a notification,
+# because they share the dependency that just died.
+#
+# So the signal has to be the ABSENCE of success, observed from outside. That
+# is a dead-man's-switch, and only something outside this machine can hold it.
+#
+# BACKUP_HEARTBEAT_URL is pinged on success and, with /fail appended, on
+# failure. It fits Healthchecks.io, Better Stack, Cronitor and any monitor that
+# accepts a URL ping. Leave it unset and the script still works — it simply has
+# no watchdog, which is the state this deployment is in until one is
+# configured.
 set -eu
+
+# Ping the monitor. Never fatal: a monitor being unreachable must not turn a
+# successful backup into a failed one, and `set -e` would do exactly that.
+heartbeat() {
+  url="${BACKUP_HEARTBEAT_URL:-}"
+  [ -n "$url" ] || return 0
+
+  [ "${1:-}" = "fail" ] && url="${url%/}/fail"
+
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsS -m 10 --retry 3 -o /dev/null "$url" || \
+      echo "[backup] warning: heartbeat ping failed (monitor unreachable)" >&2
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -T 10 -t 3 -O /dev/null "$url" || \
+      echo "[backup] warning: heartbeat ping failed (monitor unreachable)" >&2
+  else
+    echo "[backup] warning: BACKUP_HEARTBEAT_URL set but neither curl nor wget is available" >&2
+  fi
+}
+
+# Any non-zero exit from here on pings the failure endpoint, so a monitor
+# learns immediately rather than waiting for the success ping to time out.
+# Covers pg_dump failing, the disk filling, and the size check below.
+trap 'heartbeat fail' EXIT INT TERM
 
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
@@ -56,5 +102,10 @@ if [ -n "${BACKUP_S3_BUCKET:-}" ]; then
     echo "[backup] BACKUP_S3_BUCKET set but aws CLI is unavailable" >&2
   fi
 fi
+
+# Success: clear the failure trap first so the normal exit does not report a
+# failure after the fact.
+trap - EXIT INT TERM
+heartbeat
 
 echo "[backup] done"

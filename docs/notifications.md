@@ -176,7 +176,8 @@ notify the driver.
 | Driver / vehicle unavailable | operations | | | | | | High | not implemented |
 | System / integration failure | platform admin | | | | | | Critical | not implemented |
 | Company created / activated / suspended | platform admin | | | | | | High | not implemented |
-| Failed jobs, backup failure | platform admin | | | | | | Critical | not implemented¹ |
+| Failed jobs | platform admin | | | | | | Critical | not implemented |
+| Backup failure | platform admin | — | — | — | — | — | Critical | **EXTERNAL / OPERATIONS**¹ |
 
 Recipients are resolved by **role**, not by "everyone at the company"
 (`StaffRecipients`). A dispatcher who receives every refund query and a
@@ -191,10 +192,26 @@ role assignment is tenant-scoped through Spatie's team support and a join would
 silently ignore that scoping — notifying an accountant at a company they merely
 used to work for. There is a test for exactly that.
 
-¹ Backup failure cannot be wired from inside the application: backup is an
-operations script (see `BACKUP_AND_RESTORE.md`), not an in-app command, so
-there is no event to listen to. It needs a runner that reports into the app
-first.
+¹ **Backup failure is correctly outside the application, not merely unbuilt.**
+The failure that actually happens is absence — the container never started, the
+schedule was never installed, the host is gone — and in every one of those
+cases no line of the backup script runs, so nothing can dispatch an event. An
+application waiting to be told of a failure waits forever. Worse, when Postgres
+is down the backup fails *and* Laravel cannot write a database notification,
+because both depend on what just died.
+
+The signal therefore has to be the absence of a success report, observed from
+outside the machine: a dead-man's-switch, which by definition only something
+external can hold. Both `backup.sh` and `restore-drill.sh` now ping a monitor
+on success and `/fail` on any non-zero exit (`BACKUP_HEARTBEAT_URL`,
+`DRILL_HEARTBEAT_URL`), verified with stubbed `pg_dump` and `curl`. The full
+boundary, the monitor settings an operator must configure, what the alert
+should contain and the recovery procedure are in
+[`BACKUP_AND_RESTORE.md`](BACKUP_AND_RESTORE.md).
+
+This is classified **EXTERNAL / OPERATIONS** and is deliberately *not* counted
+as a closed Critical event. No fake Laravel event was created to move the
+number.
 
 ### Authentication and security
 
@@ -250,10 +267,16 @@ handlers, `RefundPaymentAction`, and each gateway's `topUp()`) and a dispatch
 added to three of them is a notification that works until somebody uses the
 fourth.
 
-**The one Critical event still missing** is backup failure → platform admin,
-and it cannot be built from inside the application: backup is an operations
-script rather than an in-app command, so there is no event to listen to. It
-needs a runner that reports into the app first.
+**The one Critical event not owned by the application** is backup failure →
+platform admin, and it is classified **EXTERNAL / OPERATIONS** rather than
+closed. The reasoning is in the matrix footnote above and in
+[`BACKUP_AND_RESTORE.md`](BACKUP_AND_RESTORE.md): the realistic failure is
+absence rather than error, and the monitored system shares a dependency with
+the alerting system, so a dead-man's-switch outside the machine is the only
+design that works. The scripts now emit the heartbeats such a switch needs.
+
+The application-owned Critical count is therefore **14 of 14**, with the
+fifteenth deliberately delegated rather than faked.
 
 Two of the three that closed were worth the trouble for the same reason — each
 was a silence nobody would have noticed until it cost somebody. A failed refund

@@ -11,6 +11,30 @@
 # Refuses to touch anything but its own scratch database.
 set -eu
 
+# A drill that nobody watches proves nothing. The same dead-man's-switch
+# reasoning as backup.sh applies here and more sharply: a backup that is never
+# restore-tested is a backup you only find out about during an incident.
+#
+# DRILL_HEARTBEAT_URL should point at a SEPARATE monitor from the backup one,
+# with a period matching how often the drill runs (monthly is the documented
+# cadence). Unset, the drill still works and simply has no watchdog.
+drill_heartbeat() {
+  url="${DRILL_HEARTBEAT_URL:-}"
+  [ -n "$url" ] || return 0
+
+  [ "${1:-}" = "fail" ] && url="${url%/}/fail"
+
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsS -m 10 --retry 3 -o /dev/null "$url" || \
+      echo "[drill] warning: heartbeat ping failed (monitor unreachable)" >&2
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -T 10 -t 3 -O /dev/null "$url" || \
+      echo "[drill] warning: heartbeat ping failed (monitor unreachable)" >&2
+  fi
+}
+
+trap 'drill_heartbeat fail' EXIT INT TERM
+
 DUMP="${1:?usage: restore-drill.sh <dump-file>}"
 SCRATCH="${RESTORE_SCRATCH_DB:-transitx_restore_drill}"
 
@@ -55,6 +79,9 @@ fi
 
 TENANTS="$(psql -d "$SCRATCH" -t -A -c "SELECT count(*) FROM tenants;")"
 echo "[drill] tenants: ${TENANTS}"
+
+trap - EXIT INT TERM
+drill_heartbeat
 
 echo "[drill] PASSED — dump restores to a complete, application-readable schema"
 echo "[drill] scratch database ${SCRATCH} left in place for inspection"

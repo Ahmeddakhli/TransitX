@@ -232,7 +232,7 @@ recipient got the queue worker's locale rather than their own.
 |---|---|
 | Implemented | **20** notification types |
 | Missing | **48** |
-| Critical coverage | **14 / 15 (93%)** — was effectively 1/15 |
+| Critical coverage | **14 / 14 application-owned (100%)**; 1 delegated to operations |
 | Important coverage | 6 / 26 (23%) |
 | Optional coverage | 0 / 27 (0%) |
 | Total coverage | **20 / 68 (29%)** |
@@ -596,13 +596,17 @@ Not READY, and the reasons are specific rather than a general hedge.
 
 **Non-blocking but should be scheduled:**
 
-4. **Notification coverage is 29% overall and 93% of critical events** (§10b).
-   The infrastructure is correct — persistence, deduplication, tenant
-   isolation, retry safety and localisation are all verified. One Critical
-   event remains open, backup failure, and it is blocked on there being no
-   in-app backup runner to raise it. What remains otherwise is breadth: most
-   company-staff and platform-admin notifications are unbuilt. Push and SMS are
-   written and inert pending an SDK and credentials.
+4. **Notification coverage is 29% overall; every Critical event the
+   application can own is built** (§10b). The infrastructure is correct —
+   persistence, deduplication, tenant isolation, retry safety and localisation
+   are all verified. The fifteenth Critical event, backup failure, is
+   classified **EXTERNAL / OPERATIONS**: the realistic failure is absence
+   rather than error, and the monitored system shares a dependency with the
+   alerting system, so only a dead-man's-switch outside the machine works. The
+   backup and drill scripts now emit the heartbeats it needs; **configuring a
+   monitor is an outstanding deployment step**. What remains otherwise is
+   breadth: most company-staff and platform-admin notifications are unbuilt.
+   Push and SMS are written and inert pending an SDK and credentials.
 5. Octane is not installed, so the concurrency targets remain unverified and
    the latency figures are dev-server figures.
 6. Operator-entered content is still single-language: `Station.name` and
