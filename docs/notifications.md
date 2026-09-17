@@ -140,7 +140,7 @@ channel exists in code but cannot deliver in this environment.
 | Booking cancelled | passenger | | | | | | High | not implemented |
 | Refund requested | passenger | | | | | | Normal | not implemented |
 | Refund processing | passenger | | | | | | Normal | not implemented |
-| Refund failed | passenger | | | | | | High | not implemented |
+| Refund failed | passenger | ✅ | — | — | N/I | ✅ | Critical | **implemented** |
 | Trip updated (non-delay) | passenger | | | | | | High | not implemented |
 | Trip reminder (24h) | passenger | | | | | | Normal | not implemented |
 | Booking completed | passenger | | | | | | Low | not implemented |
@@ -152,7 +152,8 @@ channel exists in code but cannot deliver in this environment.
 | Assigned to trip | driver | ✅ | — | N/I | N/I | ✅ | High | **implemented** |
 | Removed from trip | driver | ✅ | — | N/I | N/I | ✅ | High | **implemented** |
 | Account created / activated / suspended | driver | | | | | | High | not implemented |
-| Trip updated / cancelled | driver | | | | | | Critical | not implemented |
+| Trip cancelled | driver | ✅ | — | N/I | N/I | ✅ | Critical | **implemented** |
+| Trip updated (non-cancel) | driver | | | | | | High | not implemented |
 | Vehicle assigned / changed | driver | | | | | | Normal | not implemented |
 | Manifest updated | driver | | | | | | Normal | not implemented |
 | Upcoming trip / starting soon | driver | | | | | | High | not implemented |
@@ -164,10 +165,35 @@ notify the driver.
 
 ### Company staff and platform admin
 
-**None implemented.** Neither role receives any notification today. The full
-list — new booking, payment received/failed, refund request, trip changes,
-driver/vehicle unavailable, system and integration failures, company lifecycle,
-security alerts, failed jobs, backup failure — is unbuilt.
+| Event | Recipient | DB | Email | SMS | Push | Queue | Priority | Status |
+|---|---|---|---|---|---|---|---|---|
+| Refund failed | Accountant, Company Admin | ✅ | — | — | N/I | ✅ | Critical | **implemented** |
+| New booking | Dispatcher | | | | | | Normal | not implemented |
+| Payment received / failed | finance | | | | | | Normal | not implemented |
+| Refund requested | finance | | | | | | High | not implemented |
+| Trip created / modified / cancelled | operations | | | | | | High | not implemented |
+| Driver / vehicle unavailable | operations | | | | | | High | not implemented |
+| System / integration failure | platform admin | | | | | | Critical | not implemented |
+| Company created / activated / suspended | platform admin | | | | | | High | not implemented |
+| Failed jobs, backup failure | platform admin | | | | | | Critical | not implemented¹ |
+
+Recipients are resolved by **role**, not by "everyone at the company"
+(`StaffRecipients`). A dispatcher who receives every refund query and a
+bookkeeper who receives every trip delay both stop reading, so a person is told
+about something only when it falls inside their job: finance is Accountant and
+Company Admin, operations is Dispatcher, Branch Manager and Company Admin. An
+event that resolves to nobody notifies nobody — silence beats telling the wrong
+person that money is stuck.
+
+Role filtering happens in PHP rather than through a SQL `whereHas`, because
+role assignment is tenant-scoped through Spatie's team support and a join would
+silently ignore that scoping — notifying an accountant at a company they merely
+used to work for. There is a test for exactly that.
+
+¹ Backup failure cannot be wired from inside the application: backup is an
+operations script (see `BACKUP_AND_RESTORE.md`), not an in-app command, so
+there is no event to listen to. It needs a runner that reports into the app
+first.
 
 ### Authentication and security
 
@@ -200,17 +226,19 @@ Counted against the events this audit identified, not invented.
 
 | Class | Identified | Implemented | Coverage |
 |---|---|---|---|
-| **Critical** | 15 | 12 | **80%** |
+| **Critical** | 15 | 14 | **93%** |
 | **Important** | 26 | 3 | **12%** |
 | **Optional** | 27 | 0 | **0%** |
-| **Total** | **68** | **15** | **22%** |
+| **Total** | **68** | **17** | **25%** |
 
-The critical figure is the one that matters. It has moved twice:
+The critical figure is the one that matters. It has moved three times:
 
 - **1 of 15** at the start — only booking confirmation reached anybody at all.
 - **7 of 15** once the database channel existed and the dead channels stopped
   swallowing everything.
-- **12 of 15** now that payment and security events exist.
+- **12 of 15** once payment and security events existed.
+- **14 of 15** now that a failed refund reaches both the passenger and finance
+  staff, and a cancelled trip reaches its driver.
 
 The payment ones were blocked on something structural rather than on effort:
 **the Finance module dispatched no events whatsoever**, so there was nothing to
@@ -221,8 +249,16 @@ handlers, `RefundPaymentAction`, and each gateway's `topUp()`) and a dispatch
 added to three of them is a notification that works until somebody uses the
 fourth.
 
-**Critical events still missing (3):** refund failed → passenger, trip
-cancelled → *driver*, backup failure → platform admin.
+**The one Critical event still missing** is backup failure → platform admin,
+and it cannot be built from inside the application: backup is an operations
+script rather than an in-app command, so there is no event to listen to. It
+needs a runner that reports into the app first.
+
+Two of the three that closed were worth the trouble for the same reason — each
+was a silence nobody would have noticed until it cost somebody. A failed refund
+does not retry itself, so until now nobody found out until the customer
+complained. A cancelled trip was announced to every passenger and never to the
+driver, who could set out for a 05:00 departure called off the night before.
 
 ---
 
@@ -374,7 +410,8 @@ copy facts that live in bookings, payments and the delivery log.
 | `SendTripRemindersTest` | 5 | reminder windowing |
 | `PaymentNotificationTest` | 7 | payment transitions → wallet owner, replay safety, no provider leakage |
 | `SecurityNotificationTest` | 6 | password/email/phone alerts, no secret in the payload |
-| **Total** | **63** | all passing |
+| `StaffAndDriverNotificationTest` | 4 | role-based staff routing, cross-tenant isolation, staff-only reference |
+| **Total** | **69** | all passing |
 | `ModelTest` | 8 | channel config and delivery-log models |
 
 **Two pre-existing assertions were wrong and were corrected.** They asserted
@@ -403,18 +440,18 @@ leaks it.
 1. **Push (FCM)** — install `kreait/laravel-firebase`, configure a service
    account. Channel, contracts and message bodies are already written.
 2. **SMS** — install a provider SDK and set credentials. Same.
-3. **Company and platform admin notifications** — none. No company staff or
-   platform admin receives any notification: new booking, payment received,
-   refund request, trip changes, driver/vehicle unavailable, system and
-   integration failures, company lifecycle, failed jobs and backup failure are
-   all unbuilt. This is now the largest remaining gap.
+3. **Most company and platform admin notifications.** Failed refunds now reach
+   finance staff, and `StaffRecipients` gives the rest a route to follow — but
+   new booking, payment received, refund requested, trip changes,
+   driver/vehicle unavailable, system and integration failures and company
+   lifecycle are all still unbuilt. This remains the largest gap.
 4. **Sign-in alerts** — needs device or session fingerprinting. On Egyptian
    mobile carriers the IP changes constantly behind NAT, so an IP-based alert
    would fire several times a day for an ordinary passenger and train them to
    ignore it. Not shipped rather than shipped as noise.
-5. **Refund lifecycle notifications** — refund *completed* is implemented;
-   requested, processing and **failed** are not. Refund failed is a Critical
-   gap: the passenger is left believing money is coming back.
+5. **Refund lifecycle notifications** — refund *completed* and *failed* are
+   implemented; *requested* and *processing* are not, so a passenger hears
+   nothing between asking for a refund and it landing.
 6. **Realtime delivery** — Reverb runs for trip tracking and the ops dashboard;
    notifications do not broadcast, so the centre needs a page load.
 7. **User notification preferences** — no UI. `NotificationPriority::isMutable()`

@@ -17,6 +17,8 @@ use Modules\Geography\Models\Country;
 use Modules\Geography\Models\Governorate;
 use Modules\Geography\Models\Station;
 use Modules\Operations\Actions\ScheduleTripAction;
+use Modules\Operations\Enums\TripStatus;
+use Modules\Operations\Events\TripStatusChanged;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
 use Modules\Organization\Actions\ProvisionTenantAction;
@@ -109,6 +111,66 @@ beforeEach(function (): void {
 });
 
 // ─── Driver ───────────────────────────────────────────────────────────
+
+it('tells the driver their trip was cancelled', function (): void {
+    // Passengers were told when a trip was cancelled; the driver was not. A
+    // driver could set out for a 05:00 departure called off the night before
+    // and find out on arrival.
+    $trip = (new ScheduleTripAction())->execute(
+        tenantId: $this->tenant->id,
+        branchId: $this->branch->id,
+        routeId: $this->route->id,
+        vehicleId: $this->vehicle->id,
+        driverId: $this->driver->id,
+        departureDate: now()->addDay()->toDateString(),
+        scheduledDeparture: now()->addDay()->setTime(5, 0)->toDateTimeString(),
+    );
+
+    TripStatusChanged::dispatch(
+        $trip->id,
+        (string) $this->tenant->id,
+        TripStatus::Scheduled,
+        TripStatus::Cancelled,
+    );
+
+    $n = notificationsFor($this->driverUser)
+        ->firstWhere('type', 'DriverTripCancelled');
+
+    expect($n)->not->toBeNull('the driver was never told the trip was off')
+        // Critical, not High: the deadline has already started running.
+        ->and($n['_priority'])->toBe('critical')
+        // The instruction leads, because it is what saves the wasted journey.
+        ->and($n['body'])->toContain('Do not travel to the station')
+        ->and($n['action_url'])->not->toBeNull();
+});
+
+it('tells the driver even when the cancelled trip had no passengers', function (): void {
+    // The passenger listener returns early when there are no bookings, which
+    // is right for passengers and would be wrong for the driver — an empty
+    // trip is exactly when nobody else would think to call them.
+    $trip = (new ScheduleTripAction())->execute(
+        tenantId: $this->tenant->id,
+        branchId: $this->branch->id,
+        routeId: $this->route->id,
+        vehicleId: $this->vehicle->id,
+        driverId: $this->driver->id,
+        departureDate: now()->addDay()->toDateString(),
+        scheduledDeparture: now()->addDay()->setTime(7, 0)->toDateTimeString(),
+    );
+
+    expect(\Modules\Booking\Models\Booking::query()->where('trip_id', $trip->id)->count())->toBe(0);
+
+    TripStatusChanged::dispatch(
+        $trip->id,
+        (string) $this->tenant->id,
+        TripStatus::Scheduled,
+        TripStatus::Cancelled,
+    );
+
+    expect(notificationsFor($this->driverUser)->firstWhere('type', 'DriverTripCancelled'))
+        ->not->toBeNull();
+});
+
 
 it('notifies the driver when they are scheduled to drive a trip', function (): void {
     // Before this work a driver was scheduled and told nothing at all.

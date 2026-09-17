@@ -9,9 +9,12 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Modules\Booking\Models\Passenger;
+use Modules\Finance\Enums\PaymentStatus;
 use Modules\Finance\Events\PaymentStatusChanged;
 use Modules\Finance\Models\Payment;
+use Modules\Notifications\Notifications\RefundFailedNotification;
 use Modules\Notifications\Notifications\WalletTopUpNotification;
+use Modules\Notifications\Services\StaffRecipients;
 use Modules\Organization\Models\Employee;
 
 /**
@@ -27,7 +30,10 @@ class SendPaymentStatusListener implements ShouldQueue
 
     public function handle(PaymentStatusChanged $event): void
     {
-        if (! $event->isCapture() && ! $event->isFailure() && ! $event->isAwaitingCustomer()) {
+        $isRefundFailure = $event->to === PaymentStatus::RefundFailed;
+
+        if (! $event->isCapture() && ! $event->isFailure()
+            && ! $event->isAwaitingCustomer() && ! $isRefundFailure) {
             return;
         }
 
@@ -43,11 +49,59 @@ class SendPaymentStatusListener implements ShouldQueue
             return;
         }
 
+        if ($isRefundFailure) {
+            $this->refundFailed($payment, $owner, $event);
+
+            return;
+        }
+
         Notification::send($owner['user'], new WalletTopUpNotification(
             paymentId: $payment->id,
             status: $event->to,
             amount: $event->amount,
             currency: $owner['currency'],
+            tenant: $event->tenantId,
+        ));
+    }
+
+    /**
+     * A refund that did not reach the customer needs two audiences told two
+     * different things, and neither can wait for the other to notice.
+     *
+     * The passenger is owed money they have not received. Finance staff are
+     * the only people who can chase it, and RefundPaymentAction does not retry
+     * a failed refund — so without this nobody finds out until the customer
+     * complains.
+     *
+     * @param  array{user: User, currency: string}  $owner
+     */
+    private function refundFailed(Payment $payment, array $owner, PaymentStatusChanged $event): void
+    {
+        $amount = $payment->refunded_amount > 0 ? $payment->refunded_amount : $payment->amount;
+
+        Notification::send($owner['user'], new RefundFailedNotification(
+            paymentId: $payment->id,
+            amount: $amount,
+            currency: $owner['currency'],
+            audience: RefundFailedNotification::AUDIENCE_PASSENGER,
+            tenant: $event->tenantId,
+        ));
+
+        $staff = app(StaffRecipients::class)
+            ->forTenant($event->tenantId, StaffRecipients::FINANCE);
+
+        if ($staff->isEmpty()) {
+            return;
+        }
+
+        // Staff get the reference because they need it to chase the provider;
+        // the passenger's copy deliberately does not carry it.
+        Notification::send($staff, new RefundFailedNotification(
+            paymentId: $payment->id,
+            amount: $amount,
+            currency: $owner['currency'],
+            audience: RefundFailedNotification::AUDIENCE_STAFF,
+            reference: $payment->refund_reference,
             tenant: $event->tenantId,
         ));
     }

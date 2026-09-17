@@ -13,6 +13,7 @@ use Modules\Notifications\Listeners\SendBookingConfirmationListener;
 use Modules\Notifications\Listeners\SendBookingCreatedListener;
 use Modules\Notifications\Listeners\SendBookingRefundedListener;
 use Modules\Notifications\Listeners\SendDriverTripAssignedListener;
+use Modules\Notifications\Listeners\SendDriverTripCancelledListener;
 use Modules\Notifications\Listeners\SendPaymentStatusListener;
 use Modules\Notifications\Listeners\SendTripCancelledNotificationListener;
 use Modules\Notifications\Listeners\SendTripDelayedNotificationListener;
@@ -45,6 +46,7 @@ class EventServiceProvider extends ServiceProvider
         TripStatusChanged::class => [
             SendTripDelayedNotificationListener::class,
             SendTripCancelledNotificationListener::class,
+            SendDriverTripCancelledListener::class,
         ],
     ];
 

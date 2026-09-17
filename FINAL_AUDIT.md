@@ -230,13 +230,13 @@ recipient got the queue worker's locale rather than their own.
 
 | | |
 |---|---|
-| Implemented | **15** notification types |
-| Missing | **53** |
-| Critical coverage | **12 / 15 (80%)** — was effectively 1/15 |
+| Implemented | **17** notification types |
+| Missing | **51** |
+| Critical coverage | **14 / 15 (93%)** — was effectively 1/15 |
 | Important coverage | 3 / 26 (12%) |
 | Optional coverage | 0 / 27 (0%) |
-| Total coverage | **15 / 68 (22%)** |
-| Automated tests | **63** notification tests, **63 passing**, 0 failing |
+| Total coverage | **17 / 68 (25%)** |
+| Automated tests | **69** notification tests, **69 passing**, 0 failing |
 | Duplicate protection | **VERIFIED** — unique `dedupe_key`; 5 sends → 1 row |
 | Queue reliability | **VERIFIED** — failures raise and retry; queued off the request |
 | Tenant isolation | **VERIFIED** — tenant A event → 0 notifications for tenant B |
@@ -285,15 +285,30 @@ compromised — and email is included on purpose, because if an attacker has
 already changed the password, email is often the only channel still reaching
 the real owner.
 
+Two more silences were closed after that, each one nobody would have noticed
+until it cost somebody. A **failed refund** does not retry itself, so until now
+nobody found out until the customer complained — it now reaches the passenger
+and, separately, finance staff with the reference they need to chase it. A
+**cancelled trip** was announced to every passenger and never to the driver,
+who could set out for a 05:00 departure called off the night before.
+
+Company staff are resolved by **role** rather than by "everyone at the
+company", because a dispatcher who receives every refund query stops reading
+notifications altogether.
+
 ### What is still missing
 
-Company-staff and platform-admin notifications — **none at all**, now the
-largest remaining gap. Three Critical events remain: refund *failed* to the
-passenger, trip cancelled to the *driver*, and backup failure to a platform
-admin. Sign-in alerts are deliberately unbuilt: without device fingerprinting
-the only signal is the IP, which on Egyptian mobile carriers changes constantly
-behind NAT, so the alert would fire several times a day and teach people to
-ignore it.
+Most company-staff and platform-admin notifications: new booking, payment
+received, refund requested, trip changes, driver/vehicle unavailable, system
+failures and company lifecycle. One Critical event remains — **backup failure**
+— and it cannot be wired from inside the application, because backup is an
+operations script rather than an in-app command, so there is no event to listen
+to.
+
+Sign-in alerts are deliberately unbuilt: without device fingerprinting the only
+signal is the IP, which on Egyptian mobile carriers changes constantly behind
+NAT, so the alert would fire several times a day and teach people to ignore
+it.
 
 ---
 
@@ -581,14 +596,13 @@ Not READY, and the reasons are specific rather than a general hedge.
 
 **Non-blocking but should be scheduled:**
 
-4. **Notification coverage is 22% overall and 80% of critical events** (§10b).
+4. **Notification coverage is 25% overall and 93% of critical events** (§10b).
    The infrastructure is correct — persistence, deduplication, tenant
-   isolation, retry safety and localisation are all verified — and payment and
-   security notifications, previously recorded here as blocked, are now built.
-   What remains: **company staff and platform admins receive nothing at all**,
-   and three Critical events are still open (refund failed → passenger, trip
-   cancelled → driver, backup failure → admin). Push and SMS are written and
-   inert pending an SDK and credentials.
+   isolation, retry safety and localisation are all verified. One Critical
+   event remains open, backup failure, and it is blocked on there being no
+   in-app backup runner to raise it. What remains otherwise is breadth: most
+   company-staff and platform-admin notifications are unbuilt. Push and SMS are
+   written and inert pending an SDK and credentials.
 5. Octane is not installed, so the concurrency targets remain unverified and
    the latency figures are dev-server figures.
 6. Operator-entered content is still single-language: `Station.name` and
