@@ -62,7 +62,7 @@ class TripMapDataService
             }
             $result[] = [
                 'id' => $station->id,
-                'name' => $station->name,
+                'name' => $station->display_name,
                 'name_ar' => $station->name_ar,
                 'latitude' => (float) $station->latitude,
                 'longitude' => (float) $station->longitude,
@@ -87,8 +87,8 @@ class TripMapDataService
             ->where('status', '!=', 'cancelled')
             ->with([
                 'route:id,name,origin_station_id,destination_station_id',
-                'route.originStation:id,name,latitude,longitude,type',
-                'route.destinationStation:id,name,latitude,longitude,type',
+                'route.originStation:id,name,name_ar,latitude,longitude,type',
+                'route.destinationStation:id,name,name_ar,latitude,longitude,type',
                 'vehicle:id,vehicle_type_id',
                 'vehicle.vehicleType:id,name',
                 'vehicle.seats:id,vehicle_id',
@@ -126,7 +126,7 @@ class TripMapDataService
                 $grouped[$originKey] = [
                     'station' => [
                         'id' => $originStation->id,
-                        'name' => $originStation->name,
+                        'name' => $originStation->display_name,
                         'name_ar' => $originStation->name_ar,
                         'latitude' => (float) $originStation->latitude,
                         'longitude' => (float) $originStation->longitude,
@@ -142,7 +142,7 @@ class TripMapDataService
                 'route_name' => $trip->route->name ?? '',
                 'destination' => $destStation ? [
                     'id' => $destStation->id,
-                    'name' => $destStation->name,
+                    'name' => $destStation->display_name,
                     'name_ar' => $destStation->name_ar,
                     'latitude' => (float) $destStation->latitude,
                     'longitude' => (float) $destStation->longitude,
@@ -181,7 +181,7 @@ class TripMapDataService
                 return [
                     'latitude' => (float) $station->latitude,
                     'longitude' => (float) $station->longitude,
-                    'name' => $station->name,
+                    'name' => $station->display_name,
                     'sequence' => $stop->sequence_order,
                 ];
             })

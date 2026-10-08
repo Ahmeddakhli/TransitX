@@ -25,6 +25,9 @@ class Profile extends Component
 
     public string $gender = '';
 
+    /** IANA identifier. Empty means "no preference" — see LocalDay. */
+    public string $timezone = '';
+
     public string $currentPassword = '';
 
     public string $newPassword = '';
@@ -45,6 +48,10 @@ class Profile extends Component
         'nationalId' => 'nullable|string|max:50',
         'dateOfBirth' => 'nullable|date|before:today',
         'gender' => 'nullable|string|in:male,female',
+        // `timezone` is a Laravel rule that checks the value against PHP's own
+        // IANA database, so a renamed or invented zone is rejected here rather
+        // than throwing later inside a dashboard.
+        'timezone' => 'nullable|timezone',
     ];
 
     public function mount(): void
@@ -59,6 +66,7 @@ class Profile extends Component
         $this->name = $user->name;
         $this->email = $user->email;
         $this->phone = $user->phone ?? '';
+        $this->timezone = $user->timezone ?? '';
 
         $passenger = $user->passenger;
         if ($passenger !== null) {
@@ -66,6 +74,20 @@ class Profile extends Component
             $this->dateOfBirth = $passenger->date_of_birth?->format('Y-m-d') ?? '';
             $this->gender = $passenger->gender ?? '';
         }
+    }
+
+    /**
+     * Selectable timezones.
+     *
+     * The full IANA list rather than a curated subset: the product is
+     * Arabic-first and Egypt-first, but nothing here should stop an operator's
+     * staff in another country from reading their own dashboards correctly.
+     *
+     * @return list<string>
+     */
+    public function getTimezoneOptionsProperty(): array
+    {
+        return app(\App\Support\Time\LocalDay::class)->selectable();
     }
 
     public function render(): View
@@ -98,6 +120,9 @@ class Profile extends Component
                 'name' => $this->name,
                 'email' => $this->email,
                 'phone' => $this->phone,
+                // Null, not '', so "no preference" is one value rather than
+                // two. LocalDay then supplies the configured default.
+                'timezone' => $this->timezone !== '' ? $this->timezone : null,
             ]);
 
             foreach ([

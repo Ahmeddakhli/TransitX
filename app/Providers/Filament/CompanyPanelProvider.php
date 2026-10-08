@@ -32,6 +32,21 @@ class CompanyPanelProvider extends PanelProvider
     {
         return $panel
             ->id('company')
+            ->userMenuItems([
+                \Filament\Actions\Action::make('guides')
+                    ->label(fn (): string => __('User guides'))
+                    ->url(fn (): string => asset('guides/index.html'), shouldOpenInNewTab: true)
+                    ->icon('heroicon-o-book-open'),
+            ])
+            // Map config + the map/live bundle, only on the page with the live
+            // fleet map. Filament itself never loads resources/js/app.js.
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::HEAD_END,
+                fn (): string => \Illuminate\Support\Facades\Blade::render(
+                    "<x-website::map-config />\n@vite('resources/js/app.js')",
+                ),
+                scopes: \App\Filament\Company\Pages\OperationsDashboard::class,
+            )
             ->path('company')
             ->viteTheme('resources/css/filament/company/theme.css')
             ->login()

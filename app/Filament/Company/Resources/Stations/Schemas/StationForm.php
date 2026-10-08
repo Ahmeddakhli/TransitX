@@ -40,11 +40,17 @@ class StationForm
                     ->required(),
                 Textarea::make('address')
                     ->columnSpanFull(),
+                // Bounded: the model refuses an impossible coordinate outright,
+                // and an admin should see a field error rather than a 500.
                 TextInput::make('latitude')
                     ->numeric()
+                    ->minValue(-90)
+                    ->maxValue(90)
                     ->step(0.0000001),
                 TextInput::make('longitude')
                     ->numeric()
+                    ->minValue(-180)
+                    ->maxValue(180)
                     ->step(0.0000001),
                 Toggle::make('is_active')
                     ->default(true),

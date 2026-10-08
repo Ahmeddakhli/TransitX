@@ -71,6 +71,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Default User Timezone
+    |--------------------------------------------------------------------------
+    |
+    | The application runs in UTC above, and stored timestamps stay UTC. This
+    | is a different setting: the timezone a calendar day is decided in when a
+    | user has expressed no preference of their own.
+    |
+    | "Today" is a property of an instant AND a place. Egypt is UTC+2/+3, so
+    | with a UTC reporting day every dashboard was wrong for the first two to
+    | three hours of each local day and right for the other twenty-one.
+    |
+    | Resolved through App\Support\Time\LocalDay, never read directly.
+    |
+    */
+
+    'default_user_timezone' => env('APP_DEFAULT_USER_TIMEZONE', 'Africa/Cairo'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

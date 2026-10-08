@@ -85,7 +85,7 @@ class PrivateBus extends Component
     {
         return view('website::livewire.private-bus', [
             'vehicleTypes' => VehicleType::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'stations' => Station::query()->orderBy('name')->get(['id', 'name']),
+            'stations' => Station::query()->orderBy('name')->get(['id', 'name', 'name_ar']),
         ])
             ->title(__('Private Bus'));
     }

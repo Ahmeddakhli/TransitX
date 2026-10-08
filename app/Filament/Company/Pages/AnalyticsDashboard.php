@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Company\Pages;
 
 use App\Models\User;
+use App\Support\Time\LocalDay;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Cache;
@@ -104,13 +105,20 @@ class AnalyticsDashboard extends Page
 
     public function loadTodayStats(): void
     {
-        $today = now()->toDateString();
+        // The viewer's calendar day, not the server's. Every figure below is
+        // keyed to `departure_date`, a DATE holding the LOCAL operating day, so
+        // comparing it against a UTC date was wrong for the first two to three
+        // hours of each Cairo day.
+        $localDay = app(LocalDay::class);
+        $timezone = $localDay->timezoneFor();
+        $today = $localDay->todayString();
 
         /** @var array{tripsScheduled: int, passengersBoarded: int, revenueCollected: int, seatsSold: int, seatsAvailable: int} $stats */
         $stats = Cache::remember(
-            // Scoped per tenant: these are tenant-owned aggregates and the
-            // cache is shared across every manager in that tenant.
-            'analytics:today:' . (auth()->user()?->tenantId() ?? 'none') . ':' . $today,
+            // Scoped per tenant AND per timezone: these are tenant-owned
+            // aggregates shared across every manager in that tenant, but two
+            // managers in different zones are asking about different days.
+            'analytics:today:' . (auth()->user()?->tenantId() ?? 'none') . ':' . $timezone . ':' . $today,
             self::STATS_TTL,
             fn (): array => $this->computeTodayStats($today),
         );

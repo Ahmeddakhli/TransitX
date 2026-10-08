@@ -79,7 +79,7 @@
                         </span>
                     </div>
                     <div class="text-sm text-text-muted dark:text-text-muted">
-                        <p>{{ number_format($seatsSold) }} of {{ number_format($seatsAvailable) }} seats booked across today's trips.</p>
+                        <p>{{ __(':sold of :available seats booked across today\'s trips.', ['sold' => number_format($seatsSold), 'available' => number_format($seatsAvailable)]) }}</p>
                     </div>
                 </div>
             </div>
@@ -98,7 +98,7 @@
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-text-muted dark:text-text-muted">{{ __('Revenue') }}</dt>
-                        <dd class="font-medium text-gray-950 dark:text-white">{{ number_format($revenueCollected) }} EGP</dd>
+                        <dd class="font-medium text-gray-950 dark:text-white">{{ number_format($revenueCollected) }} {{ __('EGP') }}</dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-text-muted dark:text-text-muted">{{ __('Occupancy') }}</dt>

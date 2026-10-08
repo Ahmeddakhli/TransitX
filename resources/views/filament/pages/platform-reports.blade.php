@@ -81,12 +81,12 @@
 
             <div class="mt-4 flex items-center justify-between">
                 <span class="text-sm text-text-muted dark:text-text-muted">
-                    Scope: <span class="font-medium text-gray-950 dark:text-white">{{ $this->selectedTenantName() }}</span>
+                    {{ __('Scope') }}: <span class="font-medium text-gray-950 dark:text-white">{{ $this->selectedTenantName() }}</span>
                 </span>
                 <button type="button" wire:click="generateReport"
                     class="inline-flex items-center gap-x-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500">
                     <x-filament::icon icon="heroicon-o-play" class="h-5 w-5" />
-                    Generate Report
+                    {{ __('Generate Report') }}
                 </button>
             </div>
         </div>
@@ -163,23 +163,23 @@
                     <table class="min-w-full divide-y divide-border dark:divide-white/10">
                         <thead class="bg-background dark:bg-gray-800/50">
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Date') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Trips') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Bookings') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Revenue') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Occupancy') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Cancelled') }}</th>
+                                <th class="px-6 py-3 text-start text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Date') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Trips') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Bookings') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Revenue') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Occupancy') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Cancelled') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border bg-surface dark:divide-white/10 dark:bg-gray-900">
                             @forelse($reportData['daily_breakdown'] as $day)
                                 <tr class="hover:bg-background dark:hover:bg-gray-800/50">
                                     <td class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-950 dark:text-white">{{ $day['date'] }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ number_format($day['trips']) }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ number_format($day['bookings']) }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ \App\Filament\Pages\PlatformReports::formatMoney($day['revenue']) }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ number_format($day['occupancy'], 1) }}%</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ number_format($day['cancelled_trips']) }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ number_format($day['trips']) }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ number_format($day['bookings']) }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ \App\Filament\Pages\PlatformReports::formatMoney($day['revenue']) }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ number_format($day['occupancy'], 1) }}%</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ number_format($day['cancelled_trips']) }}</td>
                                 </tr>
                             @empty
                                 <tr>
@@ -198,7 +198,7 @@
                     <x-filament::icon icon="heroicon-o-document-chart-bar" class="mx-auto h-12 w-12 text-text-muted" />
                     <h3 class="mt-4 text-base font-semibold text-gray-950 dark:text-white">{{ __('No Report Generated Yet') }}</h3>
                     <p class="mt-2 text-sm text-text-muted dark:text-text-muted">
-                        Pick a tenant (or leave "All Tenants"), choose a date range and optional filters, then click "Generate Report".
+                        {{ __('Pick a tenant (or leave "All Tenants"), choose a date range and optional filters, then click "Generate Report".') }}
                     </p>
                 </div>
             </div>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Support\Time\LocalDay;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Modules\Organization\Models\Tenant;
@@ -70,7 +71,7 @@ class PlatformReports extends Page
     public function mount(): void
     {
         $this->dateFrom = now()->subDays(30)->toDateString();
-        $this->dateTo = now()->toDateString();
+        $this->dateTo = app(LocalDay::class)->todayString();
 
         $this->tenants = Tenant::query()
             ->orderBy('name')
@@ -78,13 +79,19 @@ class PlatformReports extends Page
             ->map(fn (Tenant $t) => ['value' => (string) $t->getKey(), 'label' => $t->name])
             ->all();
 
-        // Deep-link support: /admin/platform-reports?tenant=<id>
+        // Deep-link support: /admin/platform-reports?tenant=<id>, used by the
+        // "View" link on the per-tenant performance widget — land on the
+        // filled-in report, not the empty placeholder asking to press Generate.
         $requested = request()->query('tenant');
         if (is_string($requested) && $requested !== '') {
             $this->tenantId = $requested;
         }
 
         $this->refreshFilterOptions();
+
+        if ($this->tenantId !== '') {
+            $this->generateReport();
+        }
     }
 
     /**
@@ -153,13 +160,27 @@ class PlatformReports extends Page
             return;
         }
 
-        $path = app(\Modules\Reports\Exports\ReportExportService::class)->csv($this->reportData);
+        // Captured to a local before the closure: $this->reportData is
+        // ?array, and a closure that reads the property through $this cannot
+        // be proven non-null at the point it actually runs — only right here,
+        // just after the guard above. $reportData is `array<string, mixed>`.
+        $reportData = $this->reportData;
 
-        $this->dispatch('notify', [
-            'title' => 'CSV exported',
-            'body' => "File saved to: {$path}",
-            'type' => 'success',
-        ]);
+        // Must run inside withTenant(), exactly like generateReport(). Without
+        // it, ReportExportService sees whatever tenant (if any) happens to be
+        // bound in the container instead of the one selected in the picker —
+        // it falls back to the shared, tenant-less export directory, so two
+        // operators exporting the same period collide on one path and the
+        // second silently overwrites the first's file.
+        $this->withTenant(function () use ($reportData): void {
+            $path = app(\Modules\Reports\Exports\ReportExportService::class)->csv($reportData);
+
+            $this->dispatch('notify', [
+                'title' => 'CSV exported',
+                'body' => "File saved to: {$path}",
+                'type' => 'success',
+            ]);
+        });
     }
 
     public function exportPdf(): void
@@ -168,13 +189,19 @@ class PlatformReports extends Page
             return;
         }
 
-        $path = app(\Modules\Reports\Exports\ReportExportService::class)->pdf($this->reportData);
+        // See exportCsv() above — same tenant-scoping and same reason for
+        // capturing the local before the closure.
+        $reportData = $this->reportData;
 
-        $this->dispatch('notify', [
-            'title' => 'PDF exported',
-            'body' => "File saved to: {$path}",
-            'type' => 'success',
-        ]);
+        $this->withTenant(function () use ($reportData): void {
+            $path = app(\Modules\Reports\Exports\ReportExportService::class)->pdf($reportData);
+
+            $this->dispatch('notify', [
+                'title' => 'PDF exported',
+                'body' => "File saved to: {$path}",
+                'type' => 'success',
+            ]);
+        });
     }
 
     /**
@@ -216,7 +243,7 @@ class PlatformReports extends Page
     public function selectedTenantName(): string
     {
         if ($this->tenantId === '') {
-            return 'All tenants';
+            return __('All tenants');
         }
 
         foreach ($this->tenants as $tenant) {
@@ -225,7 +252,7 @@ class PlatformReports extends Page
             }
         }
 
-        return 'All tenants';
+        return __('All tenants');
     }
 
     public static function formatMoney(int $piastres): string

@@ -32,11 +32,9 @@ Schedule::command('trip-reminder:send')
     ->withoutOverlapping()
     ->runInBackground();
 
-// Recompute daily aggregates for all tenants.
-Schedule::command('analytics:aggregate-daily')
-    ->dailyAt('01:00')
-    ->withoutOverlapping()
-    ->runInBackground();
+// analytics:aggregate-daily and fleet:check-expiring-documents are scheduled by
+// their own modules (AnalyticsServiceProvider, FleetServiceProvider). Do not
+// repeat them here — a second entry runs the same command twice.
 
 // Apply the notification retention policy. Without it `notifications` grows by
 // one row per notification per recipient forever and becomes the largest table

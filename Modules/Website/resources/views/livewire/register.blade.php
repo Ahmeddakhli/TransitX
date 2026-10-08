@@ -54,14 +54,15 @@
                     @error('email') <p class="text-danger text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
-                <button
+                <x-ui.button
                     wire:click="submitForm"
                     wire:loading.attr="disabled"
-                    class="w-full bg-primary-600 text-white font-medium py-2.5 rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                    variant="primary"
+                    block
                 >
                     <span wire:loading.remove wire:target="submitForm">{{ __('Create Account') }}</span>
                     <span wire:loading wire:target="submitForm">{{ __('Please wait...') }}</span>
-                </button>
+                </x-ui.button>
             </div>
 
             <p class="text-center text-sm text-text-muted mt-6">
@@ -96,14 +97,15 @@
                     @error('otpCode') <p class="text-danger text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
-                <button
+                <x-ui.button
                     wire:click="verifyOtp"
                     wire:loading.attr="disabled"
-                    class="w-full bg-primary-600 text-white font-medium py-2.5 rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                    variant="primary"
+                    block
                 >
                     <span wire:loading.remove wire:target="verifyOtp">{{ __('Verify & Create Account') }}</span>
                     <span wire:loading wire:target="verifyOtp">{{ __('Verifying...') }}</span>
-                </button>
+                </x-ui.button>
             </div>
         @endif
     </div>

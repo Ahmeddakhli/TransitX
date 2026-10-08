@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Exceptions\DomainException;
 use App\Http\Middleware\EnsureTenantIsOperational;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TenantScope;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -33,6 +34,11 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Global rather than on the web group: the Filament panels build their
+        // own middleware stacks, and API responses are rendered in browsers
+        // often enough (a copied URL, an error page) to want nosniff too.
+        $middleware->append(SecurityHeaders::class);
+
         $middleware->alias([
             'tenant.scope' => TenantScope::class,
             'tenant.operational' => EnsureTenantIsOperational::class,

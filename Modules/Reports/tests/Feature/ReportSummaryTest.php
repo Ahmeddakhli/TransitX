@@ -196,7 +196,7 @@ test('generates AI-powered report summary text file', function (): void {
     Ai::textProvider()->useTextGateway($fakeGateway);
 
     // Dispatch the job synchronously
-    $path = (new GenerateReportSummaryJob($reportData))->handle();
+    $path = (new GenerateReportSummaryJob($reportData, $this->tenant->id))->handle();
 
     // Assert a file was created and contains the expected text
     expect($path)->toBeString()->not->toBeEmpty();
@@ -239,7 +239,7 @@ test('report summary prompt contains key metrics', function (): void {
 
     Ai::textProvider()->useTextGateway($fakeGateway);
 
-    $path = (new GenerateReportSummaryJob($reportData))->handle();
+    $path = (new GenerateReportSummaryJob($reportData, $this->tenant->id))->handle();
 
     expect(file_exists($path))->toBeTrue();
     expect(file_get_contents($path))->toContain('Summary text');

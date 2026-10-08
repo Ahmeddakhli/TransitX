@@ -12,6 +12,7 @@ use Livewire\Attributes\On;
 use Modules\Identity\Enums\RoleName;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Operations\Models\Trip;
+use Modules\Operations\Services\LiveFleet;
 
 class OperationsDashboard extends Page
 {
@@ -20,7 +21,6 @@ class OperationsDashboard extends Page
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-squares-2x2';
 
 
-    protected static ?string $title = 'Live Operations Dashboard';
 
     protected static ?string $slug = 'operations';
 
@@ -33,6 +33,14 @@ class OperationsDashboard extends Page
     public array $tripCounts;
 
     public string $tenantId = '';
+
+    /** @var list<array<string, mixed>> */
+    public array $fleet = [];
+
+    public function getTitle(): string
+    {
+        return __('Live Operations Dashboard');
+    }
 
     public static function getNavigationLabel(): string
     {
@@ -63,8 +71,10 @@ class OperationsDashboard extends Page
      */
     protected function getListeners(): array
     {
+        // Leading dot: the event uses a custom broadcastAs(). Without it Echo
+        // prefixes the App\Events namespace and listens for a name nothing sends.
         return [
-            "echo-private:tenant.{$this->tenantId},ops-dashboard-updated" => 'loadActiveTrips',
+            "echo-private:tenant.{$this->tenantId},.ops-dashboard-updated" => 'loadActiveTrips',
         ];
     }
 
@@ -89,6 +99,21 @@ class OperationsDashboard extends Page
             'inProgress' => Trip::query()->where('status', TripStatus::InProgress)->count(),
             'delayed' => Trip::query()->where('status', TripStatus::Delayed)->count(),
         ];
+
+        $this->refreshFleet();
+    }
+
+    /**
+     * Polled every 10 seconds by the map. Positions only — the trip table
+     * refreshes on the ops-dashboard-updated broadcast.
+     */
+    public function refreshFleet(): void
+    {
+        $this->fleet = $this->tenantId !== ''
+            ? app(LiveFleet::class)->positions($this->tenantId)
+            : [];
+
+        $this->dispatch('fleetUpdated', $this->fleet);
     }
 
     /** @return ?string */
@@ -110,6 +135,7 @@ class OperationsDashboard extends Page
         return [
             'activeTrips' => $this->activeTrips,
             'tripCounts' => $this->tripCounts,
+            'fleet' => $this->fleet,
         ];
     }
 

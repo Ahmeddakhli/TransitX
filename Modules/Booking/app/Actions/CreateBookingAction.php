@@ -11,11 +11,14 @@ use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Events\BookingCreated;
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Services\BookingReferenceAllocator;
 use Modules\Finance\Actions\RedeemCouponAction;
 use Modules\Finance\Services\TaxCalculator;
 use Modules\Finance\Services\WalletService;
 use Modules\Fleet\Models\Seat;
+use Modules\Operations\Enums\TripStatus;
 use Modules\Operations\Models\Trip;
+use Modules\Organization\Models\Tenant;
 
 class CreateBookingAction
 {
@@ -23,6 +26,7 @@ class CreateBookingAction
         private readonly WalletService $walletService,
         private readonly RedeemCouponAction $redeemCoupon,
         private readonly TaxCalculator $taxCalculator,
+        private readonly BookingReferenceAllocator $referenceAllocator,
     ) {
     }
 
@@ -89,6 +93,23 @@ class CreateBookingAction
                 ->findOrFail($tripId);
 
             $tenantId = $trip->tenant_id;
+
+            // ── Refuse trips that are no longer on sale ─────────────
+            // Nothing else checked this. TripSearchController lists only
+            // sellable trips, but booking takes a trip_id straight from the
+            // request, so the search filter was never a control — a cancelled
+            // trip returned "Booking confirmed successfully" and a QR code for
+            // a journey the operator had already called off.
+            //
+            // Only the two unambiguous states are refused. `in_progress` is
+            // left open on purpose: selling to a passenger joining at a later
+            // stop on a running service is a real counter operation, and
+            // closing it would be a product decision rather than a fix.
+            if (in_array($trip->status, [TripStatus::Cancelled, TripStatus::Completed], true)) {
+                throw new InvalidArgumentException(
+                    'This trip is no longer available for booking.',
+                );
+            }
 
             // ── Validate seat belongs to trip's vehicle ────────────
             $seat = Seat::query()
@@ -202,22 +223,27 @@ class CreateBookingAction
             // silently absorbed every piastre of tax it charged.
             $totalAmount += $taxAmount;
 
-            // ── Generate reference number: TX-BK-YYYYMMDD-SEQ ──────
-            // Counted with a half-open range rather than whereDate(). A date
-            // cast on the column (created_at::date = ?) cannot be used as an
-            // index range, so PostgreSQL had to walk every row this tenant has
-            // ever booked and filter them — 32ms on a tenant with 880k
-            // bookings, on the path that runs for every single sale, growing
-            // linearly with the tenant. The range form seeks straight to
-            // today's slice of idx_bookings_tenant_created: 0.06ms measured on
-            // the same data.
-            $datePart = Carbon::now()->format('Ymd');
-            $seq = (int) Booking::query()
-                ->where('tenant_id', $tenantId)
-                ->where('created_at', '>=', Carbon::today())
-                ->where('created_at', '<', Carbon::today()->addDay())
-                ->count();
-            $referenceNumber = sprintf('TX-BK-%s-%04d', $datePart, $seq + 1);
+            // ── Allocate reference number: TX-BK-YYYYMMDD-SEQ ──────
+            // Allocated from a counter row rather than counted from the
+            // bookings table. The count it replaced was wrong twice over,
+            // both reproduced against PostgreSQL 16.4:
+            //
+            //   Concurrently — ten sales on ten different seats in one tenant
+            //   produced one booking and nine duplicate-key failures, because
+            //   every transaction read the same count before any of them
+            //   committed. Two concurrent sales collided in three trials of
+            //   three. Nothing retried, so the counter operator saw a 500 and
+            //   the passenger lost the sale.
+            //
+            //   Sequentially — Booking is soft-deleted, so count() skipped
+            //   trashed rows while bookings_tenant_reference_unique still held
+            //   them. Soft-deleting one of today's bookings made the next sale
+            //   regenerate a reference that already existed, and it never
+            //   recovered: every later sale in that tenant failed until the
+            //   date rolled over.
+            //
+            // See Modules\Booking\Services\BookingReferenceAllocator.
+            $referenceNumber = $this->referenceAllocator->allocate($tenantId);
 
             // ── Generate QR code (base64-encoded JSON payload) ───────
             $qrPayload = json_encode([
@@ -251,6 +277,7 @@ class CreateBookingAction
                 'total_amount' => $totalAmount,
                 'paid_amount' => 0,
                 'refunded_amount' => 0,
+                'platform_fee' => Tenant::query()->find($tenantId)?->platformFeeFor($totalAmount) ?? 0,
                 'currency' => $currency,
                 'payment_method' => $paymentMethod,
                 'group_reference' => $groupReference,

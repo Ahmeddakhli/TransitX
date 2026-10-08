@@ -66,8 +66,8 @@ class BookingConfirmation extends Component
             'trip_departure' => $bookingModel->trip?->scheduled_departure?->format('Y-m-d H:i') ?? 'N/A',
             'trip_arrival' => $bookingModel->trip?->scheduled_arrival?->format('Y-m-d H:i') ?? 'N/A',
             'seat_label' => $bookingModel->seat->label ?? 'N/A',
-            'pickup_station' => $bookingModel->pickupStop->station->name ?? 'N/A',
-            'dropoff_station' => $bookingModel->dropoffStop->station->name ?? 'N/A',
+            'pickup_station' => $bookingModel->pickupStop->station->display_name ?? 'N/A',
+            'dropoff_station' => $bookingModel->dropoffStop->station->display_name ?? 'N/A',
             'created_at' => $bookingModel->created_at?->format('Y-m-d H:i') ?? 'N/A',
         ];
 

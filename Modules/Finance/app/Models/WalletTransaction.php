@@ -21,7 +21,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string $description
  * @property string|null $reference_type
  * @property string|null $reference_id
- * @property string $created_at
+ * @property \Illuminate\Support\Carbon $created_at
  */
 class WalletTransaction extends BaseModel
 {
@@ -48,6 +48,10 @@ class WalletTransaction extends BaseModel
             'amount' => 'integer',
             'balance_before' => 'integer',
             'balance_after' => 'integer',
+            // $timestamps is off (the ledger is append-only, no updated_at), so
+            // created_at is not cast automatically. Without this the wallet
+            // page called ->translatedFormat() on a string and returned 500.
+            'created_at' => 'datetime',
         ];
     }
 

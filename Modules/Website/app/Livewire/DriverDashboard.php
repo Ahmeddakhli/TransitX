@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Component;
-use Modules\Booking\Models\Booking;
+use Modules\Booking\Enums\BookingStatus;
 use Modules\Fleet\Models\Driver;
 use Modules\Operations\Models\Trip;
 
@@ -78,18 +78,31 @@ class DriverDashboard extends Component
     {
         $query = Trip::query()
             ->where('driver_id', $driver->id)
-            ->with(['route:id,name', 'vehicle:id,vehicle_type_id', 'vehicle.vehicleType:id,name']);
+            ->with(['route:id,name', 'vehicle:id,vehicle_type_id', 'vehicle.vehicleType:id,name'])
+            /*
+             * Counted in the same round trip as the trips.
+             *
+             * This was a Booking::count() inside the ->map() below: one query
+             * per trip, so a driver's "past" tab cost a query for every trip
+             * they had ever run. withCount adds a correlated subquery to the
+             * single trips query instead, which is one query regardless of
+             * how long the driver has been with the company.
+             *
+             * Deliberately not solved with a cache. A cache over an N+1 hides
+             * the cost from the common path and leaves it on the cold one,
+             * and a driver opening their own dashboard is very often the cold
+             * path.
+             */
+            ->withCount([
+                'bookings as passengers_count' => fn ($bookings) => $bookings
+                    ->whereIn('status', [BookingStatus::Confirmed, BookingStatus::Boarded]),
+            ]);
 
         $this->applyWindow($query, $this->filter);
 
         $trips = $query->orderBy('scheduled_departure', $this->filter === 'past' ? 'desc' : 'asc')->get();
 
         $rows = $trips->map(function (Trip $trip): array {
-            $passengersCount = Booking::query()
-                ->where('trip_id', $trip->id)
-                ->whereIn('status', ['confirmed', 'boarded'])
-                ->count();
-
             // Relation nullability inference is non-deterministic across runs;
             // narrow with explicit locals rather than chasing ?->/-> flips.
             $route = $trip->route;
@@ -104,7 +117,7 @@ class DriverDashboard extends Component
                 'scheduled_arrival' => $trip->scheduled_arrival,
                 'status' => $trip->status->value,
                 'status_label' => $trip->status->label(),
-                'passengers_count' => $passengersCount,
+                'passengers_count' => (int) ($trip->passengers_count ?? 0),
             ];
         });
 

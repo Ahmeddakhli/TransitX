@@ -39,14 +39,21 @@
         </div>
     </div>
 
-    @if(!$googleMapsApiKey)
-        <div class="bg-warning-soft border border-warning-soft rounded-xl p-4 text-center mb-6">
-            <p class="text-warning-strong text-sm font-medium">{{ __('Google Maps API key is not configured. Please add GOOGLE_MAPS_API_KEY to your .env file.') }}</p>
-        </div>
-    @endif
+    {{-- Shown only when road routing was unavailable, so the dashed direct
+         line is never mistaken for the route the bus will drive. --}}
+    <div id="route-notice" hidden
+         class="bg-warning-soft border border-warning-soft rounded-xl p-4 text-center mb-6">
+        <p class="text-warning-strong text-sm font-medium">
+            {{ __('Road routing is unavailable, so the line shown is direct between stops, not a driving route.') }}
+        </p>
+    </div>
 
     @auth
-        @if(auth()->user()->hasRole('admin') || auth()->user()->hasPermissionTo('simulate-tracking'))
+        {{-- One gate, owned by the component. The previous inline check asked
+             spatie for a permission that is never seeded, and spatie throws
+             rather than returning false, so this page 500'd for every
+             signed-in user. See TripTracking::canSimulate(). --}}
+        @if($this->canSimulate())
             <div class="bg-gradient-to-r from-purple-50 to-indigo-50 border border-brand-soft rounded-xl p-4 mb-6">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -70,7 +77,7 @@
         <!-- Map Container -->
         <div class="lg:col-span-2 bg-surface rounded-xl shadow-lg border border-border overflow-hidden" style="height: 550px;">
             @if(count($routeCoordinates) > 0)
-                <div id="tracking-map" class="w-full h-full"></div>
+                <div wire:ignore class="w-full h-full"><div id="tracking-map" class="w-full h-full"></div></div>
             @else
                 <div class="w-full h-full flex items-center justify-center bg-background">
                     <div class="text-center">
@@ -96,7 +103,7 @@
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-text-muted">{{ __('Route') }}</dt>
-                        <dd class="font-medium text-text text-right">{{ $trip['route_name'] ?? '—' }}</dd>
+                        <dd class="font-medium text-text text-end">{{ $trip['route_name'] ?? '—' }}</dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-text-muted">{{ __('Vehicle') }}</dt>
@@ -105,7 +112,7 @@
                     @if($trip['driver_name'])
                     <div class="flex justify-between">
                         <dt class="text-text-muted">{{ __('Driver') }}</dt>
-                        <dd class="font-medium text-text text-right">{{ $trip['driver_name'] }}</dd>
+                        <dd class="font-medium text-text text-end">{{ $trip['driver_name'] }}</dd>
                     </div>
                     @endif
                 </dl>
@@ -262,365 +269,159 @@
         </div>
     </div>
 
-    <!-- Google Maps Script -->
-    @if($googleMapsApiKey && count($routeCoordinates) > 0)
+    {{-- Map: Leaflet over OpenStreetMap. No API key, no Google. --}}
+    @if(count($routeCoordinates) > 0)
         <script>
             (function() {
                 'use strict';
 
                 let map = null;
                 let busMarker = null;
-                let routePolyline = null;
-                let stopMarkers = [];
-                let directionsService = null;
-                let directionsRenderer = null;
-                let fromMarker = null;
-                let toMarker = null;
-                let fromAutocomplete = null;
-                let toAutocomplete = null;
+                let passengerMarkers = [];
 
-                function initTrackingMap() {
-                    const mapEl = document.getElementById('tracking-map');
-                    if (!mapEl) return;
+                function initTrackingMap(mapEl) {
+                    if (!mapEl || !window.TransitXMaps) return;
 
-                    const routeCoords = @json($routeCoordinates);
                     const stops = @json($stops);
-                    const currentLat = {{ $currentLatitude ?? 'null' }};
-                    const currentLng = {{ $currentLongitude ?? 'null' }};
+                    const liveLocations = @json($liveLocations ?? []);
 
-                    if (routeCoords.length === 0) return;
+                    const M = window.TransitXMaps;
+                    const cfg = window.TransitXMapConfig;
 
-                    const firstPoint = { lat: routeCoords[0].latitude, lng: routeCoords[0].longitude };
+                    map = M.createMap(mapEl);
 
-                    map = new google.maps.Map(mapEl, {
-                        center: firstPoint,
-                        zoom: 10,
-                        mapTypeControl: false,
-                        streetViewControl: false,
-                        fullscreenControl: true,
-                        styles: [
-                            { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-                            { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-                        ],
-                    });
+                    const stopPoints = [];
+                    stops.forEach(function(stop, index) {
+                        if (stop.latitude == null || stop.longitude == null) return;
 
-                    // ── Directions Service & Renderer ──
-                    directionsService = new google.maps.DirectionsService();
-                    directionsRenderer = new google.maps.DirectionsRenderer({
-                        map: map,
-                        suppressMarkers: true,
-                        polylineOptions: {
-                            strokeColor: '#7c3aed',
-                            strokeWeight: 4,
-                            strokeOpacity: 0.85,
-                        },
-                    });
+                        const point = [parseFloat(stop.latitude), parseFloat(stop.longitude)];
+                        stopPoints.push(point);
 
-                    // Draw route polyline
-                    const path = routeCoords.map(c => ({ lat: c.latitude, lng: c.longitude }));
-                    routePolyline = new google.maps.Polyline({
-                        path: path,
-                        strokeColor: '#7c3aed',
-                        strokeOpacity: 0.8,
-                        strokeWeight: 4,
-                        map: map,
-                    });
-
-                    // Add stop markers
-                    stopMarkers = stops.map((stop, index) => {
-                        const isOrigin = index === 0;
-                        const isDestination = index === stops.length - 1;
-                        const safeName = stop.name.replace(/'/g, "\\'");
-
-                        const marker = new google.maps.Marker({
-                            position: { lat: stop.latitude, lng: stop.longitude },
-                            map: map,
-                            title: stop.name,
-                            icon: {
-                                url: isOrigin
-                                    ? 'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
-                                    : isDestination
-                                        ? 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png'
-                                        : 'https://maps.google.com/mapfiles/ms/icons/yellow-dot.png',
-                                scaledSize: new google.maps.Size(32, 32),
-                            },
-                            label: {
-                                text: (index + 1).toString(),
-                                color: '#ffffff',
-                                fontSize: '11px',
-                                fontWeight: 'bold',
-                            },
+                        M.addMarker(map, {
+                            lat: point[0],
+                            lng: point[1],
+                            tone: index === 0 ? 'origin' : (index === stops.length - 1 ? 'destination' : 'stop'),
+                            popup: stop.station_name || '',
                         });
-
-                        const infoContent = `
-                            <div style="min-width: 200px; font-family: system-ui, sans-serif;">
-                                <h3 style="margin: 0 0 2px; font-size: 14px; font-weight: 700; color: #1f2937;">${stop.name}</h3>
-                                ${stop.scheduled_arrival ? `<p style="margin: 0; font-size: 12px; color: #6b7280;">Arrival: ${stop.scheduled_arrival}</p>` : ''}
-                                ${stop.scheduled_departure ? `<p style="margin: 0; font-size: 12px; color: #6b7280;">Departure: ${stop.scheduled_departure}</p>` : ''}
-                                <div style="margin-top: 8px; display: flex; gap: 6px;">
-                                    <button onclick="window.trackingSetMapTo(${stop.latitude}, ${stop.longitude}, '${safeName}')"
-                                            style="flex: 1; padding: 5px 8px; background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
-                                        🗺 Route to here
-                                    </button>
-                                </div>
-                            </div>
-                        `;
-
-                        const infoWindow = new google.maps.InfoWindow({ content: infoContent });
-                        marker.addListener('click', () => infoWindow.open(map, marker));
-
-                        return marker;
                     });
 
-                    // Add bus marker
-                    if (currentLat && currentLng) {
-                        busMarker = new google.maps.Marker({
-                            position: { lat: currentLat, lng: currentLng },
-                            map: map,
-                            title: 'Current Bus Position',
-                            icon: {
-                                url: 'https://maps.google.com/mapfiles/ms/icons/red-dot.png',
-                                scaledSize: new google.maps.Size(48, 48),
-                            },
-                            zIndex: 999,
-                        });
+                    M.fitTo(map, stopPoints);
 
-                        // Center on bus
-                        map.setCenter({ lat: currentLat, lng: currentLng });
-                        map.setZoom(11);
-                    } else {
-                        // Fit bounds to route
-                        const bounds = new google.maps.LatLngBounds();
-                        path.forEach(p => bounds.extend(p));
-                        map.fitBounds(bounds);
-                    }
+                    M.fetchRoute(stopPoints, cfg.routeUrl).then(function(route) {
+                        const notice = document.getElementById('route-notice');
 
-                    // ── Initialize Places Autocomplete ──
-                    initAutocomplete();
-                }
-
-                // ─── Autocomplete & Directions ───────────────────────────────
-
-                function initAutocomplete() {
-                    const fromInput = document.getElementById('tracking-from-input');
-                    const toInput = document.getElementById('tracking-to-input');
-                    if (!fromInput || !toInput) return;
-
-                    fromAutocomplete = new google.maps.places.Autocomplete(fromInput, {
-                        types: ['geocode', 'establishment'],
-                        componentRestrictions: { country: 'EG' },
-                    });
-
-                    toAutocomplete = new google.maps.places.Autocomplete(toInput, {
-                        types: ['geocode', 'establishment'],
-                        componentRestrictions: { country: 'EG' },
-                    });
-
-                    fromAutocomplete.addListener('place_changed', function() {
-                        const place = fromAutocomplete.getPlace();
-                        if (place.geometry) {
-                            trackingSetFromLocation(
-                                place.geometry.location,
-                                place.formatted_address || place.name
-                            );
-                        }
-                    });
-
-                    toAutocomplete.addListener('place_changed', function() {
-                        const place = toAutocomplete.getPlace();
-                        if (place.geometry) {
-                            trackingSetToLocation(
-                                place.geometry.location,
-                                place.formatted_address || place.name
-                            );
-                        }
-                    });
-                }
-
-                function trackingSetFromLocation(latLng, address) {
-                    if (fromMarker) fromMarker.setMap(null);
-
-                    fromMarker = new google.maps.Marker({
-                        position: latLng,
-                        map: map,
-                        title: 'From: ' + address,
-                        icon: {
-                            path: google.maps.SymbolPath.CIRCLE,
-                            scale: 10,
-                            fillColor: '#059669',
-                            fillOpacity: 1,
-                            strokeColor: '#ffffff',
-                            strokeWeight: 3,
-                        },
-                        label: {
-                            text: 'A',
-                            color: '#ffffff',
-                            fontWeight: 'bold',
-                            fontSize: '14px',
-                        },
-                        zIndex: 999,
-                    });
-
-                    document.getElementById('tracking-from-input').value = address;
-                    trackingCalculateAndDisplayRoute();
-                }
-
-                function trackingSetToLocation(latLng, address) {
-                    if (toMarker) toMarker.setMap(null);
-
-                    toMarker = new google.maps.Marker({
-                        position: latLng,
-                        map: map,
-                        title: 'To: ' + address,
-                        icon: {
-                            path: google.maps.SymbolPath.CIRCLE,
-                            scale: 10,
-                            fillColor: '#7c3aed',
-                            fillOpacity: 1,
-                            strokeColor: '#ffffff',
-                            strokeWeight: 3,
-                        },
-                        label: {
-                            text: 'B',
-                            color: '#ffffff',
-                            fontWeight: 'bold',
-                            fontSize: '14px',
-                        },
-                        zIndex: 999,
-                    });
-
-                    document.getElementById('tracking-to-input').value = address;
-                    trackingCalculateAndDisplayRoute();
-                }
-
-                function trackingCalculateAndDisplayRoute() {
-                    if (!fromMarker || !toMarker) {
-                        return;
-                    }
-
-                    const request = {
-                        origin: fromMarker.getPosition(),
-                        destination: toMarker.getPosition(),
-                        travelMode: google.maps.TravelMode.DRIVING,
-                    };
-
-                    directionsService.route(request, function(result, status) {
-                        if (status === 'OK') {
-                            directionsRenderer.setDirections(result);
-
-                            const leg = result.routes[0].legs[0];
-                            document.getElementById('trackingRouteDistance').textContent = leg.distance.text;
-                            document.getElementById('trackingRouteDuration').textContent = leg.duration.text;
-                            document.getElementById('trackingRouteSummary').textContent =
-                                leg.start_address + ' → ' + leg.end_address;
-                            document.getElementById('trackingRouteInfo').classList.remove('hidden');
-                            document.getElementById('trackingClearRouteBtn').classList.remove('hidden');
-
-                            // Fit map to show the full route
-                            const bounds = new google.maps.LatLngBounds();
-                            bounds.union(result.routes[0].bounds);
-                            map.fitBounds(bounds);
+                        if (route && route.isRoadRoute && route.coordinates.length) {
+                            M.drawRoute(map, route.coordinates, { isRoadRoute: true });
+                            if (notice) notice.hidden = true;
                         } else {
-                            console.error('Directions request failed:', status);
+                            // Dashed, and labelled: a passenger must not read a
+                            // straight line as the road the bus will take.
+                            M.drawRoute(map, stopPoints, { isRoadRoute: false });
+                            if (notice) notice.hidden = false;
                         }
+                    });
+
+                    renderLive(liveLocations);
+                }
+
+                function renderLive(live) {
+                    if (!map || !window.TransitXMaps) return;
+
+                    const M = window.TransitXMaps;
+
+                    passengerMarkers.forEach(function(m) { map.removeLayer(m); });
+                    passengerMarkers = [];
+
+                    if (busMarker) {
+                        map.removeLayer(busMarker);
+                        busMarker = null;
+                    }
+
+                    // The bus marker exists only when the SERVER has a current
+                    // position. It is never interpolated, never animated between
+                    // updates, and disappears when the position expires — a
+                    // marker on this map always means real, recent GPS.
+                    if (live && live.driver) {
+                        busMarker = M.addMarker(map, {
+                            lat: parseFloat(live.driver.latitude),
+                            lng: parseFloat(live.driver.longitude),
+                            tone: 'vehicle',
+                            popup: live.driver.driver_name || '',
+                        });
+                    }
+
+                    (live && live.passengers ? live.passengers : []).forEach(function(p) {
+                        passengerMarkers.push(M.addMarker(map, {
+                            lat: parseFloat(p.latitude),
+                            lng: parseFloat(p.longitude),
+                            tone: 'passenger',
+                            popup: p.passenger_name || '',
+                        }));
                     });
                 }
 
-                // ─── Global Functions (called from HTML) ────────────────────
+                // The container lives inside Livewire-rendered markup, so it
+                // may not exist at page load. mountWhenReady also re-checks
+                // after every Livewire morph, and will not mount twice.
+                window.TransitXMapInit('tracking-map', initTrackingMap);
 
-                window.trackingSetMapTo = function(lat, lng, name) {
-                    const latLng = new google.maps.LatLng(lat, lng);
-                    trackingSetToLocation(latLng, name);
-                };
-
-                window.trackingClearRoute = function() {
-                    directionsRenderer.setDirections({ routes: [] });
-                    if (fromMarker) { fromMarker.setMap(null); fromMarker = null; }
-                    if (toMarker) { toMarker.setMap(null); toMarker = null; }
-                    document.getElementById('tracking-from-input').value = '';
-                    document.getElementById('tracking-to-input').value = '';
-                    document.getElementById('trackingRouteInfo').classList.add('hidden');
-                    document.getElementById('trackingClearRouteBtn').classList.add('hidden');
-                };
-
-                window.trackingUseCurrentLocation = function() {
-                    if (!navigator.geolocation) {
-                        alert('{{ __('Geolocation is not supported by your browser.') }}');
-                        return;
-                    }
-
-                    const btn = document.querySelector('#tracking-from-input + button');
-                    if (btn) btn.innerHTML = `
-                        <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-                    `;
-
-                    navigator.geolocation.getCurrentPosition(
-                        function(position) {
-                            const latLng = new google.maps.LatLng(
-                                position.coords.latitude,
-                                position.coords.longitude
-                            );
-
-                            const geocoder = new google.maps.Geocoder();
-                            geocoder.geocode({ location: latLng }, function(results, status) {
-                                if (btn) btn.innerHTML = `
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                `;
-
-                                const address = (status === 'OK' && results[0])
-                                    ? results[0].formatted_address
-                                    : (position.coords.latitude.toFixed(6) + ', ' + position.coords.longitude.toFixed(6));
-
-                                trackingSetFromLocation(latLng, address);
-                            });
-                        },
-                        function(error) {
-                            if (btn) btn.innerHTML = `
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            `;
-                            console.error('Geolocation error:', error);
-                            alert(
-                                error.code === error.PERMISSION_DENIED
-                                    ? '{{ __('Location access denied. Please enable location services.') }}'
-                                    : '{{ __('Unable to retrieve your location.') }}'
-                            );
-                        },
-                        {
-                            enableHighAccuracy: true,
-                            timeout: 10000,
-                            maximumAge: 60000,
-                        }
-                    );
-                };
-
-                // Load Google Maps API
-                const apiKey = '{{ $googleMapsApiKey }}';
-                if (typeof google === 'undefined' || typeof google.maps === 'undefined') {
-                    const script = document.createElement('script');
-                    script.src = 'https://maps.googleapis.com/maps/api/js?key=' + apiKey + '&callback=initTrackingMap&libraries=places';
-                    script.async = true;
-                    script.defer = true;
-                    window.initTrackingMap = initTrackingMap;
-                    document.head.appendChild(script);
-                } else {
-                    initTrackingMap();
-                }
+                document.addEventListener('livewire:init', function() {
+                    Livewire.on('locationsRefreshed', function(payload) {
+                        renderLive(payload && payload[0] ? payload[0] : null);
+                    });
+                });
             })();
         </script>
     @endif
 
-    <!-- Auto-refresh every 15 seconds when trip is in progress -->
+    {{-- Live position: pushed over Reverb, with polling as the fallback.
+
+         This was a bare 15-second setInterval dispatching `$refresh`, which
+         re-runs loadTripData() — a findOrFail with seven eager-loaded
+         relations — four times a minute per open tab, to move one marker. It
+         polled because there was no WebSocket client in the application at
+         all, so the broadcasts Reverb was already sending reached nobody.
+
+         Now the socket drives the cadence. While it is connected the page
+         updates on the broadcast and polls once a minute as a safety net
+         against a missed event; while it is down, or where Reverb is not
+         configured, it falls back to the original 15 seconds. The poll is
+         deliberately kept: a passenger watching a bus is on a phone on mobile
+         data, and a silently stale position is worse than a slow one. --}}
     @if($trip['status'] === 'in_progress')
         <script>
             (function() {
-                let refreshInterval = setInterval(function() {
-                    Livewire.dispatch('$refresh');
-                }, 15000);
+                // app.js is a deferred module, so it has not run yet while this
+                // inline script is parsed — reading TransitXLive here found
+                // nothing and the page silently fell back to polling. Deferred
+                // modules finish before DOMContentLoaded, so wait for that.
+                function start() {
+                    const live = window.TransitXLive;
 
-                // Cleanup on page leave
-                document.addEventListener('livewire:navigating', function() {
-                    clearInterval(refreshInterval);
-                });
+                    if (!live) {
+                        return;
+                    }
+
+                    live.startLiveUpdates({
+                        channel: 'trips.{{ $tripId }}',
+                        // Leading dot: the event is named by broadcastAs(), so
+                        // Echo must not prefix it with the application namespace.
+                        event: '.trip-location-updated',
+                        onUpdate: function() {
+                            // '$refresh' is not an event; nothing listened
+                            // for it, so neither push nor poll did anything.
+                            Livewire.dispatch('refreshPosition');
+                        },
+                        pollMs: 15000,
+                        idlePollMs: 60000,
+                    });
+                }
+
+                if (window.TransitXLive) {
+                    start();
+                } else {
+                    document.addEventListener('DOMContentLoaded', start, { once: true });
+                }
             })();
         </script>
     @endif
@@ -630,12 +431,13 @@
         (function() {
             'use strict';
 
-            // Get or create a viewer/session ID for anonymous location sharing
-            let viewerId = sessionStorage.getItem('tracking_viewer_id');
-            if (!viewerId) {
-                viewerId = 'viewer_' + crypto.randomUUID();
-                sessionStorage.setItem('tracking_viewer_id', viewerId);
-            }
+            // The browser-generated `viewer_<uuid>` that used to identify a
+            // sharer is gone. It was never a credential — it was a name the
+            // client chose — and it travelled to an unauthenticated endpoint,
+            // so anyone could publish as anyone. The server now resolves the
+            // sharer from the session and their own booking.
+            const shareUrl = @js(route('website.tracking.location.share', ['locale' => app()->getLocale(), 'tripId' => $tripId]));
+            const csrfToken = @js(csrf_token());
 
             let sharingWatchId = null;
             let sharingInterval = null;
@@ -694,19 +496,23 @@
 
                 const tripId = '{{ $tripId }}';
 
+                // Only a coordinate is sent. The booking reference and the
+                // displayed name are resolved on the server from the signed-in
+                // user's own booking — they used to be chosen by this script,
+                // which is how anyone could publish a fabricated passenger or
+                // overwrite somebody else's entry.
                 function sendLocation(position) {
-                    const data = {
-                        type: 'passenger',
-                        latitude: position.coords.latitude,
-                        longitude: position.coords.longitude,
-                        booking_reference: viewerId,
-                        passenger_name: '{{ __('Tracking Viewer') }}',
-                    };
-
-                    fetch('/api/v1/trips/' + tripId + '/locations/share', {
+                    fetch(shareUrl, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                        body: JSON.stringify(data),
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        body: JSON.stringify({
+                            latitude: position.coords.latitude,
+                            longitude: position.coords.longitude,
+                        }),
                     }).catch(function(err) {
                         console.error('Failed to share location:', err);
                     });
@@ -740,12 +546,16 @@
                     sharingInterval = null;
                 }
 
-                // Notify server to remove location
-                const tripId = '{{ $tripId }}';
-                fetch('/api/v1/trips/' + tripId + '/locations/share', {
+                // Notify server to remove location. No reference is sent: the
+                // server removes the caller's own entry, which is the only one
+                // they are entitled to remove.
+                fetch(shareUrl, {
                     method: 'DELETE',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify({ type: 'passenger', booking_reference: viewerId }),
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
                 }).catch(function(err) {
                     console.error('Failed to notify stop sharing:', err);
                 });

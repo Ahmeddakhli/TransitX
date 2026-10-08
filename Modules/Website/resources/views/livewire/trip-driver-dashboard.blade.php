@@ -46,17 +46,120 @@
         </div>
     </div>
 
-    @if(!$googleMapsApiKey)
-        <div class="bg-warning-soft border border-warning-soft rounded-xl p-4 text-center mb-6">
-            <p class="text-warning-strong text-sm font-medium">{{ __('Google Maps API key is not configured. Please add GOOGLE_MAPS_API_KEY to your .env file.') }}</p>
+    @php
+        $egp = fn (int $p): string => number_format($p / 100, 2).' '.__('EGP');
+        $sum = $summary;
+    @endphp
+
+    {{-- Trip summary: seats, boarding progress and money, for the driver at the door. --}}
+    <section aria-labelledby="trip-summary-heading" class="mb-6">
+        <h2 id="trip-summary-heading" class="sr-only">{{ __('Trip summary') }}</h2>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-surface rounded-xl border border-border p-4">
+                <p class="text-xs text-text-muted">{{ __('Seats booked') }}</p>
+                <p class="text-2xl font-bold text-text" data-testid="summary-booked">{{ $sum['booked'] ?? 0 }}<span class="text-sm font-normal text-text-muted"> / {{ $sum['capacity'] ?? 0 }}</span></p>
+                <div class="mt-2 h-1.5 rounded-full bg-surface-muted overflow-hidden">
+                    <div class="h-full bg-brand" style="width: {{ ($sum['capacity'] ?? 0) > 0 ? min(100, round(($sum['booked'] / $sum['capacity']) * 100)) : 0 }}%"></div>
+                </div>
+            </div>
+            <div class="bg-surface rounded-xl border border-border p-4">
+                <p class="text-xs text-text-muted">{{ __('On board') }}</p>
+                <p class="text-2xl font-bold text-success-strong" data-testid="summary-boarded">{{ $sum['boarded'] ?? 0 }}</p>
+                <p class="text-xs text-text-muted mt-1">{{ __('Waiting') }}: {{ $sum['waiting'] ?? 0 }} · {{ __('Got off') }}: {{ $sum['alighted'] ?? 0 }}</p>
+            </div>
+            <div class="bg-surface rounded-xl border border-border p-4">
+                <p class="text-xs text-text-muted">{{ __('Paid online') }}</p>
+                <p class="text-lg font-bold text-text">{{ $egp($sum['online_amount'] ?? 0) }}</p>
+                <p class="text-xs text-text-muted mt-1">{{ $sum['online_count'] ?? 0 }} {{ __('tickets') }} · {{ __('At counter') }}: {{ $egp($sum['counter_amount'] ?? 0) }}</p>
+            </div>
+            <div class="rounded-xl border p-4 {{ ($sum['due_count'] ?? 0) > 0 ? 'bg-warning-soft border-warning-soft' : 'bg-surface border-border' }}">
+                <p class="text-xs text-text-muted">{{ __('To collect on board') }}</p>
+                <p class="text-lg font-bold text-warning-strong" data-testid="summary-due">{{ $egp($sum['due_amount'] ?? 0) }}</p>
+                <p class="text-xs text-text-muted mt-1">{{ $sum['due_count'] ?? 0 }} {{ __('tickets') }} · {{ __('Collected') }}: {{ $egp($sum['collected_amount'] ?? 0) }}</p>
+            </div>
         </div>
-    @endif
+    </section>
+
+    {{-- Ticket scanner. One scan boards a passenger; scanning a boarded
+         passenger again records that they got off. --}}
+    <section x-data="ticketScanner()" class="bg-surface rounded-xl shadow-lg border border-border p-4 mb-6" aria-labelledby="scan-heading">
+        <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+            <div class="flex-1">
+                <h2 id="scan-heading" class="text-base font-semibold text-text">{{ __('Board and drop off passengers') }}</h2>
+                <p class="text-xs text-text-muted mt-0.5">{{ __('Scan the QR code on the e-ticket. Scan again when the passenger gets off.') }}</p>
+            </div>
+            <button type="button" x-on:click="open()" x-show="!scanning"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-brand text-white hover:opacity-90 min-h-[48px]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>
+                {{ __('Scan ticket') }}
+            </button>
+        </div>
+
+        <div x-show="scanning" x-cloak class="mt-4">
+            <div class="relative mx-auto max-w-sm aspect-square rounded-xl overflow-hidden bg-black">
+                <video x-ref="video" class="w-full h-full object-cover" muted playsinline></video>
+                <div class="absolute inset-8 border-4 border-white/80 rounded-xl pointer-events-none"></div>
+            </div>
+            <div class="text-center mt-3">
+                <button type="button" x-on:click="close()" class="px-4 py-2 rounded-lg text-sm bg-surface-muted text-text">{{ __('Cancel') }}</button>
+            </div>
+        </div>
+        <p x-show="error" x-text="error" x-cloak class="mt-3 text-sm text-danger" role="alert"></p>
+
+        <form x-on:submit.prevent="submitManual()" class="mt-4 flex gap-2">
+            <label for="manual-ref" class="sr-only">{{ __('Ticket reference') }}</label>
+            <input id="manual-ref" x-ref="manual" type="text" autocomplete="off" dir="ltr"
+                   placeholder="{{ __('Or type the ticket reference') }}"
+                   class="flex-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm">
+            <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-surface-muted text-text border border-border">{{ __('Confirm') }}</button>
+        </form>
+
+        @if ($scanResult)
+            @php
+                $tone = match ($scanResult['outcome']) {
+                    'boarded', 'alighted' => 'bg-success-soft border-success-soft text-success-strong',
+                    'payment_due' => 'bg-warning-soft border-warning-soft text-warning-strong',
+                    default => 'bg-danger-soft border-danger-soft text-danger',
+                };
+                $message = match ($scanResult['outcome']) {
+                    'boarded' => __('Boarded'),
+                    'alighted' => __('Got off — trip completed for this passenger'),
+                    'payment_due' => __('Not paid yet — collect :amount before boarding', ['amount' => $egp($scanResult['amount_due'])]),
+                    'already_completed' => __('This passenger has already got off'),
+                    'not_travelling' => __('This ticket is cancelled or refunded'),
+                    default => __('No ticket with this code on this trip'),
+                };
+            @endphp
+            <div class="mt-4 rounded-xl border p-4 {{ $tone }}" role="status" data-testid="scan-result">
+                <p class="font-semibold">{{ $message }}</p>
+                @if ($scanResult['name'] !== '')
+                    <p class="text-sm mt-1">{{ $scanResult['name'] }} · {{ __('Seat') }} {{ $scanResult['seat'] }} · <span dir="ltr">{{ $scanResult['reference'] }}</span></p>
+                @endif
+                @if ($scanResult['outcome'] === 'payment_due')
+                    <button type="button" wire:click="scan(@js($scanResult['reference']), true)"
+                            wire:confirm="{{ __('Confirm you received :amount in cash?', ['amount' => $egp($scanResult['amount_due'])]) }}"
+                            class="mt-3 px-4 py-2 rounded-lg text-sm font-semibold bg-warning text-navy min-h-[44px]">
+                        {{ __('Cash received — board passenger') }}
+                    </button>
+                @endif
+            </div>
+        @endif
+    </section>
+
+    {{-- Shown only when the routing service could not return a road route, so
+         the dashed direct line on the map is never mistaken for navigation. --}}
+    <div id="route-notice" hidden
+         class="bg-warning-soft border border-warning-soft rounded-xl p-4 text-center mb-6">
+        <p class="text-warning-strong text-sm font-medium">
+            {{ __('Road routing is unavailable, so the line shown is direct between stops, not a driving route.') }}
+        </p>
+    </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
         <!-- Map Container -->
         <div class="lg:col-span-3 bg-surface rounded-xl shadow-lg border border-border overflow-hidden" style="height: 600px;">
             @if(count($routeCoordinates) > 0)
-                <div id="driver-map" class="w-full h-full"></div>
+                <div wire:ignore class="w-full h-full"><div id="driver-map" class="w-full h-full"></div></div>
             @else
                 <div class="w-full h-full flex items-center justify-center bg-background">
                     <div class="text-center">
@@ -107,32 +210,51 @@
                 @if(count($passengers) === 0)
                     <p class="text-sm text-text-muted text-center py-6">{{ __('No passengers on this trip yet.') }}</p>
                 @else
-                    <div class="space-y-2 max-h-80 overflow-y-auto">
+                    <div class="space-y-2 max-h-[32rem] overflow-y-auto">
                         @foreach($passengers as $passenger)
                             @php
                                 $isSharing = $liveLocations && collect($liveLocations['passengers'] ?? [])->first(
                                     fn ($p) => ($p['booking_reference'] ?? '') === $passenger['reference_number']
                                 );
                             @endphp
-                            <div class="flex items-center justify-between px-3 py-2 rounded-lg {{ $isSharing ? 'bg-success-soft border border-success-soft' : 'bg-background border border-border' }}">
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-medium text-text truncate">{{ $passenger['passenger_name'] }}</p>
-                                    @if($passenger['passenger_phone'])
-                                        <p class="text-xs text-text-muted">{{ $passenger['passenger_phone'] }}</p>
-                                    @endif
-                                </div>
-                                <span class="flex-shrink-0 ml-2">
+                            <div class="px-3 py-2 rounded-lg {{ $isSharing ? 'bg-success-soft border border-success-soft' : 'bg-background border border-border' }}" wire:key="pax-{{ $passenger['id'] }}">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm font-medium text-text truncate">{{ $passenger['passenger_name'] }} <span class="text-xs text-text-muted">· {{ __('Seat') }} {{ $passenger['seat'] }}</span></p>
+                                        <p class="text-xs text-text-muted truncate">{{ $passenger['from'] }} → {{ $passenger['to'] }}</p>
+                                        @if($passenger['passenger_phone'])
+                                            <a href="tel:{{ $passenger['passenger_phone'] }}" class="text-xs text-brand" dir="ltr">{{ $passenger['passenger_phone'] }}</a>
+                                        @endif
+                                    </div>
                                     @if($isSharing)
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-success-soft text-success-strong">
                                             <span class="w-1.5 h-1.5 bg-success rounded-full animate-pulse"></span>
                                             {{ __('Live') }}
                                         </span>
-                                    @else
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface-muted text-text-muted">
-                                            {{ __('Offline') }}
-                                        </span>
                                     @endif
-                                </span>
+                                </div>
+                                <div class="mt-2 flex items-center justify-between gap-2">
+                                    @switch($passenger['status'])
+                                        @case('pending')
+                                            <span class="text-xs font-semibold text-warning-strong">{{ __('To pay') }}: {{ $egp($passenger['amount_due']) }}</span>
+                                            <button type="button" wire:click="scan(@js($passenger['reference_number']), true)"
+                                                    wire:confirm="{{ __('Confirm you received :amount in cash?', ['amount' => $egp($passenger['amount_due'])]) }}"
+                                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-warning text-navy">{{ __('Collect & board') }}</button>
+                                            @break
+                                        @case('confirmed')
+                                            <span class="text-xs text-text-muted">{{ __('Paid · waiting') }}</span>
+                                            <button type="button" wire:click="scan(@js($passenger['reference_number']))"
+                                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand text-white">{{ __('Board') }}</button>
+                                            @break
+                                        @case('boarded')
+                                            <span class="text-xs font-semibold text-success-strong">{{ __('On board') }}</span>
+                                            <button type="button" wire:click="scan(@js($passenger['reference_number']))"
+                                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-muted text-text border border-border">{{ __('Got off') }}</button>
+                                            @break
+                                        @default
+                                            <span class="text-xs text-text-muted">{{ __('Arrived') }}</span>
+                                    @endswitch
+                                </div>
                             </div>
                         @endforeach
                     </div>
@@ -152,7 +274,7 @@
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-text-muted">{{ __('Route') }}</dt>
-                        <dd class="font-medium text-text text-right">{{ $trip['route_name'] ?? '—' }}</dd>
+                        <dd class="font-medium text-text text-end">{{ $trip['route_name'] ?? '—' }}</dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-text-muted">{{ __('Vehicle') }}</dt>
@@ -166,23 +288,23 @@
                 <h3 class="text-sm font-semibold text-text mb-2">{{ __('Map Legend') }}</h3>
                 <div class="space-y-2 text-xs">
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-success border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="w-4 h-4 rounded-full border-2 border-white shadow-sm flex-shrink-0" style="background: #16A34A"></span>
                         <span class="text-text-muted">{{ __('Origin Stop') }}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-brand border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="w-4 h-4 rounded-full border-2 border-white shadow-sm flex-shrink-0" style="background: #DC2626"></span>
                         <span class="text-text-muted">{{ __('Destination Stop') }}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-warning border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="w-4 h-4 rounded-full border-2 border-white shadow-sm flex-shrink-0" style="background: #6D5EF7"></span>
                         <span class="text-text-muted">{{ __('Intermediate Stop') }}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-danger border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="w-4 h-4 rounded-full border-2 border-white shadow-sm flex-shrink-0" style="background: #0F172A"></span>
                         <span class="text-text-muted">{{ __('Bus / Driver') }}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <span class="w-4 h-4 rounded-full bg-brand border-2 border-white shadow-sm flex-shrink-0"></span>
+                        <span class="w-4 h-4 rounded-full border-2 border-white shadow-sm flex-shrink-0" style="background: #2563EB"></span>
                         <span class="text-text-muted">{{ __('Passenger (Live)') }}</span>
                     </div>
                 </div>
@@ -190,155 +312,220 @@
         </div>
     </div>
 
-    <!-- Google Maps Script -->
-    @if($googleMapsApiKey && count($routeCoordinates) > 0)
+    <script>
+        document.addEventListener('alpine:init', function() {
+            Alpine.data('ticketScanner', function() {
+                return {
+                    scanning: false,
+                    error: '',
+                    session: null,
+
+                    async open() {
+                        this.error = '';
+
+                        if (!navigator.mediaDevices || !window.TransitXScan) {
+                            this.error = @js(__('This browser cannot use the camera. Type the ticket reference instead.'));
+
+                            return;
+                        }
+
+                        this.scanning = true;
+
+                        try {
+                            this.session = await window.TransitXScan(this.$refs.video);
+                            const code = await this.session.result;
+                            this.scanning = false;
+                            if (navigator.vibrate) navigator.vibrate(80);
+                            this.$wire.scan(code);
+                        } catch (e) {
+                            this.scanning = false;
+
+                            if (e && e.message === 'cancelled') return;
+
+                            this.error = e && e.name === 'NotAllowedError'
+                                ? @js(__('Camera permission was refused. Allow the camera for this site, or type the ticket reference.'))
+                                : @js(__('The camera could not be started. Type the ticket reference instead.'));
+                        }
+                    },
+
+                    submitManual() {
+                        const code = this.$refs.manual.value.trim();
+
+                        if (code === '') return;
+
+                        this.$refs.manual.value = '';
+                        this.$wire.scan(code);
+                    },
+
+                    close() {
+                        if (this.session) this.session.stop();
+                        this.scanning = false;
+                    },
+                };
+            });
+        });
+    </script>
+
+    {{-- Map: Leaflet over OpenStreetMap. No API key, no Google. --}}
+    @if(count($routeCoordinates) > 0)
         <script>
             (function() {
                 'use strict';
 
                 let map = null;
-                let routePolyline = null;
-                let stopMarkers = [];
-                let passengerMarkers = [];
+                let routeLine = null;
                 let driverMarker = null;
+                let passengerMarkers = [];
                 let pollInterval = null;
 
-                function initDriverMap() {
-                    const mapEl = document.getElementById('driver-map');
-                    if (!mapEl) return;
+                function initDriverMap(mapEl) {
+                    if (!mapEl || !window.TransitXMaps) return;
 
                     const routeCoords = @json($routeCoordinates);
                     const stops = @json($stops);
-                    const passengers = @json($passengers);
                     const liveLocations = @json($liveLocations);
 
                     if (routeCoords.length === 0) return;
 
-                    const firstPoint = { lat: routeCoords[0].latitude, lng: routeCoords[0].longitude };
+                    const M = window.TransitXMaps;
+                    const cfg = window.TransitXMapConfig;
 
-                    map = new google.maps.Map(mapEl, {
-                        center: firstPoint,
-                        zoom: 10,
-                        mapTypeControl: false,
-                        streetViewControl: false,
-                        fullscreenControl: true,
-                        styles: [
-                            { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-                            { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-                        ],
-                    });
+                    map = M.createMap(mapEl);
 
-                    // ── Route Polyline ──
-                    const path = routeCoords.map(c => ({ lat: c.latitude, lng: c.longitude }));
-                    routePolyline = new google.maps.Polyline({
-                        path: path,
-                        strokeColor: '#7c3aed',
-                        strokeOpacity: 0.8,
-                        strokeWeight: 4,
-                        map: map,
-                    });
-
-                    // ── Stop Markers ──
+                    // Stops, in order along the route.
+                    const stopPoints = [];
                     stops.forEach(function(stop, index) {
-                        const isOrigin = index === 0;
-                        const isDestination = index === stops.length - 1;
+                        if (stop.latitude == null || stop.longitude == null) return;
 
-                        const marker = new google.maps.Marker({
-                            position: { lat: stop.latitude, lng: stop.longitude },
-                            map: map,
-                            title: stop.name,
-                            icon: {
-                                url: isOrigin
-                                    ? 'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
-                                    : isDestination
-                                        ? 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png'
-                                        : 'https://maps.google.com/mapfiles/ms/icons/yellow-dot.png',
-                                scaledSize: new google.maps.Size(36, 36),
-                            },
-                            label: {
-                                text: (index + 1).toString(),
-                                color: '#ffffff',
-                                fontSize: '11px',
-                                fontWeight: 'bold',
-                            },
+                        const point = [parseFloat(stop.latitude), parseFloat(stop.longitude)];
+                        stopPoints.push(point);
+
+                        M.addMarker(map, {
+                            lat: point[0],
+                            lng: point[1],
+                            tone: index === 0 ? 'origin' : (index === stops.length - 1 ? 'destination' : 'stop'),
+                            popup: stop.station_name || '',
                         });
-
-                        const infoContent = `
-                            <div style="min-width: 160px; font-family: system-ui, sans-serif;">
-                                <h3 style="margin: 0; font-size: 14px; font-weight: 700; color: #1f2937;">${stop.name}</h3>
-                                ${stop.scheduled_arrival ? `<p style="margin: 2px 0 0; font-size: 12px; color: #6b7280;">Arrival: ${stop.scheduled_arrival}</p>` : ''}
-                            </div>
-                        `;
-
-                        const infoWindow = new google.maps.InfoWindow({ content: infoContent });
-                        marker.addListener('click', () => infoWindow.open(map, marker));
-
-                        stopMarkers.push(marker);
                     });
 
-                    // ── Driver / Bus Marker ──
-                    if (liveLocations && liveLocations.driver) {
-                        const d = liveLocations.driver;
-                        driverMarker = new google.maps.Marker({
-                            position: { lat: d.latitude, lng: d.longitude },
-                            map: map,
-                            title: 'Driver / Bus',
-                            icon: {
-                                url: 'https://maps.google.com/mapfiles/ms/icons/red-dot.png',
-                                scaledSize: new google.maps.Size(48, 48),
-                            },
-                            zIndex: 999,
-                        });
+                    M.fitTo(map, stopPoints);
 
-                        const driverInfo = new google.maps.InfoWindow({
-                            content: `<div style="font-family: system-ui, sans-serif;"><strong>🚌 Bus / Driver</strong><br><span style="font-size: 12px; color: #6b7280;">Updated: ${d.updated_at || 'now'}</span></div>`
-                        });
-                        driverMarker.addListener('click', () => driverInfo.open(map, driverMarker));
-                    }
+                    // Ask the server for a real road route. If routing is
+                    // unavailable we draw a dashed direct line and SAY it is
+                    // direct — a straight line presented as a road route tells
+                    // the driver a journey takes a time it does not.
+                    M.fetchRoute(stopPoints, cfg.routeUrl).then(function(route) {
+                        const notice = document.getElementById('route-notice');
 
-                    // ── Passenger Markers ──
-                    if (liveLocations && liveLocations.passengers) {
-                        liveLocations.passengers.forEach(function(p) {
-                            // Find the passenger name from the booking list
-                            const booking = passengers.find(b => b.reference_number === p.booking_reference);
-                            const pName = booking ? booking.passenger_name : (p.passenger_name || 'Passenger');
+                        if (route && route.isRoadRoute && route.coordinates.length) {
+                            routeLine = M.drawRoute(map, route.coordinates, { isRoadRoute: true });
+                            if (notice) notice.hidden = true;
+                        } else {
+                            routeLine = M.drawRoute(map, stopPoints, { isRoadRoute: false });
+                            if (notice) notice.hidden = false;
+                        }
+                    });
 
-                            const marker = new google.maps.Marker({
-                                position: { lat: p.latitude, lng: p.longitude },
-                                map: map,
-                                title: pName,
-                                icon: {
-                                    url: 'https://maps.google.com/mapfiles/ms/icons/purple-dot.png',
-                                    scaledSize: new google.maps.Size(28, 28),
-                                },
-                            });
-
-                            const info = new google.maps.InfoWindow({
-                                content: `<div style="font-family: system-ui, sans-serif;"><strong>👤 ${pName}</strong><br><span style="font-size: 12px; color: #6b7280;">📍 Live</span></div>`
-                            });
-                            marker.addListener('click', () => info.open(map, marker));
-
-                            passengerMarkers.push(marker);
-                        });
-                    }
-
-                    // ── Fit Bounds ──
-                    const bounds = new google.maps.LatLngBounds();
-                    path.forEach(p => bounds.extend(p));
-                    if (driverMarker) bounds.extend(driverMarker.getPosition());
-                    passengerMarkers.forEach(m => bounds.extend(m.getPosition()));
-                    map.fitBounds(bounds, { padding: 60 });
-
-                    // ── Start Polling ──
+                    renderLive(liveLocations);
                     startPolling();
                 }
 
+                function renderLive(live) {
+                    if (!map || !window.TransitXMaps) return;
+
+                    const M = window.TransitXMaps;
+
+                    passengerMarkers.forEach(function(m) { map.removeLayer(m); });
+                    passengerMarkers = [];
+
+                    if (driverMarker) {
+                        map.removeLayer(driverMarker);
+                        driverMarker = null;
+                    }
+
+                    if (live && live.driver) {
+                        driverMarker = M.addMarker(map, {
+                            lat: parseFloat(live.driver.latitude),
+                            lng: parseFloat(live.driver.longitude),
+                            tone: 'vehicle',
+                            popup: live.driver.driver_name || '',
+                        });
+                    }
+
+                    (live && live.passengers ? live.passengers : []).forEach(function(p) {
+                        passengerMarkers.push(M.addMarker(map, {
+                            lat: parseFloat(p.latitude),
+                            lng: parseFloat(p.longitude),
+                            tone: 'passenger',
+                            popup: p.passenger_name || '',
+                        }));
+                    });
+                }
+
+                /*
+                 * Live positions: pushed over Reverb, polled as a fallback.
+                 *
+                 * This was a bare 5-second setInterval, because the
+                 * application had no WebSocket client and the broadcasts
+                 * Reverb was already sending reached nobody.
+                 *
+                 * Either way it asks the SERVER for positions and never moves
+                 * a marker on its own — a marker moves only when real GPS
+                 * arrives. That property is unchanged; only what prompts the
+                 * ask has.
+                 *
+                 * The poll stays as a fallback rather than being deleted. A
+                 * driver on an intercity route loses connectivity routinely,
+                 * and a console that silently stops updating is worse than one
+                 * that updates slowly.
+                 */
+                let stopLive = null;
+
                 function startPolling() {
-                    if (pollInterval) clearInterval(pollInterval);
+                    if (pollInterval) {
+                        clearInterval(pollInterval);
+                        pollInterval = null;
+                    }
+
+                    if (stopLive) {
+                        stopLive();
+                        stopLive = null;
+                    }
+
+                    const live = window.TransitXLive;
+
+                    if (live) {
+                        stopLive = live.startLiveUpdates({
+                            channel: 'trips.{{ $tripId }}',
+                            // Leading dot: named by broadcastAs(), so Echo
+                            // must not add the application namespace.
+                            event: '.trip-location-updated',
+                            onUpdate: function() {
+                                Livewire.dispatch('refreshLocations');
+                            },
+                            pollMs: 5000,
+                            idlePollMs: 30000,
+                        });
+
+                        return;
+                    }
+
+                    // No bundle, no Echo: the original behaviour, unchanged.
                     pollInterval = setInterval(function() {
                         Livewire.dispatch('refreshLocations');
                     }, 5000);
                 }
+
+                // The container lives inside Livewire-rendered markup, so it
+                // may not exist at page load. mountWhenReady also re-checks
+                // after every Livewire morph, and will not mount twice.
+                window.TransitXMapInit('driver-map', initDriverMap);
+
+                document.addEventListener('livewire:init', function() {
+                    Livewire.on('locationsRefreshed', function(payload) {
+                        renderLive(payload && payload[0] ? payload[0] : null);
+                    });
+                });
 
                 // ─── Handle Location Sharing (Driver) ──────────────────────────
 
@@ -352,15 +539,24 @@
 
                     const shareLocation = function(position) {
                         const data = {
-                            type: 'driver',
                             latitude: position.coords.latitude,
                             longitude: position.coords.longitude,
-                            driver_name: '{{ $trip['driver_name'] ?? 'Driver' }}',
                         };
 
-                        fetch('/api/v1/trips/{{ $tripId }}/locations/share', {
+                        {{-- Session-authenticated web route, not /api/v1: the
+                             API group is stateless, so a same-origin fetch
+                             there carries a session cookie nothing reads. The
+                             server verifies this user is the trip's assigned
+                             driver and takes the driver name from the trip
+                             rather than from this request. --}}
+                        fetch('{{ route('website.driver.location.share', ['locale' => app()->getLocale(), 'tripId' => $tripId]) }}', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            },
+                            credentials: 'same-origin',
                             body: JSON.stringify(data),
                         }).catch(function(err) {
                             console.error('Failed to share location:', err);
@@ -385,10 +581,14 @@
                     }
 
                     // Notify server
-                    fetch('/api/v1/trips/{{ $tripId }}/locations/share', {
+                    fetch('{{ route('website.driver.location.stop', ['locale' => app()->getLocale(), 'tripId' => $tripId]) }}', {
                         method: 'DELETE',
-                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                        body: JSON.stringify({ type: 'driver' }),
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        },
+                        credentials: 'same-origin',
                     }).catch(function(err) {
                         console.error('Failed to notify stop sharing:', err);
                     });
@@ -405,36 +605,38 @@
                     });
                 });
 
-                // Cleanup on page leave
+                // Cleanup on page leave.
+                //
+                // startLiveUpdates registers its own livewire:navigating
+                // teardown, so stopLive() here is belt and braces — but two
+                // handlers that must both fire is exactly the arrangement that
+                // rots, and a surviving channel subscription means the next
+                // page runs two handlers for every event. stop() is
+                // idempotent, so calling it twice is free.
                 document.addEventListener('livewire:navigating', function() {
-                    if (pollInterval) clearInterval(pollInterval);
+                    if (pollInterval) {
+                        clearInterval(pollInterval);
+                        pollInterval = null;
+                    }
+
+                    if (stopLive) {
+                        stopLive();
+                        stopLive = null;
+                    }
+
                     window.stopDriverSharing();
                 });
 
-                // ─── Load Google Maps API ──────────────────────────────────────
-
-                const apiKey = '{{ $googleMapsApiKey }}';
-                if (typeof google === 'undefined' || typeof google.maps === 'undefined') {
-                    const script = document.createElement('script');
-                    script.src = 'https://maps.googleapis.com/maps/api/js?key=' + apiKey + '&callback=initDriverMap&libraries=places';
-                    script.async = true;
-                    script.defer = true;
-                    window.initDriverMap = initDriverMap;
-                    document.head.appendChild(script);
-                } else {
-                    initDriverMap();
-                }
             })();
         </script>
     @endif
 
-    <!-- Polling: Livewire refreshes locations every 5 seconds -->
-    <script>
-        (function() {
-            // Polling is handled by the interval in initDriverMap,
-            // which dispatches 'refreshLocations' to Livewire.
-            // The Livewire component updates its properties,
-            // and the map JS updates markers on the next call.
-        })();
-    </script>
+    {{-- Live updates are set up in initDriverMap via startPolling(), which
+         subscribes to the trip's Reverb channel and keeps a polling fallback.
+         Either path dispatches 'refreshLocations' to Livewire; the component
+         reloads its properties and the map JS redraws the markers.
+
+         This used to be an empty script element holding only that explanation,
+         and the explanation said "every 5 seconds", which is no longer the
+         whole story. A comment is cheaper than an empty element. --}}
 </div>

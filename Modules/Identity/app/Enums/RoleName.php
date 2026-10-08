@@ -29,4 +29,31 @@ enum RoleName: string
             self::Driver,
         ];
     }
+
+    /**
+     * Who may take money at the counter: sell a ticket, or record cash paid
+     * against a pay-later booking.
+     *
+     * @return list<self>
+     */
+    public static function counterStaff(): array
+    {
+        return [
+            self::CompanyAdmin,
+            self::BranchManager,
+            self::Dispatcher,
+        ];
+    }
+
+    /** Does this user hold any counter-staff role in the bound tenant? */
+    public static function isCounterStaff(\App\Models\User $user): bool
+    {
+        foreach (self::counterStaff() as $role) {
+            if ($user->hasRole($role->value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

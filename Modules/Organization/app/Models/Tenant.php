@@ -13,15 +13,23 @@ use Modules\Organization\Enums\TenantStatus;
  * @property string $name
  * @property string $slug
  * @property string $plan
+ * @property string $platform_fee_type
+ * @property int $platform_fee_value
  * @property TenantStatus $status
  * @property Carbon|null $trial_ends_at
  */
 class Tenant extends BaseModel
 {
+    public const FEE_PERCENT = 'percent';
+
+    public const FEE_FIXED = 'fixed';
+
     protected $fillable = [
         'name',
         'slug',
         'plan',
+        'platform_fee_type',
+        'platform_fee_value',
         'status',
         'trial_ends_at',
     ];
@@ -31,6 +39,7 @@ class Tenant extends BaseModel
         return [
             'status' => TenantStatus::class,
             'trial_ends_at' => 'date',
+            'platform_fee_value' => 'integer',
         ];
     }
 
@@ -41,5 +50,22 @@ class Tenant extends BaseModel
         }
 
         return $this->status->isOperational();
+    }
+
+    /**
+     * The platform's fee, in piastres, for one passenger paying $ticketTotal.
+     *
+     * `fixed` is piastres per passenger; `percent` is basis points of the
+     * ticket total, rounded half up. Never more than the ticket itself.
+     */
+    public function platformFeeFor(int $ticketTotal): int
+    {
+        $value = (int) $this->platform_fee_value;
+
+        $fee = $this->platform_fee_type === self::FEE_FIXED
+            ? $value
+            : intdiv($ticketTotal * $value + 5000, 10000);
+
+        return max(0, min($fee, $ticketTotal));
     }
 }

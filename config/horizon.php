@@ -326,4 +326,26 @@ return [
         'composer.json',
         '.env',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dashboard Access
+    |--------------------------------------------------------------------------
+    |
+    | Outside `local`, Horizon is gated by `HorizonServiceProvider::gate()`.
+    | Platform administrators (`users.is_platform_admin`) are always allowed,
+    | because that flag is already this application's definition of "operates
+    | the platform" and a second, parallel list of who is an admin would drift
+    | from it.
+    |
+    | This is the break-glass list on top of that: an on-call engineer who
+    | needs to read the queue but has no business holding a platform-admin
+    | account. Comma-separated, matched case-insensitively on the user's email,
+    | and the user must still be signed in.
+    |
+    | Empty is a valid, safe setting — it means platform admins only.
+    |
+    */
+
+    'allowed_emails' => env('HORIZON_ALLOWED_EMAILS', ''),
 ];

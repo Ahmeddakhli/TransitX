@@ -101,9 +101,16 @@ class ReportExportService
         }
 
         // Header row
+        //
+        // PHP 8.4 deprecates relying on fputcsv()'s default $escape value — a
+        // future version changes that default from "\\" to "", which would
+        // silently alter how an enclosure character inside a field is escaped.
+        // The three arguments below are exactly today's defaults (comma,
+        // double quote, backslash), made explicit so the format cannot change
+        // out from under this file when that default does.
         fputcsv($stream, [
             'Date', 'Trips', 'Bookings', 'Revenue (EGP)', 'Occupancy (%)', 'Cancelled Trips',
-        ]);
+        ], ',', '"', '\\');
 
         // Summary row
         fputcsv($stream, [
@@ -113,7 +120,7 @@ class ReportExportService
             number_format($reportData['summary']['total_revenue'] / 100, 2),
             number_format($reportData['summary']['occupancy_rate'], 1),
             $reportData['summary']['cancelled_trips'],
-        ]);
+        ], ',', '"', '\\');
 
         // Daily breakdown
         foreach (($reportData['daily_breakdown'] ?? []) as $day) {
@@ -124,7 +131,7 @@ class ReportExportService
                 number_format($day['revenue'] / 100, 2),
                 number_format($day['occupancy'], 1),
                 $day['cancelled_trips'],
-            ]);
+            ], ',', '"', '\\');
         }
 
         rewind($stream);

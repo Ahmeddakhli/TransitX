@@ -84,6 +84,8 @@
             }
         </script>
     @endif
+    <x-website::map-config />
+
     @livewireStyles
 </head>
 <body class="font-sans antialiased bg-background text-text">
@@ -140,12 +142,30 @@
                         </a>
 
                         <div class="relative" x-data="{ open: false }">
-                            <button @click="open = !open" class="flex items-center text-text hover:text-primary-700 focus:outline-none">
-                                <span class="w-8 h-8 bg-primary-100 text-primary-700 rounded-full flex items-center justify-center text-sm font-semibold">
+                            {{-- focus:outline-none removed. The :focus-visible rule in
+                                 design-tokens.css is written with :where(), which has zero
+                                 specificity, so any focus:outline-none utility beat it and
+                                 the ring was genuinely gone — a WCAG 2.2 2.4.7 failure on
+                                 every page, since this is the site-wide layout.
+
+                                 The button also had no accessible name: its entire content
+                                 was the first letter of the user's name in a decorative
+                                 avatar. aria-expanded/aria-controls are here because this
+                                 is a real disclosure widget, not to raise an attribute
+                                 count. --}}
+                            <button type="button"
+                                    @click="open = !open"
+                                    :aria-expanded="open ? 'true' : 'false'"
+                                    aria-controls="account-menu"
+                                    aria-haspopup="true"
+                                    class="flex items-center text-text hover:text-primary-700">
+                                <span class="sr-only">{{ __('Account menu') }}</span>
+                                <span aria-hidden="true"
+                                      class="w-8 h-8 bg-primary-100 text-primary-700 rounded-full flex items-center justify-center text-sm font-semibold">
                                     {{ substr(Auth::user()->name, 0, 1) }}
                                 </span>
                             </button>
-                            <div x-cloak x-show="open" @click.away="open = false"
+                            <div id="account-menu" x-cloak x-show="open" @click.away="open = false"
                                 class="absolute right-0 mt-2 w-48 bg-surface rounded-lg shadow-lg border border-border py-1 z-50">
                                 <a href="{{ route('website.profile', ['locale' => app()->getLocale()]) }}" wire:navigate
                                     class="block px-4 py-2 text-sm text-text hover:bg-background">{{ __('My Profile') }}</a>
@@ -162,7 +182,7 @@
                                 <hr class="my-1 border-border">
                                 <form method="POST" action="{{ route('website.logout', ['locale' => app()->getLocale()]) }}">
                                     @csrf
-                                    <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-danger-strong hover:bg-background">
+                                    <button type="submit" class="block w-full text-start px-4 py-2 text-sm text-danger-strong hover:bg-background">
                                         {{ __('Logout') }}
                                     </button>
                                 </form>
@@ -195,12 +215,19 @@
                 <div class="md:hidden flex items-center">
                     @auth
                         <div class="relative mr-2" x-data="{ mobileOpen: false }">
-                            <button @click="mobileOpen = !mobileOpen" class="flex items-center text-text hover:text-primary-700 focus:outline-none">
-                                <span class="w-8 h-8 bg-primary-100 text-primary-700 rounded-full flex items-center justify-center text-sm font-semibold">
+                            <button type="button"
+                                    @click="mobileOpen = !mobileOpen"
+                                    :aria-expanded="mobileOpen ? 'true' : 'false'"
+                                    aria-controls="account-menu-mobile"
+                                    aria-haspopup="true"
+                                    class="flex items-center text-text hover:text-primary-700">
+                                <span class="sr-only">{{ __('Account menu') }}</span>
+                                <span aria-hidden="true"
+                                      class="w-8 h-8 bg-primary-100 text-primary-700 rounded-full flex items-center justify-center text-sm font-semibold">
                                     {{ substr(Auth::user()->name, 0, 1) }}
                                 </span>
                             </button>
-                            <div x-cloak x-show="mobileOpen" @click.away="mobileOpen = false"
+                            <div id="account-menu-mobile" x-cloak x-show="mobileOpen" @click.away="mobileOpen = false"
                                 class="absolute right-0 mt-2 w-48 bg-surface rounded-lg shadow-lg border border-border py-1 z-50">
                                 <a href="{{ route('website.profile', ['locale' => app()->getLocale()]) }}" wire:navigate
                                     class="block px-4 py-2 text-sm text-text hover:bg-background">{{ __('My Profile') }}</a>
@@ -217,7 +244,7 @@
                                 <hr class="my-1 border-border">
                                 <form method="POST" action="{{ route('website.logout', ['locale' => app()->getLocale()]) }}">
                                     @csrf
-                                    <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-danger-strong hover:bg-background">
+                                    <button type="submit" class="block w-full text-start px-4 py-2 text-sm text-danger-strong hover:bg-background">
                                         {{ __('Logout') }}
                                     </button>
                                 </form>
@@ -225,11 +252,23 @@
                         </div>
                     @endauth
 
-                    <button type="button" id="mobile-menu-btn" class="text-text hover:text-primary-700 focus:outline-none" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                        </svg>
-                    </button>
+                    {{-- Was a raw onclick doing classList.toggle, which left the
+                         button's state invisible to assistive technology and was the
+                         only inline handler among three otherwise-identical toggles.
+                         Alpine now owns the state, so aria-expanded can track it. --}}
+                    <div x-data="{ menuOpen: false }" class="contents">
+                        <button type="button"
+                                id="mobile-menu-btn"
+                                @click="menuOpen = !menuOpen; document.getElementById('mobile-menu').classList.toggle('hidden')"
+                                :aria-expanded="menuOpen ? 'true' : 'false'"
+                                aria-controls="mobile-menu"
+                                class="text-text hover:text-primary-700">
+                            <span class="sr-only">{{ __('Main menu') }}</span>
+                            <svg aria-hidden="true" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -340,6 +379,9 @@
                     <ul class="space-y-3">
                         <li>
                             <a href="{{ route('website.faqs', ['locale' => app()->getLocale()]) }}" class="text-text-muted hover:text-primary-700 text-sm transition-colors">{{ __('FAQs') }}</a>
+                        </li>
+                        <li>
+                            <a href="{{ asset('guides/index.html') }}" class="text-text-muted hover:text-primary-700 text-sm transition-colors">{{ __('User guides') }}</a>
                         </li>
                         <li>
                             <a href="{{ route('website.cms.page', ['slug' => 'stations']) }}" class="text-text-muted hover:text-primary-700 text-sm transition-colors">{{ __('Stations') }}</a>

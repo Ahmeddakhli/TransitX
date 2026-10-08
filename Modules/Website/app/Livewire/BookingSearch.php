@@ -92,11 +92,11 @@ class BookingSearch extends Component
     {
         // Load available stations from route stops
         $this->stations = RouteStop::query()
-            ->with('station:id,name')
+            ->with('station:id,name,name_ar')
             ->get()
             ->pluck('station')
             ->unique('id')
-            ->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])
+            ->map(fn ($s) => ['id' => $s->id, 'name' => $s->display_name])
             ->values()
             ->toArray();
 
@@ -110,8 +110,8 @@ class BookingSearch extends Component
             $last = $stops->last();
             if ($first && $last && $first->pickup_allowed && $last->dropoff_allowed) {
                 $this->routeDefaults[$route->id] = [
-                    'origin' => $first->station !== null ? $first->station->name : '',
-                    'destination' => $last->station !== null ? $last->station->name : '',
+                    'origin' => $first->station !== null ? $first->station->display_name : '',
+                    'destination' => $last->station !== null ? $last->station->display_name : '',
                     'origin_id' => $first->station_id,
                     'destination_id' => $last->station_id,
                     'from_sequence' => $first->sequence_order,
@@ -143,8 +143,8 @@ class BookingSearch extends Component
             ->where('status', '!=', 'cancelled')
             ->with([
                 'route:id,name,origin_station_id,destination_station_id',
-                'route.originStation:id,name',
-                'route.destinationStation:id,name',
+                'route.originStation:id,name,name_ar',
+                'route.destinationStation:id,name,name_ar',
                 'vehicle:id,vehicle_type_id',
                 'vehicle.vehicleType:id,name',
                 'vehicle.seats:id,vehicle_id',
@@ -172,8 +172,8 @@ class BookingSearch extends Component
                 $fromSequence = $stops->first()->sequence_order ?? 0;
                 $toSequence = $stops->last()->sequence_order ?? 0;
                 $fareAmount = 0;
-                $originName = $trip->route->originStation->name ?? '';
-                $destinationName = $trip->route->destinationStation->name ?? '';
+                $originName = $trip->route->originStation->display_name ?? '';
+                $destinationName = $trip->route->destinationStation->display_name ?? '';
             }
 
             $totalSeats = $trip->vehicle?->seats->count() ?? 0;
@@ -298,8 +298,8 @@ class BookingSearch extends Component
             return [
                 'id' => $trip->id,
                 'route_name' => $trip->route->name ?? '',
-                'origin_name' => $trip->route->originStation->name ?? '',
-                'destination_name' => $trip->route->destinationStation->name ?? '',
+                'origin_name' => $trip->route->originStation->display_name ?? '',
+                'destination_name' => $trip->route->destinationStation->display_name ?? '',
                 'scheduled_departure' => $trip->scheduled_departure->format('H:i'),
                 'scheduled_arrival' => $trip->scheduled_arrival->format('H:i'),
                 'available_seats_count' => $availableSeats,
@@ -474,13 +474,6 @@ class BookingSearch extends Component
         $this->mapToAddress = '';
     }
 
-    /**
-     * Get the Google Maps API key for the frontend.
-     */
-    public function getGoogleMapsApiKey(): string
-    {
-        return config('booking.google_maps_api_key', '');
-    }
 
     /**
      * Distinct vehicle types present in the current results (for the filter dropdown).
@@ -555,7 +548,6 @@ class BookingSearch extends Component
     public function render(): View
     {
         return view('website::livewire.booking-search', [
-            'googleMapsApiKey' => $this->getGoogleMapsApiKey(),
             'filteredTrips' => $this->applyFilters($this->trips),
         ])
             ->title(__('Book a Trip'));

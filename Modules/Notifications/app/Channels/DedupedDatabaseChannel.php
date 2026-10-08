@@ -7,6 +7,7 @@ namespace Modules\Notifications\Channels;
 use Illuminate\Database\QueryException;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Notifications\Enums\NotificationPriority;
 use Modules\Notifications\Notifications\TransitXNotification;
@@ -25,6 +26,17 @@ use Modules\Notifications\Notifications\TransitXNotification;
  * database can arbitrate that. A duplicate key means the notification is
  * already recorded, which is success, not failure — so it is swallowed
  * deliberately and loudly enough to be observable.
+ *
+ * **The insert is wrapped in its own transaction, and that is load-bearing on
+ * PostgreSQL.** Catching the unique violation is not enough there: any failed
+ * statement poisons the surrounding transaction, so every subsequent query
+ * fails with `25P02 current transaction is aborted` until a rollback — even
+ * though the duplicate was handled. SQLite does not behave that way, which is
+ * why the suite did not see it: verified only when the suite was run against
+ * PostgreSQL, where it broke three unrelated tests in the refund path.
+ *
+ * Laravel turns a nested `DB::transaction()` into a SAVEPOINT, so the rollback
+ * is scoped to this insert and the caller's transaction survives intact.
  */
 class DedupedDatabaseChannel extends DatabaseChannel
 {
@@ -36,7 +48,12 @@ class DedupedDatabaseChannel extends DatabaseChannel
         $data = $this->buildPayload($notifiable, $notification);
 
         try {
-            return $notifiable->routeNotificationFor('database', $notification)->create($data);
+            // Nested transaction => SAVEPOINT. Without it a duplicate key
+            // aborts the CALLER's transaction on PostgreSQL, not just this
+            // statement.
+            return DB::transaction(
+                fn () => $notifiable->routeNotificationFor('database', $notification)->create($data),
+            );
         } catch (QueryException $e) {
             // 23000/23505: unique violation. The notification already exists,
             // which is exactly what the dedupe key is for.

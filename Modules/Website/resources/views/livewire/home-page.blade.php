@@ -34,7 +34,7 @@
                                     class="block w-full pl-10 pr-3 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-text bg-surface appearance-none">
                                     <option value="">{{ __('Choose departure station') }}</option>
                                     @foreach($stations as $station)
-                                        <option value="{{ $station->id }}">{{ app()->getLocale() === 'ar' && $station->name_ar ? $station->name_ar : $station->name }}</option>
+                                        <option value="{{ $station->id }}">{{ app()->getLocale() === 'ar' && $station->name_ar ? $station->name_ar : $station->display_name }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -51,7 +51,7 @@
                                     class="block w-full pl-10 pr-3 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-text bg-surface appearance-none">
                                     <option value="">{{ __('Choose destination station') }}</option>
                                     @foreach($stations as $station)
-                                        <option value="{{ $station->id }}">{{ app()->getLocale() === 'ar' && $station->name_ar ? $station->name_ar : $station->name }}</option>
+                                        <option value="{{ $station->id }}">{{ app()->getLocale() === 'ar' && $station->name_ar ? $station->name_ar : $station->display_name }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -361,11 +361,11 @@
                             <div class="flex items-center justify-between mb-4">
                                 <div class="flex items-center gap-2 text-sm font-semibold text-text group-hover:text-primary-700 transition-colors">
                                     <svg class="w-4 h-4 text-success" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/></svg>
-                                    <span>{{ app()->getLocale() === 'ar' && $route->originStation?->name_ar ? $route->originStation->name_ar : $route->originStation?->name }}</span>
+                                    <span>{{ app()->getLocale() === 'ar' && $route->originStation?->name_ar ? $route->originStation->name_ar : $route->originStation?->display_name }}</span>
                                 </div>
                                 <svg class="w-5 h-5 text-text-muted group-hover:text-primary-700 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                                 <div class="flex items-center gap-2 text-sm font-semibold text-text group-hover:text-primary-700 transition-colors">
-                                    <span>{{ app()->getLocale() === 'ar' && $route->destinationStation?->name_ar ? $route->destinationStation->name_ar : $route->destinationStation?->name }}</span>
+                                    <span>{{ app()->getLocale() === 'ar' && $route->destinationStation?->name_ar ? $route->destinationStation->name_ar : $route->destinationStation?->display_name }}</span>
                                     <svg class="w-4 h-4 text-danger" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3"/></svg>
                                 </div>
                             </div>

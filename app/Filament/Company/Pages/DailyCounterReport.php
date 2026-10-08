@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Company\Pages;
 
 use App\Models\User;
+use App\Support\Time\LocalDay;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Enums\RoleName;
@@ -35,7 +36,9 @@ class DailyCounterReport extends Page
 
     public function mount(): void
     {
-        $this->date = now()->toDateString();
+        // The viewer's day: counter reconciliation is done against the
+        // operator's local calendar, not the server's.
+        $this->date = app(LocalDay::class)->todayString();
     }
 
     /** @return array<int, object> */
@@ -43,12 +46,19 @@ class DailyCounterReport extends Page
     {
         $tenantId = app('currentTenant')->getKey();
 
+        // `created_at` is an instant, not a date, so "sold on this day" is a
+        // half-open range in the viewer's zone rather than a ::date cast. Two
+        // reasons: the cast is wrong once the viewer is not in UTC, and it is
+        // also unindexable — a b-tree cannot serve `created_at::date = ?`.
+        [$from, $until] = app(LocalDay::class)->boundsFor($this->date);
+
         return DB::table('bookings')
             ->join('users', 'users.id', '=', 'bookings.booked_by')
             ->leftJoin('sales_agents', 'sales_agents.id', '=', 'bookings.sales_agent_id')
             ->where('bookings.tenant_id', $tenantId)
             ->whereNotNull('bookings.booked_by')
-            ->whereDate('bookings.created_at', $this->date)
+            ->where('bookings.created_at', '>=', $from)
+            ->where('bookings.created_at', '<', $until)
             ->whereNotIn('bookings.status', ['cancelled', 'refunded'])
             ->groupBy('users.id', 'users.name', 'sales_agents.id', 'sales_agents.name')
             ->orderBy('users.name')

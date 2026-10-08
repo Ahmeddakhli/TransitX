@@ -83,6 +83,7 @@ class Booking extends BaseModel
         'total_amount',
         'paid_amount',
         'refunded_amount',
+        'platform_fee',
         'currency',
         'payment_method',
         'coupon_id',

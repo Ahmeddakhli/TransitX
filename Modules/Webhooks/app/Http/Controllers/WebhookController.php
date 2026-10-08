@@ -5,20 +5,40 @@ declare(strict_types=1);
 namespace Modules\Webhooks\Http\Controllers;
 
 use App\Http\Concerns\ApiResponds;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Str;
+use Modules\Identity\Enums\RoleName;
 use Modules\Webhooks\Models\Webhook;
 use Modules\Webhooks\Models\WebhookDelivery;
 
 /**
  * Tenant-scoped webhook subscription management. All queries rely on the
- * TenantOwnedScope global scope bound by the `tenant` middleware.
+ * TenantOwnedScope global scope bound by the `tenant.scope` middleware.
+ *
+ * Company Admins only: a webhook receives every subscribed event with its
+ * passenger data, so anyone who can register one can exfiltrate bookings.
  */
 class WebhookController extends Controller
 {
     use ApiResponds;
+
+    public function __construct()
+    {
+        $this->middleware(static function (Request $request, Closure $next): mixed {
+            if ($request->user()?->hasRole(RoleName::CompanyAdmin->value) !== true) {
+                return response()->json([
+                    'success' => false,
+                    'data' => null,
+                    'message' => 'Only company administrators may manage webhooks.',
+                ], 403);
+            }
+
+            return $next($request);
+        });
+    }
 
     /**
      * List all webhooks for the authenticated tenant.

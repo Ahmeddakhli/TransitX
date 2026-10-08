@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Company\Widgets;
 
 use App\Support\Money;
+use App\Support\Time\LocalDay;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\Cache;
@@ -49,9 +50,17 @@ class TodayOverview extends StatsOverviewWidget
             return [];
         }
 
+        // The timezone is part of the key. The figures now depend on which
+        // calendar day the VIEWER is in, so a Cairo user and a London user
+        // asking within the same minute want different answers and must not
+        // share a cache entry.
+        $localDay = app(LocalDay::class);
+
         /** @var array{trips:int,tickets:int,revenue:int,passengers:int,dormant:int} $data */
         $data = Cache::remember(
-            "company.dashboard.today.{$tenantId}." . now()->toDateString(),
+            "company.dashboard.today.{$tenantId}."
+                . $localDay->timezoneFor() . '.'
+                . $localDay->todayString(),
             now()->addMinute(),
             fn (): array => $this->compute(),
         );
@@ -84,11 +93,17 @@ class TodayOverview extends StatsOverviewWidget
      */
     private function compute(): array
     {
+        // "Today" is the VIEWER's calendar day, not the server's. The
+        // application runs in UTC; Egypt is UTC+2/+3, so a UTC day made this
+        // widget report yesterday's figures for the first two to three hours of
+        // every local morning — right for twenty-one hours, wrong for three,
+        // which reads as flakiness rather than as an offset.
+        //
         // Half-open range on created_at rather than whereDate(): a ::date cast
         // cannot use idx_bookings_tenant_created as a range.
-        $dayStart = now()->startOfDay();
-        $dayEnd = now()->addDay()->startOfDay();
-        $today = now()->toDateString();
+        $localDay = app(LocalDay::class);
+        [$dayStart, $dayEnd] = $localDay->boundsFor();
+        $today = $localDay->todayString();
 
         $trips = Trip::query()
             ->whereDate('departure_date', $today)

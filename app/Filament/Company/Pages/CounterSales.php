@@ -6,6 +6,7 @@ namespace App\Filament\Company\Pages;
 
 use App\Models\User;
 use App\Support\Money;
+use App\Support\Time\LocalDay;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use InvalidArgumentException;
@@ -75,7 +76,7 @@ class CounterSales extends Page
         return Trip::query()
             ->with('route.originStation', 'route.destinationStation')
             ->whereIn('status', [TripStatus::Scheduled, TripStatus::Boarding])
-            ->whereDate('departure_date', '>=', now()->toDateString())
+            ->whereDate('departure_date', '>=', app(LocalDay::class)->todayString())
             ->orderBy('scheduled_departure')
             ->limit(100)
             ->get()
@@ -211,14 +212,14 @@ class CounterSales extends Page
     }
 
     /**
-     * Selling at the counter is branch-staff work, mirroring
-     * CounterSaleController::STAFF_ROLES.
+     * Selling at the counter is branch-staff work: RoleName::counterStaff(),
+     * the same list the counter API checks.
      */
     public static function canAccess(): bool
     {
         $user = auth()->user();
 
         return $user instanceof User
-            && ($user->is_platform_admin || $user->hasAnyPanelRole([RoleName::CompanyAdmin, RoleName::BranchManager, RoleName::Dispatcher]));
+            && ($user->is_platform_admin || $user->hasAnyPanelRole(RoleName::counterStaff()));
     }
 }

@@ -23,12 +23,12 @@ class PassengersRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('reference_number')
-            ->defaultSort('seat.seat_number')
+            ->defaultSort('seat.label')
             ->columns([
                 TextColumn::make('reference_number')
                     ->label(__('Reference'))
                     ->searchable(),
-                TextColumn::make('seat.seat_number')
+                TextColumn::make('seat.label')
                     ->label(__('Seat'))
                     ->sortable(),
                 TextColumn::make('passenger.user.name')

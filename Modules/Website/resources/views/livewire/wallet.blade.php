@@ -59,7 +59,7 @@
                                 <p class="text-sm font-medium text-text">{{ $txn->description }}</p>
                                 <p class="text-xs text-text-muted">{{ $txn->created_at?->translatedFormat('d M Y, H:i') ?? 'N/A' }}</p>
                             </div>
-                            <div class="text-right">
+                            <div class="text-end">
                                 <span class="text-sm font-medium {{ in_array($txn->type, ['topup', 'refund', 'credit']) ? 'text-success-strong' : 'text-danger-strong' }}">
                                     {{ in_array($txn->type, ['topup', 'refund', 'credit']) ? '+' : '-' }}{{ number_format(abs($txn->amount) / 100, 2) }}
                                 </span>

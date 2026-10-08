@@ -150,23 +150,23 @@
                     <table class="min-w-full divide-y divide-border dark:divide-white/10">
                         <thead class="bg-background dark:bg-gray-800/50">
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Date') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Trips') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Bookings') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Revenue') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Occupancy') }}</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Cancelled') }}</th>
+                                <th class="px-6 py-3 text-start text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Date') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Trips') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Bookings') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Revenue') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Occupancy') }}</th>
+                                <th class="px-6 py-3 text-end text-xs font-medium uppercase tracking-wider text-text-muted dark:text-text-muted">{{ __('Cancelled') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border bg-surface dark:divide-white/10 dark:bg-gray-900">
                             @forelse($reportData['daily_breakdown'] as $day)
                                 <tr class="hover:bg-background dark:hover:bg-gray-800/50">
                                     <td class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-950 dark:text-white">{{ $day['date'] }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ number_format($day['trips']) }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ number_format($day['bookings']) }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ \App\Filament\Company\Pages\ReportBuilder::formatMoney($day['revenue']) }}</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ number_format($day['occupancy'], 1) }}%</td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-text dark:text-gray-300">{{ number_format($day['cancelled_trips']) }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ number_format($day['trips']) }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ number_format($day['bookings']) }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ \App\Filament\Company\Pages\ReportBuilder::formatMoney($day['revenue']) }}</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ number_format($day['occupancy'], 1) }}%</td>
+                                    <td class="whitespace-nowrap px-6 py-4 text-end text-sm text-text dark:text-gray-300">{{ number_format($day['cancelled_trips']) }}</td>
                                 </tr>
                             @empty
                                 <tr>

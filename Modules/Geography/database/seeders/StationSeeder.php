@@ -32,22 +32,22 @@ final class StationSeeder extends Seeder
             ['name' => 'Giza Station',              'name_ar' => 'محطة الجيزة',                 'code' => 'GIZ-STA', 'type' => 'terminal', 'address' => 'Giza Square, Giza',                'lat' => 29.9773, 'lng' => 31.1325, 'sort_order' => 1],
             ['name' => 'October Terminal',          'name_ar' => '_TERMINAL أكتوبر',            'code' => 'GIZ-OCT', 'type' => 'terminal', 'address' => '6th of October City, Giza',         'lat' => 29.9726, 'lng' => 31.0158, 'sort_order' => 2],
         ],
-        'Monufia' => [
+        'Shibin El Kom' => [
             ['name' => 'Shibin El Kom Station',     'name_ar' => 'محطة شبين الكوم',             'code' => 'MNK-STA', 'type' => 'terminal', 'address' => 'Shibin El Kom, Monufia',           'lat' => 30.5573, 'lng' => 31.0118, 'sort_order' => 1],
         ],
-        'Sharqia' => [
+        'Zagazig' => [
             ['name' => 'Zagazig Station',           'name_ar' => 'محطة الزقازيق',               'code' => 'ZAG-STA', 'type' => 'terminal', 'address' => 'Zagazig, Sharqia',                 'lat' => 30.5877, 'lng' => 31.5020, 'sort_order' => 1],
         ],
-        'Gharbia' => [
+        'Tanta' => [
             ['name' => 'Tanta Station',             'name_ar' => 'محطة طنطا',                   'code' => 'TAN-STA', 'type' => 'terminal', 'address' => 'Tanta, Gharbia',                   'lat' => 30.7865, 'lng' => 31.0004, 'sort_order' => 1],
         ],
-        'Dakahlia' => [
+        'Mansoura' => [
             ['name' => 'Mansoura Station',          'name_ar' => 'محطة المنصورة',               'code' => 'MAN-STA', 'type' => 'terminal', 'address' => 'Mansoura, Dakahlia',               'lat' => 31.0409, 'lng' => 31.3785, 'sort_order' => 1],
         ],
-        'Beheira' => [
+        'Damanhur' => [
             ['name' => 'Damanhur Station',          'name_ar' => 'محطة دمنهور',                 'code' => 'DAM-STA', 'type' => 'terminal', 'address' => 'Damanhur, Beheira',                'lat' => 31.0360, 'lng' => 30.4690, 'sort_order' => 1],
         ],
-        'Qalyubia' => [
+        'Banha' => [
             ['name' => 'Banha Station',             'name_ar' => 'محطة بنها',                   'code' => 'BAN-STA', 'type' => 'terminal', 'address' => 'Banha, Qalyubia',                  'lat' => 30.4590, 'lng' => 31.1840, 'sort_order' => 1],
         ],
         'Beni Suef' => [
@@ -89,7 +89,7 @@ final class StationSeeder extends Seeder
         'Kafr El Sheikh' => [
             ['name' => 'Kafr El Sheikh Station',    'name_ar' => 'محطة كفر الشيخ',             'code' => 'KFS-STA', 'type' => 'terminal', 'address' => 'Kafr El Sheikh, Kafr El Sheikh',   'lat' => 31.1080, 'lng' => 30.9430, 'sort_order' => 1],
         ],
-        'Red Sea' => [
+        'Hurghada' => [
             ['name' => 'Hurghada Station',          'name_ar' => 'محطة الغردقة',               'code' => 'HRG-STA', 'type' => 'terminal', 'address' => 'Hurghada, Red Sea',                'lat' => 27.2579, 'lng' => 33.8116, 'sort_order' => 1],
         ],
     ];

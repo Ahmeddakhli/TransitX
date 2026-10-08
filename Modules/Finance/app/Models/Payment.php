@@ -17,6 +17,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $id
  * @property string $tenant_id
  * @property string $wallet_id
+ * @property string|null $booking_id
  * @property int $amount
  * @property string $gateway
  * @property string|null $gateway_reference
@@ -46,6 +47,7 @@ class Payment extends BaseModel
     protected $fillable = [
         'tenant_id',
         'wallet_id',
+        'booking_id',
         'amount',
         'gateway',
         'gateway_reference',

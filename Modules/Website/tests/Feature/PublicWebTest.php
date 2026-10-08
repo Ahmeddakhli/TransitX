@@ -119,6 +119,36 @@ beforeEach(function (): void {
 
     $this->trip->load('tripStops');
 
+    // A passenger who actually holds a booking on this trip. The tracking page
+    // is no longer reachable by anyone who merely has the link, so tests that
+    // open it need a viewer with a real relationship to the trip.
+    $this->trackingPassenger = \App\Models\User::factory()->create();
+    $trackingPassengerRecord = \Modules\Booking\Models\Passenger::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'user_id' => $this->trackingPassenger->id,
+        'national_id' => (string) random_int(10000000000000, 99999999999999),
+    ]);
+    \Modules\Booking\Models\Booking::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'trip_id' => $this->trip->id,
+        'passenger_id' => $trackingPassengerRecord->id,
+        'seat_id' => Seat::query()->where('vehicle_id', $this->vehicle->id)->value('id'),
+        'pickup_stop_id' => $this->trip->tripStops->firstWhere('sequence_order', 1)->id,
+        'dropoff_stop_id' => $this->trip->tripStops->last()->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => $this->trip->tripStops->last()->sequence_order,
+        'reference_number' => 'TRACK-REF-1',
+        'qr_code' => base64_encode('{"ref":"TRACK-REF-1"}'),
+        'status' => \Modules\Booking\Enums\BookingStatus::Confirmed,
+        'fare_type' => 'adult',
+        'fare_amount' => 10000,
+        'discount_amount' => 0,
+        'tax_amount' => 0,
+        'total_amount' => 10000,
+        'payment_method' => 'wallet',
+        'currency' => 'EGP',
+    ]);
+
     // Seed a published CMS page with bilingual content
     $this->cmsPage = CmsPage::query()->create([
         'tenant_id' => $this->tenant->id,
@@ -376,6 +406,107 @@ test('driver dashboard route requires authentication', function (): void {
 //  Checkout payment methods
 // ---------------------------------------------------------------------------
 
+/**
+ * Builds a Checkout component with the bare state submit() needs, bypassing
+ * mount() (which redirects away without a real query string) and the full
+ * Livewire HTTP round-trip (whose snapshot mechanism these direct property
+ * writes aren't shaped for) — submit() itself is a plain method, and this is
+ * the only part of it these tests exercise: who it resolves $user to.
+ */
+function checkoutReadyToSubmit(\Modules\Operations\Models\Trip $trip, string $seatId, string $email): \Modules\Website\Livewire\Checkout
+{
+    $stops = $trip->tripStops;
+
+    $checkout = new \Modules\Website\Livewire\Checkout();
+    $checkout->tripId = $trip->id;
+    $checkout->seatIds = [$seatId];
+    $checkout->pickupStopId = $stops->firstWhere('sequence_order', 1)->id;
+    $checkout->dropoffStopId = $stops->last()->id;
+    $checkout->fromSequence = 1;
+    $checkout->toSequence = $stops->last()->sequence_order;
+    $checkout->firstName = 'Test';
+    $checkout->lastName = 'User';
+    $checkout->email = $email;
+    $checkout->phone = '01000000999';
+    $checkout->paymentMethod = 'pay_later';
+
+    return $checkout;
+}
+
+test('checkout requires an email for an anonymous guest', function (): void {
+    // Email is the only identity a guest checkout has to find-or-create
+    // their account by, and users.email is a unique, non-nullable column —
+    // two guests both leaving it blank would collide on that constraint.
+    $seat = Seat::query()->where('vehicle_id', $this->vehicle->id)->first();
+    $checkout = checkoutReadyToSubmit($this->trip, $seat->id, email: '');
+
+    expect(fn () => $checkout->validate())
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    try {
+        $checkout->validate();
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        expect($e->errors())->toHaveKey('email');
+    }
+});
+
+test('checkout does not require an email for a signed-in passenger, and books under their own account', function (): void {
+    $passengerUser = \App\Models\User::query()->create([
+        'name' => 'Signed In Passenger',
+        'email' => 'signedin@test.test',
+        'password' => bcrypt('password'),
+        'phone' => '01000000998',
+    ]);
+
+    $passenger = \Modules\Booking\Models\Passenger::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'user_id' => $passengerUser->id,
+        'first_name' => 'Signed',
+        'last_name' => 'In',
+        'phone' => '01000000998',
+    ]);
+
+    \Illuminate\Support\Facades\DB::table('wallets')->insert([
+        'id' => (string) \Illuminate\Support\Str::uuid7(),
+        'tenant_id' => $this->tenant->id,
+        'owner_type' => 'passenger',
+        'owner_id' => $passenger->id,
+        'balance' => 100_000,
+        'reserved_balance' => 0,
+        'currency' => 'EGP',
+        'created_at' => now()->toDateTimeString(),
+    ]);
+
+    $this->actingAs($passengerUser);
+
+    // Not the first seat: beforeEach already books that one for trackingPassenger.
+    $seat = Seat::query()->where('vehicle_id', $this->vehicle->id)->where('label', '2B')->first();
+    $checkout = checkoutReadyToSubmit($this->trip, $seat->id, email: '');
+    $checkout->paymentMethod = 'wallet';
+
+    // Passes the same rules() the real component runs under submit().
+    $checkout->validate();
+
+    app()->call([$checkout, 'submit']);
+
+    // Booked under the ALREADY signed-in account, not a second ghost user
+    // forked off an empty email.
+    // Filtered by seat, not latest(created_at): this and beforeEach's fixture
+    // booking land in the same second, so ordering by timestamp alone is a
+    // coin flip.
+    $booking = \Modules\Booking\Models\Booking::query()
+        ->withoutGlobalScopes()
+        ->where('trip_id', $this->trip->id)
+        ->where('seat_id', $seat->id)
+        ->first();
+
+    expect($booking)->not->toBeNull();
+    expect($booking->passenger->user_id)->toBe($passengerUser->id);
+
+    expect(\App\Models\User::query()->where('email', '')->exists())
+        ->toBeFalse('a ghost user with a blank email was created instead of reusing the signed-in account');
+});
+
 test('checkout only accepts payment methods that are actually settled', function (): void {
     // CreateBookingAction settles wallet (debits immediately) and pay_later
     // (Pending until the scheduled cutoff job). It has no branch for card or
@@ -483,6 +614,86 @@ test('driver live console admits the assigned driver', function (): void {
         ->assertOk();
 });
 
+test('driver live console pushes refreshed positions to its map', function (): void {
+    $driverUser = \App\Models\User::factory()->create();
+    $this->driver->update(['user_id' => $driverUser->id]);
+
+    $component = Livewire::actingAs($driverUser)
+        ->test(\Modules\Website\Livewire\TripDriverDashboard::class, ['tripId' => $this->trip->id]);
+
+    app(\Modules\Booking\Services\TripLocationService::class)
+        ->storeDriverLocation($this->trip->id, 30.0444, 31.2357, 'Driver');
+
+    // Without the event the map, drawn once by script, never moved.
+    $component->dispatch('refreshLocations')
+        ->assertDispatched('locationsRefreshed', fn (string $name, array $params): bool => $params[0]['driver']['latitude'] === 30.0444);
+});
+
+// ---------------------------------------------------------------------------
+//  Driver location publishing
+//
+//  The driver's position used to be publishable through an unauthenticated
+//  API endpoint that accepted type=driver from anyone, with the displayed
+//  driver name taken straight from the request body. A stranger who knew a
+//  trip id could move the bus marker and have it broadcast to every watching
+//  passenger. It now goes through a session-authenticated route.
+// ---------------------------------------------------------------------------
+
+test('the assigned driver can publish their position', function (): void {
+    $driverUser = \App\Models\User::factory()->create();
+    $this->driver->update(['user_id' => $driverUser->id]);
+
+    $this->actingAs($driverUser)
+        ->postJson(route('website.driver.location.share', [
+            'locale' => 'en',
+            'tripId' => $this->trip->id,
+        ]), ['latitude' => 30.0444, 'longitude' => 31.2357])
+        ->assertOk();
+
+    $stored = app(\Modules\Booking\Services\TripLocationService::class)
+        ->getTripLocations($this->trip->id)['driver'];
+
+    expect($stored)->not->toBeNull()
+        ->and($stored['latitude'])->toBe(30.0444)
+        // Taken from the trip, never from the request body.
+        ->and($stored['driver_name'])->toBe($this->driver->name);
+});
+
+test('a driver cannot publish a position on a trip they are not driving', function (): void {
+    $otherDriverUser = \App\Models\User::factory()->create();
+    \Modules\Fleet\Models\Driver::query()->create([
+        'tenant_id' => $this->tenant->id,
+        'branch_id' => $this->branch->id,
+        'user_id' => $otherDriverUser->id,
+        'name' => 'Some Other Driver',
+        'phone' => '+201098989898',
+        'license_number' => 'OTHER-LIC-9',
+        'license_expiry' => now()->addYear()->toDateString(),
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($otherDriverUser)
+        ->postJson(route('website.driver.location.share', [
+            'locale' => 'en',
+            'tripId' => $this->trip->id,
+        ]), ['latitude' => 0.0, 'longitude' => 0.0])
+        ->assertForbidden();
+
+    expect(app(\Modules\Booking\Services\TripLocationService::class)
+        ->getTripLocations($this->trip->id)['driver'])->toBeNull();
+});
+
+test('a passenger cannot publish the driver position', function (): void {
+    $passengerUser = \App\Models\User::factory()->create();
+
+    $this->actingAs($passengerUser)
+        ->postJson(route('website.driver.location.share', [
+            'locale' => 'en',
+            'tripId' => $this->trip->id,
+        ]), ['latitude' => 0.0, 'longitude' => 0.0])
+        ->assertForbidden();
+});
+
 // ---------------------------------------------------------------------------
 //  FAQ
 //
@@ -561,4 +772,100 @@ test('the footer faq link resolves', function (): void {
     $this->get(route('website.home', ['locale' => 'en']))
         ->assertOk()
         ->assertSee(route('website.faqs', ['locale' => 'en']));
+});
+
+// ---------------------------------------------------------------------------
+//  Trip tracking — the simulator gate
+// ---------------------------------------------------------------------------
+test('the tracking page renders for a passenger who holds a booking on the trip', function (): void {
+    // REGRESSION (rendering). The view gated the simulator button on
+    // `hasRole('admin') || hasPermissionTo('simulate-tracking')`. No role is
+    // named `admin`, and the permission is never seeded — spatie throws
+    // PermissionDoesNotExist rather than returning false, so this page returned
+    // HTTP 500 to EVERY signed-in user, platform admin included.
+    $this->actingAs($this->trackingPassenger)
+        ->get(route('website.tracking', ['locale' => 'en', 'tripId' => $this->trip->id]))
+        ->assertOk();
+});
+
+test('the tracking page refuses an anonymous visitor', function (): void {
+    // CHANGED BEHAVIOUR, deliberately. This page used to render for anyone
+    // holding the link, exposing the driver's name, the vehicle plate and the
+    // bus's live position with no session at all. A trip id is not a
+    // credential; anonymous callers are now sent to sign in.
+    $this->get(route('website.tracking', ['locale' => 'en', 'tripId' => $this->trip->id]))
+        ->assertRedirect();
+});
+
+test('the tracking page refuses a signed-in stranger with no booking', function (): void {
+    // Authentication alone is not authorisation: registering an account must
+    // not be enough to watch any bus on the platform. 404 rather than 403, so
+    // the response cannot confirm the trip exists.
+    $this->actingAs(\App\Models\User::factory()->create())
+        ->get(route('website.tracking', ['locale' => 'en', 'tripId' => $this->trip->id]))
+        ->assertNotFound();
+});
+
+test('a passenger holding a booking still cannot start the GPS simulator', function (): void {
+    // The button is hidden from them, but a Livewire method is callable by
+    // anyone who can reach the component — hiding it in the view is not a
+    // control. Each call spawned a background process broadcasting fabricated
+    // positions to everyone watching the trip.
+    Livewire::actingAs($this->trackingPassenger)
+        ->test(\Modules\Website\Livewire\TripTracking::class, ['tripId' => $this->trip->id])
+        ->call('startSimulation')
+        ->assertForbidden();
+});
+
+test('a platform admin may start the GPS simulator', function (): void {
+    // The other half of the gate: closing it must not lock out the people it
+    // exists for. A platform admin reaches the page without a booking, which is
+    // why TripLocationAccess admits them explicitly.
+    $admin = \App\Models\User::factory()->create(['is_platform_admin' => true]);
+
+    expect(
+        Livewire::actingAs($admin)
+            ->test(\Modules\Website\Livewire\TripTracking::class, ['tripId' => $this->trip->id])
+            ->instance()
+            ->canSimulate()
+    )->toBeTrue();
+});
+
+// The tracking map is drawn by script once. TripTracking had no live
+// positions at all and nothing dispatched `locationsRefreshed`, so the bus
+// marker never appeared, and the page's poll called a '$refresh' event that
+// no component listened for.
+it('pushes filtered live positions to the tracking map on each refresh', function (): void {
+    $fixture = tenantBookingFixture('track');
+    $booking = bookFixtureSeat($fixture);
+    $booking->update(['status' => 'confirmed']);
+    $tripId = $fixture['trip']->id;
+
+    $service = app(\Modules\Booking\Services\TripLocationService::class);
+    $service->storeDriverLocation($tripId, 30.0444, 31.2357, 'Driver');
+    $service->storePassengerLocation($tripId, (string) $booking->reference_number, 'Me', 30.05, 31.24);
+    $service->storePassengerLocation($tripId, 'SOMEONE-ELSE', 'Stranger', 30.06, 31.25);
+
+    $this->actingAs($fixture['user']);
+
+    \Livewire\Livewire::test(\Modules\Website\Livewire\TripTracking::class, ['tripId' => $tripId])
+        ->assertSet('liveLocations.driver.latitude', 30.0444)
+        ->dispatch('refreshPosition')
+        ->assertDispatched('locationsRefreshed', function (string $name, array $params) use ($booking): bool {
+            $live = $params[0];
+
+            return $live['driver']['latitude'] === 30.0444
+                && array_column($live['passengers'], 'booking_reference') === [(string) $booking->reference_number];
+        });
+});
+
+// WalletTransaction has no automatic timestamps, so created_at reached the
+// view as a string and every wallet with a transaction returned HTTP 500.
+it('renders the wallet page for a passenger with transactions', function (): void {
+    $fixture = tenantBookingFixture('wallet');
+    bookFixtureSeat($fixture); // debits the wallet, writing a transaction
+
+    $this->actingAs($fixture['user'])
+        ->get('/ar/wallet')
+        ->assertOk();
 });

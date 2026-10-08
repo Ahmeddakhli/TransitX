@@ -1025,6 +1025,17 @@ final class DemoDataSeeder extends Seeder
             ]
         );
 
+        // Without an employee record the user resolves to no tenant and the
+        // company panel refuses them, role or not.
+        Employee::firstOrCreate(
+            ['user_id' => $agentUser->id],
+            [
+                'tenant_id' => $this->tenant->id,
+                'branch_id' => $this->branch->id,
+                'title' => 'Sales Agent',
+            ]
+        );
+
         // Counter staff role — required by CounterSaleController::STAFF_ROLES.
         $this->assignRole($agentUser, RoleName::Dispatcher);
     }

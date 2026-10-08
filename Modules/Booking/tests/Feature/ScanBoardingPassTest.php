@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use Livewire\Livewire;
+use Modules\Booking\Actions\ScanBoardingPassAction;
+use Modules\Booking\Models\Booking;
+use Modules\Website\Livewire\TripDriverDashboard;
+
+function scan(array $fixture, string $code, bool $cash = false): array
+{
+    return app(ScanBoardingPassAction::class)->execute($fixture['trip']->id, $code, $cash);
+}
+
+function payLaterBooking(array $fixture): Booking
+{
+    $trip = $fixture['trip'];
+
+    return app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'pay_later',
+    );
+}
+
+it('boards on the first scan and records the drop-off on the second', function (): void {
+    $fixture = tenantBookingFixture('scan');
+    $booking = bookFixtureSeat($fixture);
+    expect($booking->status->value)->toBe('confirmed');
+
+    // The QR on the e-ticket carries the base64 JSON payload.
+    expect(scan($fixture, $booking->qr_code)['outcome'])->toBe(ScanBoardingPassAction::BOARDED)
+        ->and($booking->fresh()->boarded_at)->not->toBeNull();
+
+    expect(scan($fixture, $booking->reference_number)['outcome'])->toBe(ScanBoardingPassAction::ALIGHTED)
+        ->and($booking->fresh()->status->value)->toBe('completed')
+        ->and($booking->fresh()->completed_at)->not->toBeNull();
+
+    expect(scan($fixture, $booking->reference_number)['outcome'])->toBe(ScanBoardingPassAction::ALREADY_COMPLETED);
+});
+
+it('accepts a reference typed in lower case', function (): void {
+    $fixture = tenantBookingFixture('lower');
+    $booking = bookFixtureSeat($fixture);
+
+    expect(scan($fixture, strtolower((string) $booking->reference_number))['outcome'])->toBe(ScanBoardingPassAction::BOARDED);
+});
+
+it('stops a pay-on-boarding passenger until the driver confirms the cash', function (): void {
+    $fixture = tenantBookingFixture('cash');
+    $booking = payLaterBooking($fixture);
+
+    $due = scan($fixture, $booking->reference_number);
+    expect($due['outcome'])->toBe(ScanBoardingPassAction::PAYMENT_DUE)
+        ->and($booking->fresh()->status->value)->toBe('pending');
+
+    expect(scan($fixture, $booking->reference_number, cash: true)['outcome'])->toBe(ScanBoardingPassAction::BOARDED);
+
+    $fresh = $booking->fresh();
+    expect($fresh->status->value)->toBe('boarded')
+        ->and($fresh->paid_amount)->toBe($fresh->total_amount)
+        // Paid now, so the expiry sweep must not cancel it.
+        ->and($fresh->pay_later_expires_at)->toBeNull();
+});
+
+it('does not board a ticket for another trip', function (): void {
+    $alpha = tenantBookingFixture('alpha');
+    $beta = tenantBookingFixture('beta');
+    $foreign = bookFixtureSeat($beta);
+
+    expect(scan($alpha, $foreign->qr_code)['outcome'])->toBe(ScanBoardingPassAction::NOT_FOUND)
+        ->and($foreign->fresh()->status->value)->toBe('confirmed');
+});
+
+it('refuses a cancelled ticket and an unreadable code', function (): void {
+    $fixture = tenantBookingFixture('cancel');
+    $booking = bookFixtureSeat($fixture);
+    Booking::query()->withoutGlobalScopes()->whereKey($booking->id)->update(['status' => 'cancelled']);
+
+    expect(scan($fixture, $booking->reference_number)['outcome'])->toBe(ScanBoardingPassAction::NOT_TRAVELLING)
+        ->and(scan($fixture, '   ')['outcome'])->toBe(ScanBoardingPassAction::NOT_FOUND);
+});
+
+it('lets the assigned driver scan from the console and shows the money', function (): void {
+    $fixture = tenantBookingFixture('console');
+    $paid = bookFixtureSeat($fixture);
+    $owed = payLaterBooking(array_merge($fixture, [
+        'seat' => $fixture['trip']->vehicle->seats()->where('id', '!=', $paid->seat_id)->first(),
+    ]));
+
+    $driverUser = User::query()->create(['name' => 'Driver', 'email' => 'drv@test.test', 'password' => bcrypt('password')]);
+    $fixture['trip']->driver->update(['user_id' => $driverUser->id]);
+
+    $component = Livewire::actingAs($driverUser)->test(TripDriverDashboard::class, ['tripId' => $fixture['trip']->id]);
+
+    expect($component->get('summary'))
+        ->toMatchArray([
+            'booked' => 2,
+            'online_count' => 1,
+            'online_amount' => $paid->total_amount,
+            'due_count' => 1,
+            'due_amount' => $owed->total_amount,
+            'boarded' => 0,
+        ]);
+
+    $component->call('scan', $paid->qr_code)
+        ->assertSet('scanResult.outcome', 'boarded')
+        ->assertSet('summary.boarded', 1);
+
+    $component->call('scan', $owed->reference_number, true)
+        ->assertSet('scanResult.outcome', 'boarded')
+        ->assertSet('summary.due_count', 0)
+        ->assertSet('summary.collected_amount', $owed->total_amount);
+});
+
+it('does not let another user scan through the console', function (): void {
+    $fixture = tenantBookingFixture('intruder');
+
+    Livewire::actingAs($fixture['user'])
+        ->test(TripDriverDashboard::class, ['tripId' => $fixture['trip']->id])
+        ->assertForbidden();
+});

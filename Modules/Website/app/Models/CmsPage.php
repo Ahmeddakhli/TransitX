@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Website\Models;
 
+use App\Casts\SanitizedHtml;
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
@@ -40,6 +41,10 @@ class CmsPage extends BaseModel
         return [
             'meta' => 'array',
             'is_published' => 'boolean',
+            // Rendered with {!! !!} on a public page, so it is sanitised at
+            // the boundary instead. See App\Casts\SanitizedHtml.
+            'body' => SanitizedHtml::class,
+            'body_ar' => SanitizedHtml::class,
         ];
     }
 }

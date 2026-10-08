@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Company\Widgets;
 
+use App\Support\Time\LocalDay;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\Cache;
 use Modules\Booking\Enums\BookingStatus;
@@ -38,14 +39,19 @@ class PaymentMethodBreakdown extends ChartWidget
 
         /** @var array{labels:list<string>,values:list<float>} $series */
         $series = Cache::remember(
-            "company.dashboard.paymethods.{$tenantId}." . now()->toDateString(),
+            // Keyed by the viewer's timezone as well as the day: the window
+            // below starts at a local midnight, so two viewers in different
+            // zones are asking different questions.
+            "company.dashboard.paymethods.{$tenantId}."
+                . app(LocalDay::class)->timezoneFor() . '.'
+                . app(LocalDay::class)->todayString(),
             now()->addMinutes(10),
             function (): array {
                 // toBase(): aggregate rows are not Bookings, and hydrating
                 // them as models would invent undefined model properties.
                 /** @var \Illuminate\Support\Collection<int, \stdClass> $rows */
                 $rows = Booking::query()
-                    ->where('created_at', '>=', now()->copy()->subDays(30)->startOfDay())
+                    ->where('created_at', '>=', app(LocalDay::class)->boundsFor()[0]->subDays(30))
                     ->whereIn('status', self::PAID_STATUSES)
                     ->selectRaw('payment_method, coalesce(sum(total_amount),0) as revenue')
                     ->groupBy('payment_method')

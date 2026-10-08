@@ -130,7 +130,7 @@
 
                 <div class="mt-6">
                     <x-filament::button wire:click="sell" icon="heroicon-o-check">
-                        Complete sale
+                        {{ __('Complete sale') }}
                     </x-filament::button>
                 </div>
             </div>
@@ -166,7 +166,7 @@
 
                     <div class="mt-4 print:hidden">
                         <x-filament::button color="gray" icon="heroicon-o-printer" onclick="window.print()">
-                            Print ticket
+                            {{ __('Print ticket') }}
                         </x-filament::button>
                     </div>
                 </div>

@@ -117,3 +117,33 @@ it('writes the notification in the recipient own language, not the worker locale
     expect($titles[$english->id])->toBe('Trip Cancelled')
         ->and($titles[$arabic->id])->toBe('تم إلغاء الرحلة');
 });
+
+it('leaves the surrounding transaction usable after suppressing a duplicate', function (): void {
+    // The defect this pins was invisible on SQLite and broke three unrelated
+    // tests on PostgreSQL. Catching the unique violation is not enough there:
+    // a failed statement poisons the whole transaction, so every later query
+    // fails with 25P02 until a rollback — the refund path died two queries
+    // after a duplicate notification was correctly suppressed.
+    //
+    // Asserted by doing real work AFTER the duplicate, inside the same
+    // transaction. On the broken code that follow-up query throws.
+    $user = User::factory()->create();
+
+    $send = fn () => NotificationFacade::send($user, new TripCancelledNotification(
+        tripId: 'trip-dup-1',
+        tripLabel: 'Cairo → Alexandria',
+        fromStop: 'Cairo',
+        toStop: 'Alexandria',
+    ));
+
+    DB::transaction(function () use ($send, $user): void {
+        $send();
+        $send(); // duplicate — suppressed by the dedupe key
+
+        // The transaction must still be alive. This is the assertion that
+        // fails on the unfixed code.
+        expect(DB::table('notifications')->where('notifiable_id', $user->id)->count())->toBe(1);
+    });
+
+    expect(DB::table('notifications')->where('notifiable_id', $user->id)->count())->toBe(1);
+});

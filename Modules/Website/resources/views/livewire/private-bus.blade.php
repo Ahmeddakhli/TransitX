@@ -49,7 +49,7 @@
                         <select wire:model="originStationId" class="mt-1 block w-full rounded-md border-border-strong shadow-sm focus:border-brand focus:ring-brand">
                             <option value="">{{ __('Choose station') }}</option>
                             @foreach($stations as $s)
-                                <option value="{{ $s->id }}">{{ $s->name }}</option>
+                                <option value="{{ $s->id }}">{{ $s->display_name }}</option>
                             @endforeach
                         </select>
                         @error('originStationId') <p class="mt-1 text-sm text-danger-strong">{{ $message }}</p> @enderror
@@ -59,7 +59,7 @@
                         <select wire:model="destinationStationId" class="mt-1 block w-full rounded-md border-border-strong shadow-sm focus:border-brand focus:ring-brand">
                             <option value="">{{ __('Choose station') }}</option>
                             @foreach($stations as $s)
-                                <option value="{{ $s->id }}">{{ $s->name }}</option>
+                                <option value="{{ $s->id }}">{{ $s->display_name }}</option>
                             @endforeach
                         </select>
                         @error('destinationStationId') <p class="mt-1 text-sm text-danger-strong">{{ $message }}</p> @enderror

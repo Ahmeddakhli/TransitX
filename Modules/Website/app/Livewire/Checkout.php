@@ -144,7 +144,13 @@ class Checkout extends Component
         return [
             'firstName' => ['required', 'string', 'max:255'],
             'lastName' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
+            // Required for a guest: it's the only identity submit() has to
+            // find-or-create their account by, and users.email is a unique,
+            // non-nullable column — two guests both leaving it blank would
+            // collide on that constraint. A signed-in passenger already has
+            // an account (submit() uses auth()->user() directly, below), so
+            // asking them for it again is unnecessary.
+            'email' => auth()->check() ? ['nullable', 'email', 'max:255'] : ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:20'],
             // Only methods that actually settle. "card" is deliberately absent
             // until online card checkout is routed through PaymentGatewayManager:
@@ -499,8 +505,11 @@ class Checkout extends Component
                 ->with(['route', 'vehicle'])
                 ->findOrFail($this->tripId);
 
-            // Find or create user
-            $user = User::firstOrCreate(
+            // A signed-in passenger already has an account — use it directly,
+            // rather than matching/creating one by the (now optional) email,
+            // which would otherwise silently fork their booking onto a second,
+            // disconnected account.
+            $user = auth()->user() ?? User::firstOrCreate(
                 ['email' => $this->email],
                 [
                     'name' => "{$this->firstName} {$this->lastName}",

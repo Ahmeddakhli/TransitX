@@ -216,6 +216,34 @@ test('a partial reservation is rolled back rather than left blocking seats', fun
         ->and(SeatHold::query()->count())->toBe(1);
 });
 
+test('revisiting checkout for the same seat renews your own hold instead of reporting it taken', function (): void {
+    // Leaving the checkout page and coming back (same browser, same session)
+    // re-requests the same seat. Without excluding our own still-active hold,
+    // this was indistinguishable from somebody else holding it — the very
+    // return path the countdown implies exists.
+    $heldBy = 'session:' . \Illuminate\Support\Str::random(40);
+
+    $firstHold = app(CreateHoldAction::class)->execute(
+        tripId: $this->trip->id,
+        seatId: $this->seat->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        heldBy: $heldBy,
+    );
+
+    $secondHold = app(CreateHoldAction::class)->execute(
+        tripId: $this->trip->id,
+        seatId: $this->seat->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        heldBy: $heldBy,
+    );
+
+    expect(SeatHold::query()->count())->toBe(1)
+        ->and($secondHold->id)->not->toBe($firstHold->id)
+        ->and($secondHold->held_by)->toBe($heldBy);
+});
+
 test('the hold is released once the booking exists', function (): void {
     $component = Livewire::withQueryParams([
         'seat' => $this->seat->id,

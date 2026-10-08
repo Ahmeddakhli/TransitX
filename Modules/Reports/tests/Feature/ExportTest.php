@@ -253,6 +253,7 @@ test('ExportReportJob dispatches export', function (): void {
     ExportReportJob::dispatch(
         format: 'pdf',
         reportData: $reportData,
+        tenantId: $this->tenant->id,
     );
 
     Bus::assertDispatched(ExportReportJob::class);

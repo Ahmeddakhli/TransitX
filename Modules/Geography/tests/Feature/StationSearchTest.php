@@ -131,3 +131,20 @@ it('orders stations by sort_order', function (): void {
     // Results may not guarantee order with collection driver, but we check at least it works
     expect($results->pluck('sort_order')->sort()->values()->toArray())->toBe([1, 2, 3]);
 });
+
+it('shows the Arabic station name on the Arabic site and never writes it back', function (): void {
+    $station = Station::query()->firstOrFail();
+    $station->update(['name' => 'Ramses Station', 'name_ar' => 'محطة رمسيس']);
+
+    app()->setLocale('ar');
+    expect($station->display_name)->toBe('محطة رمسيس');
+
+    app()->setLocale('en');
+    expect($station->display_name)->toBe('Ramses Station');
+
+    // No Arabic name → fall back rather than show nothing.
+    $station->update(['name_ar' => null]);
+    app()->setLocale('ar');
+    expect($station->fresh()->display_name)->toBe('Ramses Station')
+        ->and($station->fresh()->name)->toBe('Ramses Station');
+});

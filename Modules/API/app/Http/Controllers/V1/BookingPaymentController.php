@@ -11,8 +11,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Booking\Enums\BookingStatus;
+use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\PaymentInstallment;
+use Modules\Identity\Enums\RoleName;
 
 class BookingPaymentController extends Controller
 {
@@ -26,6 +28,14 @@ class BookingPaymentController extends Controller
      */
     public function store(Request $request, string $id): JsonResponse
     {
+        // Staff recording money they took. Without this any passenger could
+        // "pay" their own pay-later booking and get a confirmed seat for free.
+        $user = $request->user();
+
+        if (! $user instanceof \App\Models\User || ! RoleName::isCounterStaff($user)) {
+            return $this->respondError('Only counter staff may record payments.', 403);
+        }
+
         $validated = $request->validate([
             'amount' => 'required|integer|min:1',
             'method' => 'required|string|max:50',
@@ -66,9 +76,20 @@ class BookingPaymentController extends Controller
             $newPaid = $booking->paid_amount + $amount;
             $booking->update(['paid_amount' => $newPaid]);
 
-            // If fully paid, confirm the booking.
+            // If fully paid, confirm the booking — and clear the pay-later
+            // cutoff, the same as every other settlement path does.
             if ($newPaid >= $booking->total_amount) {
                 $booking->transitionStatus(BookingStatus::Confirmed);
+                $booking->update(['pay_later_expires_at' => null]);
+
+                BookingConfirmed::dispatch(
+                    bookingId: $booking->id,
+                    tenantId: $booking->tenant_id,
+                    tripId: $booking->trip_id,
+                    passengerId: $booking->passenger_id,
+                    seatId: $booking->seat_id,
+                    referenceNumber: (string) $booking->reference_number,
+                );
             }
 
             return $installment;

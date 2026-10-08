@@ -32,6 +32,33 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
         // numbers. The component re-checks that the viewer is the trip's driver.
         Route::get('/driver/trips/{tripId}/live', \Modules\Website\Livewire\TripDriverDashboard::class)->name('website.driver.live');
 
+        // The driver publishing their own position. Session-authenticated on
+        // purpose: the /api/v1 equivalent accepted type=driver from anyone at
+        // all, so a stranger could move the bus marker and have it broadcast
+        // to every watching passenger. The api group is stateless, so the
+        // console's same-origin fetch could not have been authenticated there.
+        Route::post('/driver/trips/{tripId}/location', [\Modules\Website\Http\Controllers\DriverLocationController::class, 'share'])
+            ->name('website.driver.location.share');
+        Route::delete('/driver/trips/{tripId}/location', [\Modules\Website\Http\Controllers\DriverLocationController::class, 'stop'])
+            ->name('website.driver.location.stop');
+
+        // Live trip tracking. Inside the auth group because a trip id is not a
+        // credential: the page carries the driver's name, the vehicle plate and
+        // the bus's live position, and it used to render all of that for anyone
+        // holding the link. The component additionally requires the viewer to
+        // hold a booking on this particular trip.
+        Route::get('/tracking/{tripId}', \Modules\Website\Livewire\TripTracking::class)
+            ->name('website.tracking');
+
+        // The passenger publishing their OWN position, so the driver can see
+        // where they are waiting. Session-authenticated for the same reason the
+        // driver's equivalent is — the api group is stateless, so a same-origin
+        // fetch from this page could not be authenticated there.
+        Route::post('/tracking/{tripId}/location', [\Modules\Website\Http\Controllers\PassengerLocationController::class, 'share'])
+            ->name('website.tracking.location.share');
+        Route::delete('/tracking/{tripId}/location', [\Modules\Website\Http\Controllers\PassengerLocationController::class, 'stop'])
+            ->name('website.tracking.location.stop');
+
         // Logout
         Route::post('/logout', function () {
             auth()->logout();
@@ -51,9 +78,18 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
         ->middleware('throttle:booking-funnel')
         ->name('website.booking.checkout');
     Route::get('/booking/confirmation/{bookingId}', \Modules\Website\Livewire\BookingConfirmation::class)->name('website.booking.confirmation');
-    Route::get('/tracking/{tripId}', \Modules\Website\Livewire\TripTracking::class)->name('website.tracking');
     Route::get('/ticket/lookup', \Modules\Website\Livewire\TicketLookup::class)->name('website.ticket.lookup');
     Route::get('/contact', \Modules\Website\Livewire\ContactForm::class)->name('website.contact');
+    // Geocoding and routing, proxied so the browser never calls Nominatim or
+    // OSRM directly: that is what makes the rate limit and the cache real, and
+    // it keeps the provider seeing one identifiable application rather than
+    // every visitor's browser, which Nominatim's usage policy asks for.
+    Route::middleware('throttle:maps')->group(function (): void {
+        Route::get('/maps/geocode', [\App\Http\Controllers\MapController::class, 'geocode'])->name('maps.geocode');
+        Route::get('/maps/reverse', [\App\Http\Controllers\MapController::class, 'reverse'])->name('maps.reverse');
+        Route::post('/maps/route', [\App\Http\Controllers\MapController::class, 'route'])->name('maps.route');
+    });
+
     Route::get('/faqs', \Modules\Website\Livewire\FaqPage::class)->name('website.faqs');
     Route::get('/private-bus', \Modules\Website\Livewire\PrivateBus::class)->name('website.private-bus');
 

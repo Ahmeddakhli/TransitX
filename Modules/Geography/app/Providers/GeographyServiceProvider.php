@@ -6,6 +6,7 @@ namespace Modules\Geography\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
+use Modules\Geography\Console\BenchmarkSpatialCommand;
 use Modules\Geography\Models\Station;
 use Modules\Geography\Policies\StationPolicy;
 use Nwidart\Modules\Support\ModuleServiceProvider;
@@ -41,6 +42,10 @@ class GeographyServiceProvider extends ModuleServiceProvider
 
     public function boot(): void
     {
+        $this->commands([
+            BenchmarkSpatialCommand::class,
+        ]);
+
         parent::boot();
 
         Gate::policy(Station::class, StationPolicy::class);

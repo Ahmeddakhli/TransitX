@@ -64,8 +64,55 @@ services:
     deploy:
       replicas: 1
 
+  reverb:
+    <<: *app
+    command: ["reverb"]
+    # Migrations belong to the web role alone.
+    environment:
+      RUN_MIGRATIONS: "false"
+    # NOT published to the host. Reverb speaks ws:// in the clear; browsers on
+    # an https:// page require wss://, and the certificate is the reverse
+    # proxy's job, exactly as it is for the web role. The proxy terminates TLS
+    # and forwards the upgrade to reverb:8080 on the compose network. Publishing
+    # this port directly would expose an unencrypted websocket and bypass the
+    # proxy's rate limiting.
+    expose:
+      - "8080"
+    healthcheck:
+      # Reverb answers HTTP on the same port it serves websockets on, so a
+      # plain TCP-level check is enough to know the listener is up. `curl`
+      # exits non-zero only if it cannot connect; any HTTP status means alive.
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8080/ || [ $? -eq 22 ]"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Exactly one, unless REVERB_SCALING_ENABLED=true. Reverb replicas share
+    # connection state only through Redis; without scaling, a client connected
+    # to one replica never sees an event published through another.
+    deploy:
+      replicas: 1
+
   postgres:
-    image: postgres:16-alpine
+    # PostGIS, not plain postgres. `stations.location` is a
+    # geography(Point,4326) column with a GiST index, and nearest-station and
+    # radius search are ordinary product features built on it. On a plain
+    # postgres image the extension migration cannot run, the spatial migration
+    # skips by design, and the deployment comes up healthy with proximity
+    # search silently absent — the worst possible failure shape.
+    #
+    # `postgis/postgis:16-3.4` is PostgreSQL 16 with PostGIS 3.4, the same
+    # pairing CI runs, so the engine version is unchanged from
+    # `postgres:16-alpine`: this is an image swap, not a major upgrade, and the
+    # existing `pgdata` volume is read as-is. It is Debian-based rather than
+    # Alpine, so the image is larger; that is the cost of having the extension.
+    #
+    # The image creates the PostGIS extension in POSTGRES_DB on FIRST
+    # initialisation only. An existing cluster already has its data directory,
+    # so the init scripts do not run and the extension must be created once by
+    # hand — see docs/operations/postgis.md. That is a one-line, non-destructive
+    # statement; nothing here drops or recreates a volume.
+    image: postgis/postgis:16-3.4
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_DATABASE}
@@ -75,7 +122,14 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./docker/production/backup:/backup
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      # Readiness now means "answers queries AND has PostGIS", because a
+      # database that is up without the extension is not one this application
+      # can serve from.
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE} &&
+          psql -U ${DB_USERNAME} -d ${DB_DATABASE} -tAc "SELECT PostGIS_Version()" >/dev/null
       interval: 10s
       timeout: 5s
       retries: 5

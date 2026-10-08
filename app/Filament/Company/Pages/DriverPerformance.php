@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Company\Pages;
 
 use App\Models\User;
+use App\Support\Time\LocalDay;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Modules\Identity\Enums\RoleName;
@@ -42,7 +43,7 @@ class DriverPerformance extends Page
     public function mount(): void
     {
         $this->dateFrom = now()->subDays(30)->toDateString();
-        $this->dateTo = now()->toDateString();
+        $this->dateTo = app(LocalDay::class)->todayString();
         $this->loadStats();
     }
 
@@ -70,7 +71,7 @@ class DriverPerformance extends Page
                 : $service->forDriver(
                     $driverId,
                     $this->dateFrom ?: now()->subDays(30)->toDateString(),
-                    $this->dateTo ?: now()->toDateString(),
+                    $this->dateTo ?: app(LocalDay::class)->todayString(),
                 );
 
             $this->driverStats = $own === [] ? [] : [$own];

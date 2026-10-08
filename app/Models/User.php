@@ -49,6 +49,7 @@ class User extends Authenticatable implements FilamentUser, HasFcmTokens, HasLoc
         'email',
         'password',
         'phone',
+        'timezone',
         'locale',
         'fcm_tokens',
     ];
@@ -150,14 +151,43 @@ class User extends Authenticatable implements FilamentUser, HasFcmTokens, HasLoc
     }
 
     /**
-     * The tenant this user acts within. A user is either a Passenger or an
-     * Employee; both carry the tenant link. Queried without the tenant global
-     * scope because this runs before the tenant context is bound.
-     * Passenger resolution is added in US1.
+     * The tenant this user acts within. Queried without the tenant global scope
+     * because this runs before the tenant context is bound.
+     *
+     * A user reaches a tenant through whichever of the three membership records
+     * they hold: Employee, Passenger or Driver. Only the Employee branch was
+     * ever implemented — the docblock said passengers carried the link too and
+     * left "Passenger resolution is added in US1" behind, and it was not.
+     *
+     * The consequence was not a missing feature. `TenantScope` binds
+     * `currentTenant` from this method and `TenantOwnedScope` leaves a query
+     * untouched when nothing is bound, so every passenger and every driver ran
+     * every `tenant.scope` route with no tenant filter at all: they listed other
+     * operators' branches, and `POST /api/v1/bookings` accepted another
+     * operator's trip id and wrote the booking into THAT tenant, consuming
+     * their seat inventory under this passenger's id.
+     *
+     * Employee first: staff membership is the stronger claim, and it is what
+     * the Filament panels and the spatie/permission team id are keyed on.
      */
+    /**
+     * The timezone this user's calendar days are decided in.
+     *
+     * Their own setting if they have one, the configured default otherwise.
+     * Delegates rather than duplicating the rule: {@see \App\Support\Time\LocalDay}
+     * is the single place that decides, and it also validates, because a stored
+     * identifier can be one this system no longer recognises.
+     */
+    public function effectiveTimezone(): string
+    {
+        return app(\App\Support\Time\LocalDay::class)->timezoneFor($this);
+    }
+
     public function tenantId(): ?string
     {
-        return $this->employee()->withoutGlobalScopes()->value('tenant_id');
+        return $this->employee()->withoutGlobalScopes()->value('tenant_id')
+            ?? $this->passenger()->withoutGlobalScopes()->value('tenant_id')
+            ?? $this->driver()->withoutGlobalScopes()->value('tenant_id');
     }
 
     /**

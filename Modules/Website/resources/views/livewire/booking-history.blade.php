@@ -50,8 +50,8 @@
                         <div>
                             <p class="text-text-muted">{{ __('Route') }}</p>
                             <p class="font-medium">
-                                {{ $booking->pickupStop?->station?->name ?? 'N/A' }}
-                                → {{ $booking->dropoffStop?->station?->name ?? 'N/A' }}
+                                {{ $booking->pickupStop?->station?->display_name ?? 'N/A' }}
+                                → {{ $booking->dropoffStop?->station?->display_name ?? 'N/A' }}
                             </p>
                         </div>
                         <div>
@@ -63,11 +63,35 @@
                         <div>
                             <p class="text-text-muted">{{ __('Seat / Amount') }}</p>
                             <p class="font-medium">
-                                {{ __('Seat') }} {{ $booking->seat?->seat_number ?? 'N/A' }}
+                                {{ __('Seat') }} {{ $booking->seat?->label ?? 'N/A' }}
                                 · {{ number_format($booking->total_amount / 100, 2) }} {{ $booking->currency }}
                             </p>
                         </div>
                     </div>
+
+                    {{-- Cancel. Only rendered when the rules allow it, and the
+                         component re-checks server-side regardless: a Livewire
+                         method is callable by anyone who can reach the
+                         component, whether or not a button was drawn. --}}
+                    @if($this->canCancel($booking))
+                        <div class="mt-4 pt-4 border-t border-border flex items-center justify-between gap-3 flex-wrap">
+                            <p class="text-xs text-text-muted">
+                                @if($booking->status->value === 'pending')
+                                    {{ __('Not paid yet — cancelling releases the seat immediately.') }}
+                                @else
+                                    {{ __('Cancelling refunds the amount to your wallet.') }}
+                                @endif
+                            </p>
+                            <button type="button"
+                                    wire:click="cancelBooking('{{ $booking->id }}')"
+                                    wire:confirm="{{ __('Cancel this booking?') }}"
+                                    wire:loading.attr="disabled"
+                                    wire:target="cancelBooking('{{ $booking->id }}')"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] bg-danger-soft text-danger-strong text-sm font-semibold rounded-lg hover:bg-danger hover:text-white disabled:opacity-50 transition-colors">
+                                {{ __('Cancel booking') }}
+                            </button>
+                        </div>
+                    @endif
 
                     <!-- Rating prompt for completed bookings -->
                     @if($booking->status->value === 'completed' && !$booking->rating)

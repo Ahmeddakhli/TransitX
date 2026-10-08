@@ -22,7 +22,8 @@
         "spatie/laravel-activitylog": "^5.0",
         "spatie/laravel-data": "^4.23",
         "spatie/laravel-medialibrary": "^11.23",
-        "spatie/laravel-permission": "^8.3"
+        "spatie/laravel-permission": "^8.3",
+        "symfony/html-sanitizer": "^8.1"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^4.4",

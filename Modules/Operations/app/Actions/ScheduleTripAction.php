@@ -47,6 +47,13 @@ class ScheduleTripAction
             $departureDate,
             $scheduledDeparture,
         ): Trip {
+            // ── Validate schedule ─────────────────────────────────────
+            if (! Carbon::parse($scheduledDeparture)->isSameDay(Carbon::parse($departureDate))) {
+                throw new InvalidArgumentException(
+                    'Scheduled departure must fall on the departure date.',
+                );
+            }
+
             // ── Validate vehicle ──────────────────────────────────────
             $vehicle = Vehicle::query()
                 ->where('tenant_id', $tenantId)

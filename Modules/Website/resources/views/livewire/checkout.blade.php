@@ -165,7 +165,7 @@
                     @error('lastName') <p class="mt-1 text-sm text-danger-strong">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="email" class="block text-sm font-medium text-text">{{ __('Email') }}</label>
+                    <label for="email" class="block text-sm font-medium text-text">{{ __('Email') }}{{ auth()->check() ? ' ('.__('optional').')' : '' }}</label>
                     <input id="email" type="email" wire:model="email"
                            class="mt-1 block w-full rounded-md border-border-strong shadow-sm focus:border-brand focus:ring-brand">
                     @error('email') <p class="mt-1 text-sm text-danger-strong">{{ $message }}</p> @enderror

@@ -16,8 +16,8 @@
             <div class="bg-background rounded-lg p-4 mb-6 text-sm">
                 <p class="font-semibold text-text">{{ $booking->reference_number }}</p>
                 <p class="text-text-muted">
-                    {{ $booking->pickupStop?->station?->name ?? 'N/A' }}
-                    → {{ $booking->dropoffStop?->station?->name ?? 'N/A' }}
+                    {{ $booking->pickupStop?->station?->display_name ?? 'N/A' }}
+                    → {{ $booking->dropoffStop?->station?->display_name ?? 'N/A' }}
                 </p>
                 <p class="text-text-muted">
                     {{ $booking->trip?->scheduled_departure?->translatedFormat('d M Y, H:i') ?? 'N/A' }}
@@ -28,10 +28,16 @@
             <div class="mb-6">
                 <label class="block text-sm font-medium text-text mb-2">{{ __('Rating') }}</label>
                 <div class="flex gap-2 text-3xl">
+                    {{-- A star is a radio group, not five unlabelled buttons. Each
+                         carried only a ★ glyph, so a screen reader announced five
+                         identical controls, and focus:outline-none removed the ring
+                         that says which one is focused (WCAG 2.4.7). --}}
                     @for($i = 1; $i <= 5; $i++)
                         <button wire:click="$set('stars', {{ $i }})" type="button"
-                            class="transition-colors {{ $i <= $stars ? 'text-yellow-400' : 'text-gray-300' }} hover:text-yellow-400 focus:outline-none">
-                            ★
+                            aria-pressed="{{ $i <= $stars ? 'true' : 'false' }}"
+                            class="transition-colors {{ $i <= $stars ? 'text-yellow-400' : 'text-gray-300' }} hover:text-yellow-400">
+                            <span class="sr-only">{{ trans_choice('{1} :count star|[2,*] :count stars', $i, ['count' => $i]) }}</span>
+                            <span aria-hidden="true">★</span>
                         </button>
                     @endfor
                 </div>

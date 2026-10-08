@@ -17,7 +17,7 @@
                     <button type="button" wire:click="loadStats"
                         class="inline-flex items-center gap-x-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500">
                         <x-filament::icon icon="heroicon-o-arrow-path" class="h-5 w-5" />
-                        Refresh
+                        {{ __('Refresh') }}
                     </button>
                 </div>
             </div>

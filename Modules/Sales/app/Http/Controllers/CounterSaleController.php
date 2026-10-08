@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Sales\Http\Controllers;
 
 use App\Http\Concerns\ApiResponds;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -22,12 +21,6 @@ class CounterSaleController extends Controller
 {
     use ApiResponds;
 
-    private const array STAFF_ROLES = [
-        RoleName::CompanyAdmin,
-        RoleName::BranchManager,
-        RoleName::Dispatcher,
-    ];
-
     public function __construct(
         private readonly CreateCounterSaleAction $createCounterSale,
     ) {
@@ -40,7 +33,7 @@ class CounterSaleController extends Controller
     {
         $user = $request->user();
 
-        if ($user === null || ! $this->isCounterStaff($user)) {
+        if ($user === null || ! RoleName::isCounterStaff($user)) {
             return $this->respondError('Only branch staff may create counter sales.', 403);
         }
 
@@ -93,7 +86,7 @@ class CounterSaleController extends Controller
     {
         $user = $request->user();
 
-        if ($user === null || (! $this->isCounterStaff($user) && ! $user->hasRole(RoleName::Accountant->value))) {
+        if ($user === null || (! RoleName::isCounterStaff($user) && ! $user->hasRole(RoleName::Accountant->value))) {
             return $this->respondError('Only branch staff may view counter reports.', 403);
         }
 
@@ -134,16 +127,5 @@ class CounterSaleController extends Controller
             'sellers' => $rows,
             'grand_total' => (int) $rows->sum('total'),
         ]);
-    }
-
-    private function isCounterStaff(User $user): bool
-    {
-        foreach (self::STAFF_ROLES as $role) {
-            if ($user->hasRole($role->value)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

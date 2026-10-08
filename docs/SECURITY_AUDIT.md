@@ -2,6 +2,14 @@
 
 Audit date: **2026-09-12**. Scope: `TransitX/` only.
 
+> **A later pass on 2026-09-19 found six further defects**, four of them
+> CRITICAL — anonymous cross-tenant PII disclosure through the ticket lookup,
+> repeatable wallet crediting by webhook replay, and passengers running every
+> tenant-scoped route with no tenant bound at all. They are documented
+> separately in [`security/security-audit.md`](security/security-audit.md), with
+> the test evidence in [`testing/full-test-report.md`](testing/full-test-report.md).
+> Nothing in the present document was retracted by that pass.
+
 Every finding below was confirmed by reading the code, and each fix carries a test
 that fails without it. Findings still open are stated as open — nothing here is
 marked resolved on the strength of an intention.

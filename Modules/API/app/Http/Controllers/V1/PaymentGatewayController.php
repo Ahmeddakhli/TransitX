@@ -8,8 +8,11 @@ use App\Http\Concerns\ApiResponds;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Modules\Booking\Models\Passenger;
+use Modules\Finance\Actions\SettleBookingPaymentAction;
 use Modules\Finance\Enums\PaymentStatus;
 use Modules\Finance\Models\Payment;
 use Modules\Finance\Models\Wallet;
@@ -27,6 +30,7 @@ class PaymentGatewayController extends Controller
     public function __construct(
         private readonly PaymentGatewayManager $gatewayManager,
         private readonly WalletService $walletService,
+        private readonly SettleBookingPaymentAction $settleBooking,
     ) {
     }
 
@@ -143,8 +147,15 @@ class PaymentGatewayController extends Controller
         try {
             $payment = $gateway->processWebhook($transaction);
 
-            // If payment succeeded, credit the wallet.
-            if ($payment->status->value === 'success') {
+            // Credit on the TRANSITION into success, not on the sight of a
+            // success payload. `processWebhook` already refuses to re-apply a
+            // status the payment already holds, but it still returns a payment
+            // whose status reads `success`, so crediting on the value alone
+            // paid out again on every redelivery — and a webhook is trivially
+            // replayable, since the signature covers the body and an unchanged
+            // body stays correctly signed. `wasChanged()` is true only when
+            // this delivery is what moved the payment.
+            if ($payment->status === PaymentStatus::Success && $payment->wasChanged('status')) {
                 $this->walletService->credit(
                     walletId: $payment->wallet_id,
                     amount: $payment->amount,
@@ -152,6 +163,13 @@ class PaymentGatewayController extends Controller
                     referenceType: 'payment',
                     referenceId: $payment->id,
                 );
+
+                // A card payment taken FOR A BOOKING spends the credit again
+                // immediately and confirms the seat. A plain top-up has no
+                // booking attached and this is a no-op. Inside the same
+                // transition guard, so a redelivered webhook cannot confirm
+                // twice.
+                $this->settleBooking->execute($payment);
             }
 
             return $this->respondSuccess([
@@ -190,32 +208,19 @@ class PaymentGatewayController extends Controller
             return $this->respondError('Missing reference number.', 400);
         }
 
-        /** @var Payment|null $payment */
-        $payment = Payment::query()
-            ->where('gateway', 'fawry')
-            ->where('gateway_reference', $referenceNumber)
-            ->first();
-
-        if ($payment === null) {
-            return $this->respondError('Payment not found.', 404);
-        }
-
         $statusCode = (int) ($data['statusCode'] ?? 0);
         $newStatus = $statusCode === 200 ? PaymentStatus::Success : PaymentStatus::Failed;
 
-        $payment->update([
-            'status' => $newStatus,
-            'gateway_response' => $data,
-        ]);
+        $payment = $this->applyWebhookStatus(
+            gateway: 'fawry',
+            gatewayReference: (string) $referenceNumber,
+            newStatus: $newStatus,
+            response: $data,
+            description: 'Wallet top-up via Fawry',
+        );
 
-        if ($newStatus === PaymentStatus::Success) {
-            $this->walletService->credit(
-                walletId: $payment->wallet_id,
-                amount: $payment->amount,
-                description: 'Wallet top-up via Fawry',
-                referenceType: 'payment',
-                referenceId: $payment->id,
-            );
+        if ($payment === null) {
+            return $this->respondError('Payment not found.', 404);
         }
 
         return $this->respondSuccess([
@@ -265,16 +270,6 @@ class PaymentGatewayController extends Controller
             return $this->respondError('Missing PaymentIntent ID.', 400);
         }
 
-        /** @var Payment|null $payment */
-        $payment = Payment::query()
-            ->where('gateway', 'stripe')
-            ->where('gateway_reference', $intentId)
-            ->first();
-
-        if ($payment === null) {
-            return $this->respondError('Payment not found.', 404);
-        }
-
         $intentStatus = $intent['status'] ?? '';
 
         $newStatus = match ($intentStatus) {
@@ -284,25 +279,116 @@ class PaymentGatewayController extends Controller
             default => PaymentStatus::Failed,
         };
 
-        $payment->update([
-            'status' => $newStatus,
-            'gateway_response' => $intent,
-        ]);
+        $payment = $this->applyWebhookStatus(
+            gateway: 'stripe',
+            gatewayReference: (string) $intentId,
+            newStatus: $newStatus,
+            response: $intent,
+            description: 'Wallet top-up via Stripe',
+        );
 
-        if ($newStatus === PaymentStatus::Success) {
-            $this->walletService->credit(
-                walletId: $payment->wallet_id,
-                amount: $payment->amount,
-                description: 'Wallet top-up via Stripe',
-                referenceType: 'payment',
-                referenceId: $payment->id,
-            );
+        if ($payment === null) {
+            return $this->respondError('Payment not found.', 404);
         }
 
         return $this->respondSuccess([
             'payment_id' => $payment->id,
             'status' => $payment->status->value,
         ]);
+    }
+
+    /**
+     * Apply an inbound webhook status to a payment, and credit the wallet if —
+     * and only if — this delivery is what moved the payment into success.
+     *
+     * Paymob had a state machine guard inside its gateway class; Fawry and
+     * Stripe wrote the status straight onto the row. That left them with two
+     * problems the Paymob path did not have:
+     *
+     *   - A replayed success credited the wallet again, every time. The
+     *     signature is computed over the body, so an unchanged body replays
+     *     indefinitely as a valid request.
+     *   - A redelivered success arriving after a refund moved the payment back
+     *     to Success, claiming money we had already returned.
+     *
+     * The row is locked for the duration, so two deliveries racing each other
+     * — which is how providers actually behave on retry — serialise instead of
+     * both observing Pending and both paying out.
+     *
+     * @param  array<string, mixed>  $response
+     */
+    private function applyWebhookStatus(
+        string $gateway,
+        string $gatewayReference,
+        PaymentStatus $newStatus,
+        array $response,
+        string $description,
+    ): ?Payment {
+        return DB::transaction(function () use (
+            $gateway,
+            $gatewayReference,
+            $newStatus,
+            $response,
+            $description,
+        ): ?Payment {
+            /** @var Payment|null $payment */
+            $payment = Payment::query()
+                ->where('gateway', $gateway)
+                ->where('gateway_reference', $gatewayReference)
+                ->lockForUpdate()
+                ->first();
+
+            if ($payment === null) {
+                return null;
+            }
+
+            $previous = $payment->status;
+
+            if ($previous === $newStatus) {
+                // Duplicate delivery. Keep the latest payload for the record
+                // and change nothing else.
+                $payment->update(['gateway_response' => $response]);
+
+                return $payment;
+            }
+
+            if (! $previous->canTransitionTo($newStatus)) {
+                Log::warning('Ignoring webhook that would reverse a settled payment', [
+                    'gateway' => $gateway,
+                    'payment_id' => $payment->getKey(),
+                    'current' => $previous->value,
+                    'attempted' => $newStatus->value,
+                ]);
+
+                return $payment;
+            }
+
+            $payment->update([
+                'status' => $newStatus,
+                'gateway_response' => $response,
+                'captured_at' => $newStatus === PaymentStatus::Success
+                    ? now()
+                    : $payment->captured_at,
+            ]);
+
+            if ($newStatus === PaymentStatus::Success) {
+                $this->walletService->credit(
+                    walletId: $payment->wallet_id,
+                    amount: $payment->amount,
+                    description: $description,
+                    referenceType: 'payment',
+                    referenceId: $payment->id,
+                );
+
+                // See the Paymob handler: settles the booking this card
+                // payment was taken for, and does nothing for a plain top-up.
+                // Reached only on a genuine transition into success, which is
+                // what makes it replay-safe.
+                $this->settleBooking->execute($payment);
+            }
+
+            return $payment;
+        });
     }
 
     /**

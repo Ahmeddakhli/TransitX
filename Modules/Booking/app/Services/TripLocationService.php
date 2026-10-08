@@ -121,6 +121,15 @@ class TripLocationService
     }
 
     /**
+     * Clear only the driver's location — they stopped sharing, the trip did
+     * not end. Passenger entries are left alone.
+     */
+    public function clearDriverLocation(string $tripId): void
+    {
+        Cache::forget(sprintf(self::CACHE_KEY_DRIVER, $tripId));
+    }
+
+    /**
      * Clear all locations for a trip (e.g. when trip ends).
      */
     public function clearTripLocations(string $tripId): void

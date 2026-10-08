@@ -92,8 +92,8 @@ function dashboardTenant(string $name, string $email, string $plate, string $cod
         routeId: $route->id,
         vehicleId: $vehicle->id,
         driverId: $driver->id,
-        departureDate: Carbon::today()->toDateString(),
-        scheduledDeparture: Carbon::today()->setHour(23)->setMinute(0)->toDateTimeString(),
+        departureDate: app(\App\Support\Time\LocalDay::class)->todayString(),
+        scheduledDeparture: Carbon::parse(app(\App\Support\Time\LocalDay::class)->todayString())->setHour(23)->setMinute(0)->toDateTimeString(),
     );
 
     $passenger = Passenger::query()->create([
@@ -148,6 +148,11 @@ function widgetCompute(object $widget): array
 }
 
 beforeEach(function (): void {
+    // 22:30 UTC is 00:30/01:30 the next day in Cairo: the window in which a
+    // test that computes "today" in UTC disagrees with the operator's day.
+    // Pinned so that disagreement fails every run, not just after midnight.
+    $this->travelTo(\Carbon\CarbonImmutable::parse('2026-10-07 22:30:00', 'UTC'));
+
     Cache::flush();
     $this->alpha = dashboardTenant('Alpha Lines', 'alpha@dash.test', 'ALPHA-1', 'ALF');
     $this->beta = dashboardTenant('Beta Lines', 'beta@dash.test', 'BETA-1', 'BET');
@@ -243,4 +248,71 @@ it('lets two tenants issue the same booking reference on the same day', function
     // Same human-facing number, different tenants — which is the point of a
     // per-tenant series.
     expect($alphaRef)->toBe($betaRef);
+});
+
+// ─── Data accuracy: the number on screen must be the number in the table ───
+
+it('excludes cancelled and refunded bookings from takings and ticket counts', function (): void {
+    // The accuracy question that costs money if it is wrong. A cancelled or
+    // refunded booking is not revenue, and a dashboard that counts it tells an
+    // operator they earned something they refunded.
+    $ctx = dashboardTenant('Accuracy Co', 'accuracy@test.test', 'ACC-1', 'ACC');
+
+    // Four seats sold, then two taken back.
+    dashboardSell($ctx, 0);
+    dashboardSell($ctx, 1);
+    dashboardSell($ctx, 2);
+    dashboardSell($ctx, 3);
+
+    $bookings = \Modules\Booking\Models\Booking::query()
+        ->withoutGlobalScopes()
+        ->where('trip_id', $ctx['trip']->id)
+        ->orderBy('reference_number')
+        ->get();
+
+    expect($bookings)->toHaveCount(4);
+
+    $bookings[2]->update(['status' => \Modules\Booking\Enums\BookingStatus::Cancelled]);
+    $bookings[3]->update(['status' => \Modules\Booking\Enums\BookingStatus::Refunded]);
+
+    // Exactly what the database now holds.
+    $paidTotal = (int) \Modules\Booking\Models\Booking::query()
+        ->withoutGlobalScopes()
+        ->where('trip_id', $ctx['trip']->id)
+        ->whereIn('status', ['confirmed', 'boarded', 'completed'])
+        ->sum('total_amount');
+
+    Cache::flush();
+    app()->instance('currentTenant', $ctx['tenant']);
+
+    $data = widgetCompute(new \App\Filament\Company\Widgets\TodayOverview());
+
+    expect($data['tickets'])->toBe(2, 'cancelled and refunded bookings were counted as tickets')
+        ->and($data['revenue'])->toBe($paidTotal, 'takings did not match the paid rows in the table')
+        // "Passengers travelling today" counts occupied SEATS on today's
+        // departures, not distinct people — one passenger holding two seats is
+        // travelling with someone. That is what an operator needs for load, and
+        // the widget documents it; asserted here so the meaning cannot drift.
+        ->and($data['passengers'])->toBe(2);
+});
+
+it('counts a pending booking as neither a ticket nor revenue', function (): void {
+    // A cash booking stays Pending until the counter settles it. Counting it
+    // would report money that has not arrived.
+    $ctx = dashboardTenant('Pending Co', 'pending@test.test', 'PND-1', 'PND');
+
+    dashboardSell($ctx, 0);            // wallet  → Confirmed
+    dashboardSell($ctx, 1, 'cash');    // cash    → Pending
+
+    Cache::flush();
+    app()->instance('currentTenant', $ctx['tenant']);
+
+    $data = widgetCompute(new \App\Filament\Company\Widgets\TodayOverview());
+
+    $confirmed = \Modules\Booking\Models\Booking::query()->withoutGlobalScopes()
+        ->where('trip_id', $ctx['trip']->id)->where('status', 'confirmed')->count();
+
+    expect($confirmed)->toBe(1)
+        ->and($data['tickets'])->toBe(1)
+        ->and($data['revenue'])->toBe(10000);
 });

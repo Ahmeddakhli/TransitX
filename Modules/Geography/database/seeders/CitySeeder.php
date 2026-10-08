@@ -39,7 +39,6 @@ final class CitySeeder extends Seeder
         ],
         'Qalyubia' => [
             ['name' => 'Banha',                'name_ar' => 'بنها',              'lat' => 30.4590, 'lng' => 31.1840, 'sort_order' => 1],
-            ['name' => 'Shibin El Kom',        'name_ar' => 'شبين الكوم',        'lat' => 30.5573, 'lng' => 31.0118, 'sort_order' => 2],
             ['name' => 'Qalyub',               'name_ar' => 'قليوب',             'lat' => 30.2120, 'lng' => 31.2100, 'sort_order' => 3],
         ],
         'Sharqia' => [
@@ -54,7 +53,6 @@ final class CitySeeder extends Seeder
         'Beheira' => [
             ['name' => 'Damanhur',             'name_ar' => 'دمنهور',            'lat' => 31.0360, 'lng' => 30.4690, 'sort_order' => 1],
             ['name' => 'Rashid',               'name_ar' => 'رشيد',              'lat' => 31.3940, 'lng' => 30.4170, 'sort_order' => 2],
-            ['name' => 'El Mahalla El Kubra',  'name_ar' => 'المحلة الكبرى',     'lat' => 30.9640, 'lng' => 31.1640, 'sort_order' => 3],
         ],
         'Kafr El Sheikh' => [
             ['name' => 'Kafr El Sheikh',       'name_ar' => 'كفر الشيخ',         'lat' => 31.1080, 'lng' => 30.9430, 'sort_order' => 1],

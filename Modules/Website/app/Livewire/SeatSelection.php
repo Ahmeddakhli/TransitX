@@ -86,8 +86,8 @@ class SeatSelection extends Component
         $this->tripData = [
             'id' => $tripModel->id,
             'route_name' => $tripModel->route->name ?? '',
-            'origin_name' => $tripModel->route->originStation->name ?? '',
-            'destination_name' => $tripModel->route->destinationStation->name ?? '',
+            'origin_name' => $tripModel->route->originStation->display_name ?? '',
+            'destination_name' => $tripModel->route->destinationStation->display_name ?? '',
             'scheduled_departure' => $tripModel->scheduled_departure->format('Y-m-d H:i'),
             'scheduled_arrival' => $tripModel->scheduled_arrival->format('Y-m-d H:i'),
             'vehicle_type' => $vehicleType !== null ? $vehicleType->name : 'Bus',
@@ -161,8 +161,8 @@ class SeatSelection extends Component
             $segments[] = [
                 'from_id' => $from->id,
                 'to_id' => $to->id,
-                'from_station' => $from->station->name ?? '',
-                'to_station' => $to->station->name ?? '',
+                'from_station' => $from->station->display_name ?? '',
+                'to_station' => $to->station->display_name ?? '',
                 'from_sequence' => $from->sequence_order,
                 'to_sequence' => $to->sequence_order,
                 'departure_time' => $from->scheduled_departure->format('H:i'),

@@ -30,12 +30,12 @@ enum TripStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Scheduled => 'Scheduled',
-            self::Boarding => 'Boarding',
-            self::InProgress => 'In Progress',
-            self::Completed => 'Completed',
-            self::Cancelled => 'Cancelled',
-            self::Delayed => 'Delayed',
+            self::Scheduled => __('Scheduled'),
+            self::Boarding => __('Boarding'),
+            self::InProgress => __('In Progress'),
+            self::Completed => __('Completed'),
+            self::Cancelled => __('Cancelled'),
+            self::Delayed => __('Delayed'),
         };
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Reports\Jobs;
 
+use App\Jobs\Concerns\TenantAware;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
@@ -23,14 +24,31 @@ class GenerateReportSummaryJob implements ShouldQueue
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
+    use TenantAware;
 
     /**
      * @param  array<string, mixed>  $reportData
+     * @param  string  $tenantId  The operator this summary belongs to. Required,
+     *                            and carried in the payload rather than read from
+     *                            ambient state — see queueTenantId() below.
      */
     public function __construct(
         public readonly array $reportData,
+        public readonly string $tenantId,
     ) {
         $this->onQueue('reports');
+    }
+
+    /**
+     * The tenant this summary is written for.
+     *
+     * Declared explicitly because the directory below is the isolation
+     * boundary: two operators asking for the same period produce the same
+     * filename, so the tenant segment is the only thing keeping them apart.
+     */
+    public function queueTenantId(): string
+    {
+        return $this->tenantId;
     }
 
     /**
@@ -66,9 +84,18 @@ class GenerateReportSummaryJob implements ShouldQueue
         $periodTo = $this->safe((string) ($period['to'] ?? 'unknown'));
         $filename = "report-summary-{$periodFrom}-to-{$periodTo}.txt";
 
-        $directory = app()->bound('currentTenant')
-            ? 'exports/tenant-' . $this->safe((string) app('currentTenant')->getKey())
-            : 'exports/shared';
+        /*
+         * The tenant segment comes from the payload, not from ambient state.
+         *
+         * This read `app()->bound('currentTenant') ? … : 'exports/shared'`.
+         * On a queue worker nothing binds `currentTenant`, so the ternary
+         * always took the shared branch — defeating, on exactly the path the
+         * class is written for, the per-tenant namespacing the comment above
+         * says exists to stop two operators overwriting each other. There is
+         * no shared fallback now: a summary belongs to one operator, and if
+         * we cannot say which, we must not write it.
+         */
+        $directory = 'exports/tenant-' . $this->safe($this->tenantId);
 
         $path = "{$directory}/{$filename}";
         Storage::disk('local')->put($path, $text);

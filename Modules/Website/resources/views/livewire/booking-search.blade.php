@@ -212,7 +212,7 @@
                                     </div>
 
                                     <div class="flex flex-row sm:flex-col items-center sm:items-end gap-3 sm:gap-1 flex-shrink-0">
-                                        <div class="text-right">
+                                        <div class="text-end">
                                             <p class="text-2xl font-bold text-text">{{ number_format($trip['fare_amount'] / 100, 2) }}</p>
                                             <p class="text-xs font-medium text-text-muted -mt-0.5">{{ __('EGP') }}</p>
                                         </div>
@@ -287,7 +287,7 @@
                                             <span>{{ $trip['vehicle_type'] }}</span>
                                         </div>
                                     </div>
-                                    <div class="text-right">
+                                    <div class="text-end">
                                         <p class="text-2xl font-bold text-text">{{ number_format($trip['fare_amount'] / 100, 2) }}</p>
                                         <p class="text-xs text-text-muted">EGP</p>
                                         @if($trip['available_seats_count'] > 0)
@@ -355,7 +355,7 @@
                                     </div>
                                 </div>
                                 <div class="flex flex-row sm:flex-col items-center sm:items-end gap-3 sm:gap-1 flex-shrink-0">
-                                    <div class="text-right">
+                                    <div class="text-end">
                                         <p class="text-2xl font-bold text-text">{{ number_format($trip['fare_amount'] / 100, 2) }}</p>
                                         <p class="text-xs font-medium text-text-muted -mt-0.5">{{ __('EGP') }}</p>
                                     </div>
@@ -459,6 +459,12 @@
                                     title="{{ __('Use my current location') }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                             </button>
+                            {{-- Search results. Populated from TransitX, which
+                                 proxies the geocoder; the browser never calls
+                                 the provider directly. --}}
+                            <div id="map-from-results" hidden
+                                 class="absolute z-30 mt-1 w-full max-h-56 overflow-y-auto rounded-lg border border-border bg-surface shadow-lg"
+                                 role="listbox"></div>
                         </div>
                         <div class="flex items-center justify-center -my-1">
                             <svg class="w-4 h-4 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
@@ -468,6 +474,12 @@
                                    class="w-full px-3 py-2 text-sm border border-border-strong rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-surface"
                                    placeholder="{{ __('Enter destination...') }}"
                                    autocomplete="off">
+                            {{-- Search results. Populated from TransitX, which
+                                 proxies the geocoder; the browser never calls
+                                 the provider directly. --}}
+                            <div id="map-to-results" hidden
+                                 class="absolute z-30 mt-1 w-full max-h-56 overflow-y-auto rounded-lg border border-border bg-surface shadow-lg"
+                                 role="listbox"></div>
                         </div>
                     </div>
                     <!-- Route Info -->
@@ -579,7 +591,7 @@
                         <div class="space-y-2">
                             @foreach($mapStations as $station)
                                 <button wire:click="selectStationOnMap('{{ $station['id'] }}')"
-                                        class="w-full text-left px-3 py-2.5 rounded-lg border border-border hover:border-primary-200 hover:bg-primary-50/50 transition-all duration-200 group">
+                                        class="w-full text-start px-3 py-2.5 rounded-lg border border-border hover:border-primary-200 hover:bg-primary-50/50 transition-all duration-200 group">
                                     <div class="flex items-center justify-between">
                                         <span class="text-sm font-medium text-text group-hover:text-primary-700">{{ $station['name'] }}</span>
                                         <span class="text-xs font-medium text-text-muted group-hover:text-primary-700">{{ $station['trip_count'] }} {{ __('trips') }}</span>
@@ -592,417 +604,7 @@
             </div>
         </div>
 
-        <!-- Google Maps Script -->
-        @if($googleMapsApiKey)
-            <script>
-                (function() {
-                    'use strict';
 
-                    let map = null;
-                    let markers = [];
-                    let infoWindow = null;
-                    let directionsService = null;
-                    let directionsRenderer = null;
-                    let fromMarker = null;
-                    let toMarker = null;
-                    let fromAutocomplete = null;
-                    let toAutocomplete = null;
-
-                    function initMap() {
-                        const mapEl = document.getElementById('trip-map');
-                        if (!mapEl) return;
-
-                        // Default center: Egypt
-                        const defaultCenter = { lat: 26.8206, lng: 30.8025 };
-
-                        map = new google.maps.Map(mapEl, {
-                            center: defaultCenter,
-                            zoom: 7,
-                            mapTypeControl: false,
-                            streetViewControl: false,
-                            fullscreenControl: true,
-                            styles: [
-                                { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-                                { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-                            ],
-                        });
-
-                        infoWindow = new google.maps.InfoWindow();
-
-                        // ── Directions Service & Renderer ──
-                        directionsService = new google.maps.DirectionsService();
-                        directionsRenderer = new google.maps.DirectionsRenderer({
-                            map: map,
-                            suppressMarkers: true,
-                            polylineOptions: {
-                                strokeColor: '#7c3aed',
-                                strokeWeight: 4,
-                                strokeOpacity: 0.85,
-                            },
-                        });
-
-                        // ── Station Markers ──
-                        const stations = @json($mapStations);
-                        const tripData = @json($mapTripData);
-
-                        stations.forEach(function(station) {
-                            const position = { lat: station.latitude, lng: station.longitude };
-                            const hasTrips = station.trip_count > 0;
-
-                            const marker = new google.maps.Marker({
-                                position: position,
-                                map: map,
-                                title: station.name,
-                                icon: {
-                                    url: hasTrips
-                                        ? 'https://maps.google.com/mapfiles/ms/icons/green-dot.png'
-                                        : 'https://maps.google.com/mapfiles/ms/icons/red-dot.png',
-                                    scaledSize: new google.maps.Size(40, 40),
-                                },
-                                animation: google.maps.Animation.DROP,
-                            });
-
-                            // Info window content with directions buttons
-                            const data = tripData[station.id];
-                            const tripCount = data ? data.trips.length : 0;
-                            const availableTrips = data ? data.trips.filter(t => t.available_seats_count > 0).length : 0;
-                            // Escape single quotes for JS string
-                            const safeName = station.name.replace(/'/g, "\\'");
-                            const safeAddress = (station.address || '').replace(/'/g, "\\'");
-
-                            const infoContent = `
-                                <div style="min-width: 220px; font-family: system-ui, sans-serif;">
-                                    <h3 style="margin: 0 0 4px; font-size: 16px; font-weight: 700; color: #1f2937;">${station.name}</h3>
-                                    ${station.address ? `<p style="margin: 0 0 8px; font-size: 12px; color: #6b7280;">${station.address}</p>` : ''}
-                                    <p style="margin: 0 0 4px; font-size: 13px; color: #374151;">
-                                        <strong>${tripCount}</strong> trips available
-                                        ${availableTrips > 0 ? `(<span style="color: #059669;">${availableTrips} with seats</span>)` : ''}
-                                    </p>
-                                    <div style="margin-top: 8px; display: flex; gap: 6px;">
-                                        <button onclick="window.setMapFrom(${station.latitude}, ${station.longitude}, '${safeName}')"
-                                                style="flex: 1; padding: 5px 8px; background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
-                                            🗺 From here
-                                        </button>
-                                        <button onclick="window.setMapTo(${station.latitude}, ${station.longitude}, '${safeName}')"
-                                                style="flex: 1; padding: 5px 8px; background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;">
-                                            🗺 To here
-                                        </button>
-                                    </div>
-                                    <button onclick="window.selectStationOnMap('${station.id}')"
-                                            style="margin-top: 6px; width: 100%; padding: 6px 16px; background: #7c3aed; color: white; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;">
-                                        View Trips
-                                    </button>
-                                </div>
-                            `;
-
-                            marker.addListener('click', function() {
-                                infoWindow.setContent(infoContent);
-                                infoWindow.open(map, marker);
-                            });
-
-                            markers.push(marker);
-
-                            // Fit bounds
-                            if (stations.length > 1) {
-                                const bounds = new google.maps.LatLngBounds();
-                                bounds.extend(position);
-                                map.fitBounds(bounds);
-                            }
-                        });
-
-                        // ── User Geolocation ──
-                        if (navigator.geolocation) {
-                            navigator.geolocation.getCurrentPosition(
-                                function(position) {
-                                    const userPos = {
-                                        lat: position.coords.latitude,
-                                        lng: position.coords.longitude,
-                                    };
-
-                                    new google.maps.Marker({
-                                        position: userPos,
-                                        map: map,
-                                        title: 'Your Location',
-                                        icon: {
-                                            url: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
-                                            scaledSize: new google.maps.Size(40, 40),
-                                        },
-                                    });
-
-                                    new google.maps.Circle({
-                                        center: userPos,
-                                        radius: position.coords.accuracy,
-                                        map: map,
-                                        fillColor: '#3b82f6',
-                                        fillOpacity: 0.1,
-                                        strokeColor: '#3b82f6',
-                                        strokeOpacity: 0.3,
-                                        strokeWeight: 1,
-                                    });
-
-                                    if (stations.length <= 3) {
-                                        map.setCenter(userPos);
-                                        map.setZoom(10);
-                                    }
-                                },
-                                function() {
-                                    console.log('Geolocation not available');
-                                }
-                            );
-                        }
-
-                        // ── Initialize Places Autocomplete ──
-                        initAutocomplete();
-                    }
-
-                    // ─── Autocomplete & Directions ───────────────────────────────
-
-                    function initAutocomplete() {
-                        const fromInput = document.getElementById('map-from-input');
-                        const toInput = document.getElementById('map-to-input');
-                        if (!fromInput || !toInput) return;
-
-                        fromAutocomplete = new google.maps.places.Autocomplete(fromInput, {
-                            types: ['geocode', 'establishment'],
-                            componentRestrictions: { country: 'EG' },
-                        });
-
-                        toAutocomplete = new google.maps.places.Autocomplete(toInput, {
-                            types: ['geocode', 'establishment'],
-                            componentRestrictions: { country: 'EG' },
-                        });
-
-                        fromAutocomplete.addListener('place_changed', function() {
-                            const place = fromAutocomplete.getPlace();
-                            if (place.geometry) {
-                                setFromLocation(
-                                    place.geometry.location,
-                                    place.formatted_address || place.name
-                                );
-                            }
-                        });
-
-                        toAutocomplete.addListener('place_changed', function() {
-                            const place = toAutocomplete.getPlace();
-                            if (place.geometry) {
-                                setToLocation(
-                                    place.geometry.location,
-                                    place.formatted_address || place.name
-                                );
-                            }
-                        });
-                    }
-
-                    function setFromLocation(latLng, address) {
-                        if (fromMarker) fromMarker.setMap(null);
-
-                        fromMarker = new google.maps.Marker({
-                            position: latLng,
-                            map: map,
-                            title: 'From: ' + address,
-                            icon: {
-                                path: google.maps.SymbolPath.CIRCLE,
-                                scale: 10,
-                                fillColor: '#059669',
-                                fillOpacity: 1,
-                                strokeColor: '#ffffff',
-                                strokeWeight: 3,
-                            },
-                            label: {
-                                text: 'A',
-                                color: '#ffffff',
-                                fontWeight: 'bold',
-                                fontSize: '14px',
-                            },
-                            zIndex: 999,
-                        });
-
-                        document.getElementById('map-from-input').value = address;
-                        Livewire.dispatch('setMapFrom', { lat: latLng.lat(), lng: latLng.lng(), address: address });
-                        calculateAndDisplayRoute();
-                    }
-
-                    function setToLocation(latLng, address) {
-                        if (toMarker) toMarker.setMap(null);
-
-                        toMarker = new google.maps.Marker({
-                            position: latLng,
-                            map: map,
-                            title: 'To: ' + address,
-                            icon: {
-                                path: google.maps.SymbolPath.CIRCLE,
-                                scale: 10,
-                                fillColor: '#7c3aed',
-                                fillOpacity: 1,
-                                strokeColor: '#ffffff',
-                                strokeWeight: 3,
-                            },
-                            label: {
-                                text: 'B',
-                                color: '#ffffff',
-                                fontWeight: 'bold',
-                                fontSize: '14px',
-                            },
-                            zIndex: 999,
-                        });
-
-                        document.getElementById('map-to-input').value = address;
-                        Livewire.dispatch('setMapTo', { lat: latLng.lat(), lng: latLng.lng(), address: address });
-                        calculateAndDisplayRoute();
-                    }
-
-                    function calculateAndDisplayRoute() {
-                        if (!fromMarker || !toMarker) {
-                            return;
-                        }
-
-                        const request = {
-                            origin: fromMarker.getPosition(),
-                            destination: toMarker.getPosition(),
-                            travelMode: google.maps.TravelMode.DRIVING,
-                            provideRouteAlternatives: false,
-                        };
-
-                        directionsService.route(request, function(result, status) {
-                            if (status === 'OK') {
-                                directionsRenderer.setDirections(result);
-
-                                const leg = result.routes[0].legs[0];
-                                document.getElementById('routeDistance').textContent = leg.distance.text;
-                                document.getElementById('routeDuration').textContent = leg.duration.text;
-                                document.getElementById('routeSummary').textContent =
-                                    leg.start_address + ' → ' + leg.end_address;
-                                document.getElementById('routeInfo').classList.remove('hidden');
-                                document.getElementById('clearRouteBtn').classList.remove('hidden');
-
-                                // Fit map to show the full route
-                                const bounds = new google.maps.LatLngBounds();
-                                bounds.union(result.routes[0].bounds);
-                                map.fitBounds(bounds);
-                            } else {
-                                console.error('Directions request failed:', status);
-                                document.getElementById('routeDistance').textContent = '—';
-                                document.getElementById('routeDuration').textContent = 'Error';
-                                document.getElementById('routeInfo').classList.remove('hidden');
-                            }
-                        });
-                    }
-
-                    // ─── Global Functions (called from HTML) ────────────────────
-
-                    window.setMapFrom = function(lat, lng, name) {
-                        const latLng = new google.maps.LatLng(lat, lng);
-                        setFromLocation(latLng, name);
-                        // Close info window if open
-                        if (infoWindow) infoWindow.close();
-                    };
-
-                    window.setMapTo = function(lat, lng, name) {
-                        const latLng = new google.maps.LatLng(lat, lng);
-                        setToLocation(latLng, name);
-                        if (infoWindow) infoWindow.close();
-                    };
-
-                    window.clearRoute = function() {
-                        directionsRenderer.setDirections({ routes: [] });
-                        if (fromMarker) { fromMarker.setMap(null); fromMarker = null; }
-                        if (toMarker) { toMarker.setMap(null); toMarker = null; }
-                        document.getElementById('map-from-input').value = '';
-                        document.getElementById('map-to-input').value = '';
-                        document.getElementById('routeInfo').classList.add('hidden');
-                        document.getElementById('clearRouteBtn').classList.add('hidden');
-                        Livewire.dispatch('clearMapRoute');
-
-                        // Re-fit to station markers
-                        if (markers.length > 1) {
-                            const bounds = new google.maps.LatLngBounds();
-                            markers.forEach(function(m) {
-                                bounds.extend(m.getPosition());
-                            });
-                            map.fitBounds(bounds);
-                        }
-                    };
-
-                    /**
-                     * Use browser geolocation to set the "From" location.
-                     * Reverse-geocodes the coordinates to get a readable address.
-                     */
-                    window.useCurrentLocation = function() {
-                        if (!navigator.geolocation) {
-                            alert('{{ __('Geolocation is not supported by your browser.') }}');
-                            return;
-                        }
-
-                        const btn = document.querySelector('#map-from-input + button');
-                        if (btn) btn.innerHTML = `
-                            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-                        `;
-
-                        navigator.geolocation.getCurrentPosition(
-                            function(position) {
-                                const latLng = new google.maps.LatLng(
-                                    position.coords.latitude,
-                                    position.coords.longitude
-                                );
-
-                                // Reverse geocode to get address
-                                const geocoder = new google.maps.Geocoder();
-                                geocoder.geocode({ location: latLng }, function(results, status) {
-                                    if (btn) btn.innerHTML = `
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                    `;
-
-                                    const address = (status === 'OK' && results[0])
-                                        ? results[0].formatted_address
-                                        : (position.coords.latitude.toFixed(6) + ', ' + position.coords.longitude.toFixed(6));
-
-                                    setFromLocation(latLng, address);
-                                });
-                            },
-                            function(error) {
-                                if (btn) btn.innerHTML = `
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                `;
-                                console.error('Geolocation error:', error);
-                                alert(
-                                    error.code === error.PERMISSION_DENIED
-                                        ? '{{ __('Location access denied. Please enable location services.') }}'
-                                        : '{{ __('Unable to retrieve your location.') }}'
-                                );
-                            },
-                            {
-                                enableHighAccuracy: true,
-                                timeout: 10000,
-                                maximumAge: 60000,
-                            }
-                        );
-                    };
-
-                    // Expose for Livewire
-                    window.selectStationOnMap = function(stationId) {
-                        Livewire.dispatch('stationSelected', { stationId: stationId });
-                    };
-
-                    // ─── Load Google Maps API ────────────────────────────────────
-
-                    const apiKey = '{{ $googleMapsApiKey }}';
-                    if (typeof google === 'undefined' || typeof google.maps === 'undefined') {
-                        const script = document.createElement('script');
-                        script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&callback=initMap&libraries=places`;
-                        script.async = true;
-                        script.defer = true;
-                        window.initMap = initMap;
-                        document.head.appendChild(script);
-                    } else {
-                        initMap();
-                    }
-                })();
-            </script>
-        @else
-            <div class="bg-warning-soft border border-warning-soft rounded-xl p-4 text-center">
-                <p class="text-warning-strong text-sm font-medium">{{ __('Google Maps API key is not configured. Please add GOOGLE_MAPS_API_KEY to your .env file.') }}</p>
-            </div>
-        @endif
     @endif
 
     <style>
@@ -1017,4 +619,174 @@
             }
         }
     </style>
+
+    {{-- Rendered at component level, NOT inside the map tab. A <script> that
+         only ships inside a Livewire-rendered fragment never executes when
+         that fragment arrives via a morph, so the map tab's init would never
+         run. mountWhenReady waits for the container to appear instead. --}}
+        {{-- Map: Leaflet over OpenStreetMap. No API key, no Google, and the
+             place search goes through TransitX so the rate limit and cache
+             actually apply. --}}
+        <script>
+            (function() {
+                'use strict';
+
+                let map = null;
+                let fromMarker = null;
+                let toMarker = null;
+                let routeLine = null;
+                let fromPoint = null;
+                let toPoint = null;
+
+                function initMap(mapEl) {
+                    if (!mapEl || !window.TransitXMaps) return;
+
+                    const M = window.TransitXMaps;
+                    const cfg = window.TransitXMapConfig;
+
+                    // Egypt, wide enough to show the network.
+                    map = M.createMap(mapEl, { lat: 26.8206, lng: 30.8025, zoom: 6 });
+
+                    const stations = @json($mapStations);
+                    const points = [];
+
+                    stations.forEach(function(station) {
+                        if (station.latitude == null || station.longitude == null) return;
+
+                        const point = [parseFloat(station.latitude), parseFloat(station.longitude)];
+                        points.push(point);
+
+                        M.addMarker(map, {
+                            lat: point[0],
+                            lng: point[1],
+                            tone: station.trip_count > 0 ? 'origin' : 'default',
+                            popup: station.name + (station.trip_count > 0
+                                ? ' — ' + station.trip_count + ' {{ __('trips') }}'
+                                : ''),
+                        });
+                    });
+
+                    if (points.length) M.fitTo(map, points);
+
+                    initPlaceSearch();
+                }
+
+                /**
+                 * Place search, debounced and served by TransitX rather than by
+                 * the geocoding provider directly. Without debouncing this is
+                 * one upstream request per keystroke, which is precisely the
+                 * traffic Nominatim's usage policy prohibits.
+                 */
+                function initPlaceSearch() {
+                    const M = window.TransitXMaps;
+                    const cfg = window.TransitXMapConfig;
+                    const search = M.createGeocoder(cfg.geocodeUrl);
+
+                    [
+                        { input: 'map-from-input', list: 'map-from-results', set: setFrom },
+                        { input: 'map-to-input', list: 'map-to-results', set: setTo },
+                    ].forEach(function(field) {
+                        const input = document.getElementById(field.input);
+                        const list = document.getElementById(field.list);
+                        if (!input || !list) return;
+
+                        input.addEventListener('input', async function() {
+                            const results = await search(input.value);
+
+                            list.innerHTML = '';
+                            list.hidden = results.length === 0;
+
+                            results.forEach(function(place) {
+                                const item = document.createElement('button');
+                                item.type = 'button';
+                                item.className = 'block w-full text-start px-3 py-2 text-sm hover:bg-surface-muted';
+                                item.textContent = place.label;
+                                item.addEventListener('click', function() {
+                                    input.value = place.label;
+                                    list.hidden = true;
+                                    field.set([place.latitude, place.longitude], place.label);
+                                });
+                                list.appendChild(item);
+                            });
+                        });
+                    });
+                }
+
+                function setFrom(point, label) {
+                    const M = window.TransitXMaps;
+                    if (fromMarker) map.removeLayer(fromMarker);
+                    fromMarker = M.addMarker(map, { lat: point[0], lng: point[1], tone: 'origin', popup: label });
+                    fromPoint = point;
+                    drawRouteIfReady();
+                }
+
+                function setTo(point, label) {
+                    const M = window.TransitXMaps;
+                    if (toMarker) map.removeLayer(toMarker);
+                    toMarker = M.addMarker(map, { lat: point[0], lng: point[1], tone: 'destination', popup: label });
+                    toPoint = point;
+                    drawRouteIfReady();
+                }
+
+                async function drawRouteIfReady() {
+                    if (!fromPoint || !toPoint) return;
+
+                    const M = window.TransitXMaps;
+                    const cfg = window.TransitXMapConfig;
+
+                    if (routeLine) map.removeLayer(routeLine);
+
+                    const route = await M.fetchRoute([fromPoint, toPoint], cfg.routeUrl);
+                    const info = document.getElementById('routeInfo');
+                    const clearBtn = document.getElementById('clearRouteBtn');
+
+                    if (route && route.isRoadRoute && route.coordinates.length) {
+                        routeLine = M.drawRoute(map, route.coordinates, { isRoadRoute: true });
+                        M.fitTo(map, route.coordinates);
+
+                        setText('routeDistance', (route.distanceMetres / 1000).toFixed(1) + ' {{ __('km') }}');
+                        setText('routeDuration', Math.round(route.durationSeconds / 60) + ' {{ __('min') }}');
+                        setText('routeSummary', '{{ __('Driving route') }}');
+                    } else {
+                        // Dashed and labelled. Never a straight line reported
+                        // with a distance and a time, which would be a made-up
+                        // journey.
+                        routeLine = M.drawRoute(map, [fromPoint, toPoint], { isRoadRoute: false });
+                        M.fitTo(map, [fromPoint, toPoint]);
+
+                        setText('routeDistance', '—');
+                        setText('routeDuration', '—');
+                        setText('routeSummary', '{{ __('Road routing is unavailable; the line shown is direct.') }}');
+                    }
+
+                    if (info) info.classList.remove('hidden');
+                    if (clearBtn) clearBtn.classList.remove('hidden');
+                }
+
+                function setText(id, value) {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = value;
+                }
+
+                window.clearMapRoute = function() {
+                    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+                    if (fromMarker) { map.removeLayer(fromMarker); fromMarker = null; }
+                    if (toMarker) { map.removeLayer(toMarker); toMarker = null; }
+                    fromPoint = toPoint = null;
+
+                    ['map-from-input', 'map-to-input'].forEach(function(id) {
+                        const el = document.getElementById(id);
+                        if (el) el.value = '';
+                    });
+
+                    document.getElementById('routeInfo')?.classList.add('hidden');
+                    document.getElementById('clearRouteBtn')?.classList.add('hidden');
+                };
+
+                // The container lives inside Livewire-rendered markup, so it
+                // may not exist at page load. mountWhenReady also re-checks
+                // after every Livewire morph, and will not mount twice.
+                window.TransitXMapInit('trip-map', initMap);
+            })();
+        </script>
 </div>

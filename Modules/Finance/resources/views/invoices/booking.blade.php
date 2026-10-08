@@ -42,7 +42,7 @@
             <tr><td>{{ __('Phone') }}</td><td>{{ $booking->passenger?->phone ?? 'N/A' }}</td></tr>
             <tr><td>{{ __('Trip') }}</td><td>{{ $booking->trip?->origin ?? 'N/A' }} → {{ $booking->trip?->destination ?? 'N/A' }}</td></tr>
             <tr><td>{{ __('Departure') }}</td><td>{{ $booking->trip?->departure_time?->translatedFormat('d M Y, H:i') ?? 'N/A' }}</td></tr>
-            <tr><td>{{ __('Seat') }}</td><td>{{ $booking->seat?->seat_number ?? 'N/A' }}</td></tr>
+            <tr><td>{{ __('Seat') }}</td><td>{{ $booking->seat?->label ?? 'N/A' }}</td></tr>
             <tr><td>{{ __('Status') }}</td><td>{{ ucfirst($booking->status->value ?? $booking->status) }}</td></tr>
         </table>
     </div>

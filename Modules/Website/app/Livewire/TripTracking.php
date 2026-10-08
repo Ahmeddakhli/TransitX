@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Website\Livewire;
 
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Component;
+use Modules\Booking\Services\TripLocationAccess;
 use Modules\Booking\Services\TripMapDataService;
+use Modules\Identity\Enums\RoleName;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Operations\Models\Trip;
 
@@ -38,8 +42,27 @@ class TripTracking extends Component
 
     public int $progressPercent = 0;
 
+    /**
+     * Positions drawn on the map, filtered by TripLocationAccess::visibleLocations().
+     *
+     * @var array{driver: array<string, mixed>|null, passengers: array<int, array<string, mixed>>}
+     */
+    public array $liveLocations = ['driver' => null, 'passengers' => []];
+
     public function mount(string $tripId): void
     {
+        // Defence in depth. The route already requires a session, but auth
+        // alone only proves you are *someone* — it does not say this trip is
+        // any of your business. Without the second check any signed-in user,
+        // including one who registered a minute ago, could read any trip's
+        // driver name, vehicle plate and live position by id.
+        //
+        // 404 rather than 403: a 403 would confirm the trip exists, which is
+        // exactly the oracle an enumeration attempt needs.
+        if (! app(TripLocationAccess::class)->canView(auth()->user(), $tripId)) {
+            abort(404);
+        }
+
         $this->tripId = $tripId;
         $this->loadTripData();
     }
@@ -49,12 +72,12 @@ class TripTracking extends Component
         $trip = Trip::query()
             ->with([
                 'route:id,name,origin_station_id,destination_station_id',
-                'route.originStation:id,name,latitude,longitude',
-                'route.destinationStation:id,name,latitude,longitude',
+                'route.originStation:id,name,name_ar,latitude,longitude',
+                'route.destinationStation:id,name,name_ar,latitude,longitude',
                 'vehicle:id,vehicle_type_id,plate_number',
                 'vehicle.vehicleType:id,name',
                 'driver:id,name',
-                'tripStops.station:id,name,latitude,longitude,address',
+                'tripStops.station:id,name,name_ar,latitude,longitude,address',
             ])
             ->findOrFail($this->tripId);
 
@@ -62,8 +85,8 @@ class TripTracking extends Component
             'id' => $trip->id,
             'reference_number' => $trip->reference_number,
             'route_name' => $trip->route->name ?? '',
-            'origin_name' => $trip->route->originStation->name ?? '',
-            'destination_name' => $trip->route->destinationStation->name ?? '',
+            'origin_name' => $trip->route->originStation->display_name ?? '',
+            'destination_name' => $trip->route->destinationStation->display_name ?? '',
             'scheduled_departure' => $trip->scheduled_departure->format('H:i'),
             'scheduled_arrival' => $trip->scheduled_arrival->format('H:i'),
             'actual_departure' => $trip->actual_departure?->format('H:i'),
@@ -84,7 +107,7 @@ class TripTracking extends Component
         $this->stops = $trip->tripStops
             ->map(fn ($stop) => [
                 'id' => $stop->id,
-                'name' => $stop->station->name ?? '',
+                'name' => $stop->station->display_name ?? '',
                 'latitude' => (float) ($stop->station->latitude ?? 0),
                 'longitude' => (float) ($stop->station->longitude ?? 0),
                 'sequence' => $stop->sequence_order,
@@ -100,6 +123,12 @@ class TripTracking extends Component
 
         // Calculate current position and progress
         $this->calculateCurrentPosition();
+
+        $user = auth()->user();
+        $this->liveLocations = app(TripLocationAccess::class)->visibleLocations(
+            $user instanceof User ? $user : null,
+            $this->tripId,
+        );
     }
 
     /**
@@ -197,41 +226,86 @@ class TripTracking extends Component
     }
 
     /**
-     * Polling method called by Livewire to refresh trip position.
+     * Called on each pushed position and each fallback poll tick.
      */
+    #[On('refreshPosition')]
     public function refreshPosition(): void
     {
         $this->loadTripData();
+
+        // The map is drawn by script once; Livewire's re-render does not touch
+        // it. Without this event the bus marker never moved after page load.
+        $this->dispatch('locationsRefreshed', $this->liveLocations);
+    }
+
+    /**
+     * Who may drive the GPS simulator.
+     *
+     * The view used to ask this inline as
+     * `hasRole('admin') || hasPermissionTo('simulate-tracking')`, and both
+     * halves were wrong. There is no role called `admin` — the roles are
+     * `Super Admin`, `Company Admin`, `Branch Manager`, `Dispatcher`,
+     * `Accountant`, `Driver` — so the first half was always false, and the
+     * second half then ran a permission lookup for a permission that is never
+     * seeded. spatie's `hasPermissionTo()` **throws** `PermissionDoesNotExist`
+     * rather than returning false, so the whole public tracking page returned
+     * HTTP 500 to every signed-in user, platform admin included. Anonymous
+     * visitors were unaffected, which is why it survived: the page is
+     * normally opened from a shared link.
+     *
+     * Expressed as one method so the view and the action cannot disagree, and
+     * written with the role helpers the rest of the codebase uses, which
+     * answer false instead of throwing.
+     */
+    public function canSimulate(): bool
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        return $user->is_platform_admin
+            || $user->hasAnyPanelRole([RoleName::SuperAdmin, RoleName::CompanyAdmin, RoleName::Dispatcher]);
     }
 
     /**
      * Start bus tracking simulation in the background.
-     * Only available to admin/supervisor users.
+     *
+     * The guard here was `auth()->check()` only, while the button was hidden
+     * behind a role test in the view. A Livewire method is callable by anyone
+     * who can reach the component, not only by whoever sees the button, so any
+     * signed-in passenger could start a simulator on any trip — each call
+     * spawning an unbounded background process that broadcasts fabricated GPS
+     * positions to everyone watching that trip. The check now happens on the
+     * server, where it is load-bearing.
      */
     public function startSimulation(): void
     {
-        if (! auth()->check()) {
-            return;
+        if (! $this->canSimulate()) {
+            abort(403);
         }
 
         // Run the simulation command in the background
         $artisan = base_path('artisan');
         $logFile = storage_path('logs/trip-simulation-' . $this->tripId . '.log');
 
-        exec("php {$artisan} trips:simulate-track {$this->tripId} --speed=5 > {$logFile} 2>&1 &");
+        // escapeshellarg for defence in depth. `tripId` has to survive
+        // findOrFail() against a uuid column to get here, so it cannot
+        // currently carry a metacharacter — but that is an accident of the
+        // column type, not a guarantee this line should rely on.
+        $trip = escapeshellarg($this->tripId);
+        $log = escapeshellarg($logFile);
+
+        exec("php {$artisan} trips:simulate-track {$trip} --speed=5 > {$log} 2>&1 &");
 
         session()->flash('message', __('Tracking simulation started for this trip.'));
     }
 
-    public function getGoogleMapsApiKey(): string
-    {
-        return config('booking.google_maps_api_key', '');
-    }
 
     public function render(): View
     {
         return view('website::livewire.trip-tracking', [
-            'googleMapsApiKey' => $this->getGoogleMapsApiKey(),
         ])
             ->title(__('Trip Tracking'));
     }

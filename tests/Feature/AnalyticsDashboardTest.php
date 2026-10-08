@@ -24,6 +24,12 @@ use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
+/** The operator's calendar day, as the dashboards compute it. */
+function localToday(): string
+{
+    return app(\App\Support\Time\LocalDay::class)->todayString();
+}
+
 /**
  * trips.departure_date is a datetime, so it holds "2026-09-11 00:00:00".
  * Comparing it for equality against the "2026-09-11" date string never
@@ -31,6 +37,11 @@ uses(RefreshDatabase::class);
  */
 
 beforeEach(function (): void {
+    // 22:30 UTC is 00:30/01:30 the next day in Cairo: the window in which a
+    // test that computes "today" in UTC disagrees with the operator's day.
+    // Pinned so that disagreement fails every run, not just after midnight.
+    $this->travelTo(\Carbon\CarbonImmutable::parse('2026-10-07 22:30:00', 'UTC'));
+
     $provisioned = (new ProvisionTenantAction())->execute(
         companyName: 'Metrics Lines',
         adminName: 'Mona Admin',
@@ -145,7 +156,7 @@ function tripOn(string $date, object $test): Trip
 }
 
 it('counts a trip departing today even though departure_date carries a time', function (): void {
-    tripOn(now()->toDateString(), $this);
+    tripOn(localToday(), $this);
 
     $page = new AnalyticsDashboard();
     $page->loadTodayStats();
@@ -154,7 +165,7 @@ it('counts a trip departing today even though departure_date carries a time', fu
 });
 
 it('counts only the active seats of today\'s trips', function (): void {
-    tripOn(now()->toDateString(), $this);
+    tripOn(localToday(), $this);
 
     $page = new AnalyticsDashboard();
     $page->loadTodayStats();
@@ -164,8 +175,8 @@ it('counts only the active seats of today\'s trips', function (): void {
 });
 
 it('counts a vehicle once per trip it runs today', function (): void {
-    tripOn(now()->toDateString(), $this);
-    tripOn(now()->toDateString(), $this);
+    tripOn(localToday(), $this);
+    tripOn(localToday(), $this);
 
     $page = new AnalyticsDashboard();
     $page->loadTodayStats();
@@ -175,8 +186,8 @@ it('counts a vehicle once per trip it runs today', function (): void {
 });
 
 it('ignores trips on other days', function (): void {
-    tripOn(now()->subDay()->toDateString(), $this);
-    tripOn(now()->addDay()->toDateString(), $this);
+    tripOn(\Carbon\CarbonImmutable::parse(localToday())->subDay()->toDateString(), $this);
+    tripOn(\Carbon\CarbonImmutable::parse(localToday())->addDay()->toDateString(), $this);
 
     $page = new AnalyticsDashboard();
     $page->loadTodayStats();
@@ -185,14 +196,14 @@ it('ignores trips on other days', function (): void {
 });
 
 it('serves repeat loads from the cache', function (): void {
-    tripOn(now()->toDateString(), $this);
+    tripOn(localToday(), $this);
 
     $page = new AnalyticsDashboard();
     $page->loadTodayStats();
     expect($page->tripsScheduled)->toBe(1);
 
     // A second trip appears, but the cached aggregate is still warm.
-    tripOn(now()->toDateString(), $this);
+    tripOn(localToday(), $this);
 
     $page->loadTodayStats();
     expect($page->tripsScheduled)->toBe(1);

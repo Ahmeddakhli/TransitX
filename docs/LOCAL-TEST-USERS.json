@@ -1,0 +1,322 @@
+{
+  "_warning": "LOCAL DEVELOPMENT ONLY. Generated 2026-09-19 from the local SQLite database. Passwords are the development constant. Never use outside APP_ENV=local.",
+  "generated_at": "2026-09-19",
+  "environment": {
+    "app_env": "local",
+    "database": "sqlite (database/database.sqlite)",
+    "cache": "database",
+    "queue": "database",
+    "session": "database",
+    "redis": "not running",
+    "horizon": "unavailable (requires Redis)",
+    "reverb": "ws://localhost:8080",
+    "mail": "log driver - nothing sent",
+    "sms": "no Vonage key - OTP returned in-process, never sent",
+    "payment_gateways": {
+      "paymob": "no credentials",
+      "fawry": "no credentials",
+      "stripe": "no credentials",
+      "fake": "available (refunds only)"
+    }
+  },
+  "urls": {
+    "frontend": "http://127.0.0.1:8000",
+    "health": "http://127.0.0.1:8000/up",
+    "company_panel": "http://127.0.0.1:8000/company/{tenant-slug}",
+    "platform_panel": "http://127.0.0.1:8000/admin",
+    "api": "http://127.0.0.1:8000/api/v1",
+    "websocket": "ws://localhost:8080",
+    "horizon": "http://127.0.0.1:8000/horizon"
+  },
+  "authentication": {
+    "public_site": {
+      "method": "phone + OTP",
+      "local_otp": "123456",
+      "note": "Fixed in local only, keyed on app()->environment('local'); auto-filled by the Livewire form; no SMS is sent."
+    },
+    "panels": {
+      "method": "email + password",
+      "password": "password"
+    },
+    "api": {
+      "method": "Sanctum bearer token via POST /api/v1/auth/otp/send then /verify"
+    }
+  },
+  "tenants": [
+    {
+      "id": "019f6a6d-ccfc-71e6-ba15-a34a125339fb",
+      "name": "Demo Transport Co",
+      "slug": "demo-transport-co",
+      "sample_trip_id": "019f9943-f8d1-7388-bd7b-24425633c141",
+      "counts": {
+        "branches": 1,
+        "employees": 6,
+        "drivers": 2,
+        "passengers": 12,
+        "routes": 2,
+        "trips": 8,
+        "vehicles": 3
+      }
+    },
+    {
+      "id": "01a097c0-84b2-7153-9c7d-7c49cb5321ce",
+      "name": "Notif Demo Co",
+      "slug": "notif-demo-co",
+      "sample_trip_id": "01a0ba1c-afba-7187-af2e-25e87beece2a",
+      "counts": {
+        "branches": 1,
+        "employees": 3,
+        "drivers": 1,
+        "passengers": 1,
+        "routes": 1,
+        "trips": 1,
+        "vehicles": 1
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "019f6a6d-cce2-704f-b16d-efbceca587d3",
+      "name": "Platform Super Admin",
+      "email": "admin@transitx.test",
+      "phone": null,
+      "role": "Platform Admin",
+      "tenant": "global",
+      "auth_method": "email_password",
+      "password": "password",
+      "otp": null,
+      "login_url": "/admin/login",
+      "use_cases": [
+        "tenant management",
+        "platform reports",
+        "languages",
+        "translations",
+        "cross-tenant figures"
+      ]
+    },
+    {
+      "id": "019f6a6d-ce41-735c-a115-7c4814778991",
+      "name": "Demo Company Admin",
+      "email": "demo@transitx.test",
+      "phone": null,
+      "role": "Company Admin",
+      "tenant": "demo-transport-co",
+      "auth_method": "email_password",
+      "password": "password",
+      "otp": null,
+      "login_url": "/company/login",
+      "use_cases": [
+        "full tenant administration",
+        "employees",
+        "fleet",
+        "routes",
+        "trips",
+        "bookings",
+        "reports",
+        "settings"
+      ]
+    },
+    {
+      "id": "01a0ba1c-aa15-73cf-89a8-9119a9443a34",
+      "name": "Nour El-Sayed",
+      "email": "dispatcher@transitx.test",
+      "phone": "+20 100 000 0010",
+      "role": "Dispatcher",
+      "tenant": "demo-transport-co",
+      "auth_method": "email_password",
+      "password": "password",
+      "otp": null,
+      "login_url": "/company/login",
+      "use_cases": [
+        "UC-STF-001 panel access",
+        "UC-STF-002 trips",
+        "UC-STF-003 assign driver",
+        "UC-STF-004 routes/stations",
+        "UC-STF-005 counter sale",
+        "UC-STF-006 live operations"
+      ]
+    },
+    {
+      "id": "01a0ba1c-ab15-724b-a16f-328e75dbc28d",
+      "name": "Hala Ibrahim",
+      "email": "accountant@transitx.test",
+      "phone": "+20 100 000 0011",
+      "role": "Accountant",
+      "tenant": "demo-transport-co",
+      "auth_method": "email_password",
+      "password": "password",
+      "otp": null,
+      "login_url": "/company/login",
+      "use_cases": [
+        "UC-STF-008 daily counter report",
+        "analytics",
+        "report builder",
+        "tax definitions",
+        "sales agents"
+      ]
+    },
+    {
+      "id": "01a0ba1c-ac0a-71e6-ad30-7136700d1dda",
+      "name": "Tarek Fouad",
+      "email": "manager@transitx.test",
+      "phone": "+20 100 000 0012",
+      "role": "Branch Manager",
+      "tenant": "demo-transport-co",
+      "auth_method": "email_password",
+      "password": "password",
+      "otp": null,
+      "login_url": "/company/login",
+      "use_cases": [
+        "fleet management",
+        "driver management",
+        "trips",
+        "branch employees",
+        "reports"
+      ]
+    },
+    {
+      "id": "019f6a6d-dfc4-7188-9278-3b7864231f95",
+      "name": "Karim Mansour",
+      "email": "agent1@transitx.test",
+      "phone": "+20 100 555 6666",
+      "role": "Dispatcher (SalesAgent, no Employee record)",
+      "tenant": "global",
+      "auth_method": "email_password",
+      "password": "password",
+      "otp": null,
+      "login_url": "(no panel access)",
+      "use_cases": [
+        "counter sales API only",
+        "cannot reach company panel - no Employee record"
+      ]
+    },
+    {
+      "id": "019f6a6d-d939-722b-829c-483f260f9ac1",
+      "name": "Ahmed Hassan",
+      "email": "driver1@transitx.test",
+      "phone": "+20 100 000 0001",
+      "role": "Driver",
+      "tenant": "demo-transport-co",
+      "auth_method": "phone_otp",
+      "password": null,
+      "otp": "123456",
+      "login_url": "/en/login",
+      "use_cases": [
+        "UC-DRV-001 sign in",
+        "UC-DRV-002 assigned trips",
+        "UC-DRV-003 live console",
+        "UC-DRV-004 manifest",
+        "UC-DRV-005 publish GPS",
+        "UC-DRV-006 stop sharing"
+      ]
+    },
+    {
+      "id": "019f6a6d-dad7-72fc-a166-0e32ace33420",
+      "name": "Mohamed Ali",
+      "email": "driver2@transitx.test",
+      "phone": "+20 100 000 0002",
+      "role": "Driver",
+      "tenant": "demo-transport-co",
+      "auth_method": "phone_otp",
+      "password": null,
+      "otp": "123456",
+      "login_url": "/en/login",
+      "use_cases": [
+        "second driver for assignment tests"
+      ]
+    },
+    {
+      "id": "019f6a6d-dd56-71a5-abf2-e761871dc8ea",
+      "name": "Sara Ahmed",
+      "email": "passenger1@transitx.test",
+      "phone": "+20 100 000 0003",
+      "role": "Passenger",
+      "tenant": "demo-transport-co",
+      "auth_method": "phone_otp",
+      "password": null,
+      "otp": "123456",
+      "login_url": "/en/login",
+      "use_cases": [
+        "UC-PAS-006 search",
+        "UC-PAS-013 seats",
+        "UC-PAS-015 wallet booking",
+        "UC-PAS-016 pay later",
+        "UC-PAS-024 history",
+        "UC-PAS-029 live tracking"
+      ]
+    },
+    {
+      "id": "01a097c0-857c-72f7-9985-3c6143bfb185",
+      "name": "Sara Demo",
+      "email": "notif-demo@test.test",
+      "phone": null,
+      "role": "Company Admin",
+      "tenant": "notif-demo-co",
+      "auth_method": "email_password",
+      "password": "password",
+      "otp": null,
+      "login_url": "/company/login",
+      "use_cases": [
+        "tenant B administration",
+        "cross-tenant isolation counterparty"
+      ]
+    },
+    {
+      "id": "01a0ba1c-ad05-700e-85fc-3edf77d31215",
+      "name": "Salma Adel",
+      "email": "dispatcher-b@transitx.test",
+      "phone": "+20 100 000 0020",
+      "role": "Dispatcher",
+      "tenant": "notif-demo-co",
+      "auth_method": "email_password",
+      "password": "password",
+      "otp": null,
+      "login_url": "/company/login",
+      "use_cases": [
+        "tenant B dispatch",
+        "isolation testing"
+      ]
+    },
+    {
+      "id": "01a0ba1c-adfc-7025-b35c-b55623bbbe00",
+      "name": "Youssef Nabil",
+      "email": "driver-b@transitx.test",
+      "phone": "+20 100 000 0021",
+      "role": "Driver",
+      "tenant": "notif-demo-co",
+      "auth_method": "phone_otp",
+      "password": null,
+      "otp": "123456",
+      "login_url": "/en/login",
+      "use_cases": [
+        "tenant B driver",
+        "cross-tenant live-location denial"
+      ]
+    },
+    {
+      "id": "01a0ba1c-af1d-72f4-a474-11ac27de8b02",
+      "name": "Mariam Saeed",
+      "email": "passenger-b@transitx.test",
+      "phone": "+20 100 000 0022",
+      "role": "Passenger",
+      "tenant": "notif-demo-co",
+      "auth_method": "phone_otp",
+      "password": null,
+      "otp": "123456",
+      "login_url": "/en/login",
+      "use_cases": [
+        "tenant B passenger",
+        "isolation testing"
+      ]
+    }
+  ],
+  "verified_results": {
+    "browser_smoke": "12/12 passed",
+    "booking_wallet": "TX-BK-20260919-0001 confirmed, 62700 piastres",
+    "booking_pay_later": "TX-BK-20260919-0002 pending",
+    "cross_tenant_panel": "HTTP 404",
+    "cross_tenant_data": "isolated in both directions",
+    "cross_tenant_live_location": "canView=false",
+    "card_payment": "NOT EXERCISABLE - CARD_GATEWAYS=['paymob','stripe'], no credentials"
+  }
+}

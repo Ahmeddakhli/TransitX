@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Finance\Jobs;
 
+use App\Jobs\Concerns\TenantAware;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -20,6 +21,21 @@ use Modules\Finance\Services\WalletService;
 class RefundTripBookingsJob implements ShouldQueue
 {
     use Queueable;
+    use TenantAware;
+
+    /**
+     * The tenant that owns the cancelled trip.
+     *
+     * Already carried in the payload, so adopting tenant context costs
+     * nothing and buys a real guarantee: the booking and wallet queries below
+     * become scoped to this tenant instead of relying on TenantOwnedScope
+     * being inert on the queue. A trip id from another operator would then
+     * select no bookings rather than refunding them.
+     */
+    public function queueTenantId(): string
+    {
+        return $this->tenantId;
+    }
 
     /**
      * The number of seconds the job can run before timing out.

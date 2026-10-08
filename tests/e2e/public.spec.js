@@ -93,6 +93,42 @@ test.describe('ticket lookup', () => {
         // and not throw.
         await expect(page.locator('body')).not.toContainText('Server Error');
     });
+
+    test('will not answer on a booking reference alone', async ({ page }) => {
+        // The reference is a dense per-tenant daily series (TX-BK-<date>-0001
+        // upwards), so on its own it is a guessable key to a stranger's name,
+        // email and phone. The page must ask for a contact detail as well.
+        await page.goto('/en/ticket/lookup');
+
+        await expect(page.locator('#lookup-verification')).toBeVisible();
+
+        await page.locator('#lookup-reference').fill('TX-BK-20260101-0001');
+        await page.locator('#lookup-verification').fill('');
+
+        await page.getByRole('button').filter({ hasText: /find|look ?up|search/i }).first().click();
+
+        // Submitting with no second factor must produce a validation message,
+        // never booking details.
+        await expect(page.locator('body')).not.toContainText('Server Error');
+        await expect(page.getByText(/Booking Details/i)).toHaveCount(0);
+    });
+
+    test('runs on a real PostgreSQL reference without erroring', async ({ page }) => {
+        // `orWhere('id', $reference)` compared a text reference against the
+        // `uuid` primary key. SQLite stores uuid as TEXT and shrugged; the
+        // production database raises SQLSTATE 22P02, so this page returned 500
+        // for every ordinary reference. Only a browser against the real
+        // database shows that.
+        await page.goto('/en/ticket/lookup');
+
+        await page.locator('#lookup-reference').fill('TX-BK-20260918-0001');
+        await page.locator('#lookup-verification').fill('nobody@example.test');
+
+        await page.getByRole('button').filter({ hasText: /find|look ?up|search/i }).first().click();
+
+        await expect(page.locator('body')).not.toContainText('Server Error');
+        await expect(page.locator('body')).not.toContainText('SQLSTATE');
+    });
 });
 
 test.describe('localisation', () => {

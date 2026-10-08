@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Support\RichTextSanitizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -16,7 +17,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Built once per request: the allowlist is compiled in the
+        // constructor, and every sanitised attribute on every model would
+        // otherwise rebuild it.
+        $this->app->singleton(RichTextSanitizer::class);
     }
 
     /**
@@ -51,6 +55,15 @@ class AppServiceProvider extends ServiceProvider
         // mobile carrier NAT share an IP, and throttling them together would
         // block real bookings. 20/minute leaves ample room for someone
         // comparing trips and changing their mind.
+        // Geocoding is the expensive, policy-bound capability: Nominatim asks
+        // for roughly one request a second and blocks heavy users. The cache
+        // absorbs repeats, so this limits how fast a single client can create
+        // *new* lookups.
+        RateLimiter::for('maps', function (Request $request): Limit {
+            return Limit::perMinute((int) config('maps.geocoding.rate_limit', 20))
+                ->by($request->session()->getId() . '|' . $request->ip());
+        });
+
         RateLimiter::for('booking-funnel', function (Request $request): Limit {
             return Limit::perMinute(20)
                 ->by($request->session()->getId() . '|' . $request->ip());

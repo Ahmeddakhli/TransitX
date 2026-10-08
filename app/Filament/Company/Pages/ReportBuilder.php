@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Company\Pages;
 
 use App\Models\User;
+use App\Support\Time\LocalDay;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Modules\Identity\Enums\RoleName;
@@ -62,7 +63,7 @@ class ReportBuilder extends Page
     public function mount(ReportBuilderService $service): void
     {
         $this->dateFrom = now()->subDays(30)->toDateString();
-        $this->dateTo = now()->toDateString();
+        $this->dateTo = app(LocalDay::class)->todayString();
         $this->filterOptions = $service->filterOptions();
     }
 

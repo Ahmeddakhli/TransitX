@@ -24,7 +24,7 @@
                         {{ \Carbon\Carbon::parse($tripData['scheduled_departure'])->format('H:i') }} - {{ \Carbon\Carbon::parse($tripData['scheduled_arrival'])->format('H:i') }}
                     </p>
                 </div>
-                <div class="text-right text-sm text-text-muted">
+                <div class="text-end text-sm text-text-muted">
                     <p>{{ __('From:') }} <strong>{{ $segments[0]['from_station'] ?? 'N/A' }}</strong></p>
                     <p>{{ __('To:') }} <strong>{{ $segments[count($segments) - 1]['to_station'] ?? 'N/A' }}</strong></p>
                 </div>
@@ -105,7 +105,7 @@
                                             <p class="text-sm font-semibold text-text">{{ __('Steering Wheel') }}</p>
                                         </div>
                                     </div>
-                                    <div class="text-right">
+                                    <div class="text-end">
                                         <p class="text-xs text-text-muted">{{ __('Entrance') }}</p>
                                         <div class="w-8 h-12 bg-gray-400 rounded border border-gray-500 mx-auto mt-1"></div>
                                         <p class="text-xs text-text-muted mt-1">{{ __('Door') }}</p>

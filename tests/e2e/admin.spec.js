@@ -169,19 +169,34 @@ test.describe('settings', () => {
 
         await expect(page.locator('body')).toContainText('اسم الموقع');
 
-        const name = `E2E Lines ${Date.now()}`;
-        await page.locator('input[id*="site_name"]').fill(name);
-        // Livewire binds on change; blur before submitting.
-        await page.locator('input[id*="site_name"]').blur();
+        const field = page.locator('input[id*="site_name"]');
         // Scoped to the settings form: the page also contains the panel's
         // global search form, whose submit button would otherwise match.
-        await page.locator('form:has(input[id*="site_name"]) button[type="submit"]').click();
+        const save = page.locator('form:has(input[id*="site_name"]) button[type="submit"]');
 
-        await expect(page.locator('body')).toContainText(/Settings saved|تم حفظ/i);
+        // The suite runs against a real database; put the operator's name
+        // back afterwards rather than leaving "E2E Lines …" on their site.
+        const original = await field.inputValue();
+        const name = `E2E Lines ${Date.now()}`;
 
-        // The setting must actually drive the public site, not just persist.
-        await page.goto('/en');
-        await expect(page.locator('footer')).toContainText(name);
+        try {
+            await field.fill(name);
+            // Livewire binds on change; blur before submitting.
+            await field.blur();
+            await save.click();
+
+            await expect(page.locator('body')).toContainText(/Settings saved|تم حفظ/i);
+
+            // The setting must actually drive the public site, not just persist.
+            await page.goto('/en');
+            await expect(page.locator('footer')).toContainText(name);
+        } finally {
+            await page.goto(`/company/${TENANT}/settings`);
+            await field.fill(original);
+            await field.blur();
+            await save.click();
+            await expect(page.locator('body')).toContainText(/Settings saved|تم حفظ/i);
+        }
     });
 });
 

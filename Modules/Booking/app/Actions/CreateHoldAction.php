@@ -97,12 +97,19 @@ class CreateHoldAction
             // ── Check for existing active hold (defensive) ───────
             // The partial unique index is the primary guard, but we
             // check first for a better error message.
+            //
+            // Excludes the caller's own hold: revisiting the checkout page
+            // before the countdown expires re-requests the same seat under
+            // the same session, and without this exclusion that re-request
+            // was rejected as "already held" by itself, stranding anyone who
+            // navigated away and came back.
             $overlappingHold = DB::table('seat_holds')
                 ->where('trip_id', $tripId)
                 ->where('seat_id', $seatId)
                 ->where('from_stop_sequence', '<', $toStopSequence)
                 ->where('to_stop_sequence', '>', $fromStopSequence)
                 ->where('expires_at', '>', now())
+                ->where('held_by', '!=', $heldBy)
                 ->exists();
 
             if ($overlappingHold) {
@@ -110,6 +117,17 @@ class CreateHoldAction
                     'Seat is already held for an overlapping segment.',
                 );
             }
+
+            // Renewing our own hold rather than stacking a second row: resets
+            // the TTL back to the full duration instead of letting it expire
+            // on the original visit's clock.
+            DB::table('seat_holds')
+                ->where('trip_id', $tripId)
+                ->where('seat_id', $seatId)
+                ->where('from_stop_sequence', '<', $toStopSequence)
+                ->where('to_stop_sequence', '>', $fromStopSequence)
+                ->where('held_by', $heldBy)
+                ->delete();
 
             // ── Create the hold ──────────────────────────────────
             $expiresAt = Carbon::now()->addMinutes($ttlMinutes);

@@ -71,7 +71,11 @@ jobs:
     # defect found the first time this ran.
     services:
       postgres:
-        image: postgres:16
+        # PostGIS, not plain postgres:16. With the plain image the spatial
+        # suite SKIPS rather than fails, so a green CI run would say nothing
+        # about the one part of the schema that only PostgreSQL can hold.
+        # Pinned to the same major/minor the production compose runs.
+        image: postgis/postgis:16-3.4
         env:
           POSTGRES_USER: transitx
           POSTGRES_PASSWORD: transitx
@@ -91,6 +95,10 @@ jobs:
       DB_DATABASE: transitx_test
       DB_USERNAME: transitx
       DB_PASSWORD: transitx
+      # Turns every PostGIS skip into a failure for this job only. Without it
+      # the spatial tests are free to skip here exactly as they do on SQLite,
+      # which is the failure mode this job exists to prevent.
+      REQUIRE_POSTGIS: '1'
 
     steps:
       - uses: actions/checkout@v4
@@ -104,6 +112,17 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      - name: Confirm PostGIS is actually present
+        # Asserted before anything else runs. If the image ever changes back to
+        # plain postgres this step fails loudly here, rather than the spatial
+        # tests quietly skipping several steps later.
+        run: |
+          PGPASSWORD=transitx psql -h 127.0.0.1 -U transitx -d transitx_test \
+            -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+          PGPASSWORD=transitx psql -h 127.0.0.1 -U transitx -d transitx_test \
+            -tAc "SELECT PostGIS_Version();" | tee /tmp/postgis-version
+          test -s /tmp/postgis-version
+
       - name: Build the schema from scratch on PostgreSQL
         # Catches migration-ordering and Postgres-only DDL errors that SQLite
         # never surfaces.
@@ -112,7 +131,20 @@ jobs:
           php artisan key:generate
           php artisan migrate:fresh --force
 
-      - name: Tests on PostgreSQL
+      - name: Confirm the spatial column and index were created
+        # The spatial migration is deliberately non-fatal so a deploy without
+        # the CREATE EXTENSION grant still migrates. That tolerance is right in
+        # production and wrong in CI: here, a missing column means the feature
+        # silently does not exist, so it is asserted rather than assumed.
+        run: |
+          PGPASSWORD=transitx psql -h 127.0.0.1 -U transitx -d transitx_test -tAc \
+            "SELECT 1 FROM information_schema.columns
+              WHERE table_name='stations' AND column_name='location'" | grep -q 1
+          PGPASSWORD=transitx psql -h 127.0.0.1 -U transitx -d transitx_test -tAc \
+            "SELECT 1 FROM pg_indexes
+              WHERE tablename='stations' AND indexname='stations_location_gist_idx'" | grep -q 1
+
+      - name: Tests on PostgreSQL (spatial skips are failures here)
         run: php artisan test
 
   frontend:

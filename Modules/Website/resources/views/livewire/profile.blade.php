@@ -40,6 +40,21 @@
             </div>
 
             <div>
+                <label for="timezone" class="block text-sm font-medium text-text mb-1">{{ __('Timezone') }}</label>
+                <select id="timezone" wire:model="timezone"
+                    class="w-full border border-border-strong rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="">{{ __('Use the default (:zone)', ['zone' => config('app.default_user_timezone')]) }}</option>
+                    @foreach($this->timezoneOptions as $zone)
+                        <option value="{{ $zone }}">{{ $zone }}</option>
+                    @endforeach
+                </select>
+                <p class="text-text-muted text-xs mt-1">
+                    {{ __('Dates and times are shown in this timezone. Your bookings are not moved.') }}
+                </p>
+                @error('timezone') <p class="text-danger text-xs mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
                 <label for="nationalId" class="block text-sm font-medium text-text mb-1">{{ __('National ID') }}</label>
                 <input type="text" id="nationalId" wire:model="nationalId" maxlength="50"
                     class="w-full border border-border-strong rounded-lg px-4 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500">

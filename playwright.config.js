@@ -1,4 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
+
+// With Reverb keys configured, both the company panel (Filament's Echo) and
+// the tracking pages open a socket, and a missing server is a console error
+// on every page. Start Reverb exactly when the app will try to reach it.
+const reverbConfigured = existsSync('.env') && /^REVERB_APP_KEY=\S+/m.test(readFileSync('.env', 'utf8'));
 
 /**
  * End-to-end tests against a real browser.
@@ -46,15 +52,33 @@ export default defineConfig({
             testMatch: /public\.spec\.js/,
             use: { ...devices['Desktop Chrome'] },
         },
+        {
+            // Map rendering. Anonymous like the rest of the public site; kept
+            // as its own project so a map failure is distinguishable from a
+            // page failure in the report.
+            name: 'maps',
+            testMatch: /maps\.spec\.js/,
+            use: { ...devices['Desktop Chrome'] },
+        },
     ],
 
     // Reuse a server that is already up locally; start one in CI.
     webServer: process.env.E2E_BASE_URL
         ? undefined
-        : {
-            command: 'php artisan serve --host=127.0.0.1 --port=8123',
-            url: 'http://127.0.0.1:8123/up',
-            reuseExistingServer: !process.env.CI,
-            timeout: 60_000,
-        },
+        : [
+            {
+                command: 'php artisan serve --host=127.0.0.1 --port=8123',
+                url: 'http://127.0.0.1:8123/up',
+                reuseExistingServer: !process.env.CI,
+                timeout: 60_000,
+            },
+            ...(reverbConfigured
+                ? [{
+                    command: 'php artisan reverb:start',
+                    port: 8080,
+                    reuseExistingServer: !process.env.CI,
+                    timeout: 30_000,
+                }]
+                : []),
+        ],
 });

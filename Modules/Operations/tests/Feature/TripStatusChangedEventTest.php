@@ -71,10 +71,16 @@ test('TripStatus enum canTransitionTo returns correct results', function (): voi
 });
 
 test('TripStatus enum label returns human-readable strings', function (): void {
+    app()->setLocale('en');
+
     expect(TripStatus::Scheduled->label())->toBe('Scheduled')
         ->and(TripStatus::Boarding->label())->toBe('Boarding')
         ->and(TripStatus::InProgress->label())->toBe('In Progress')
         ->and(TripStatus::Completed->label())->toBe('Completed')
         ->and(TripStatus::Cancelled->label())->toBe('Cancelled')
         ->and(TripStatus::Delayed->label())->toBe('Delayed');
+
+    // Display text: it follows the visitor's language.
+    app()->setLocale('ar');
+    expect(TripStatus::InProgress->label())->toBe('جارية');
 });

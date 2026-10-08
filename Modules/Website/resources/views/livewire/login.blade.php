@@ -26,14 +26,15 @@
                     @error('phone') <p class="text-danger text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
-                <button
+                <x-ui.button
                     wire:click="sendOtp"
                     wire:loading.attr="disabled"
-                    class="w-full bg-primary-600 text-white font-medium py-2.5 rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                    variant="primary"
+                    block
                 >
                     <span wire:loading.remove wire:target="sendOtp">{{ __('Send OTP') }}</span>
                     <span wire:loading wire:target="sendOtp">{{ __('Sending...') }}</span>
-                </button>
+                </x-ui.button>
             </div>
 
             <p class="text-center text-sm text-text-muted mt-6">
@@ -68,14 +69,15 @@
                     @error('otpCode') <p class="text-danger text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
-                <button
+                <x-ui.button
                     wire:click="verifyOtp"
                     wire:loading.attr="disabled"
-                    class="w-full bg-primary-600 text-white font-medium py-2.5 rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                    variant="primary"
+                    block
                 >
                     <span wire:loading.remove wire:target="verifyOtp">{{ __('Verify & Login') }}</span>
                     <span wire:loading wire:target="verifyOtp">{{ __('Verifying...') }}</span>
-                </button>
+                </x-ui.button>
 
                 <button
                     wire:click="sendOtp"

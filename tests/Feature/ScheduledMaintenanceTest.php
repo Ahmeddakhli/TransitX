@@ -44,3 +44,17 @@ it('runs the expiry jobs often enough to meet the one-minute targets', function 
     // SC-015 and SC-016 both require action within 60 seconds of expiry.
     $events->each(fn ($event) => expect($event->expression)->toBe('* * * * *'));
 });
+
+// analytics:aggregate-daily was registered in routes/console.php AND by
+// AnalyticsServiceProvider, so it ran twice every night.
+it('schedules every task exactly once', function (): void {
+    $summaries = scheduledJobDescriptions();
+
+    expect(array_values(array_diff_assoc($summaries, array_unique($summaries))))->toBe([]);
+});
+
+it('schedules the fleet document expiry check', function (): void {
+    expect(collect(scheduledJobDescriptions())->contains(
+        fn (string $summary): bool => str_contains($summary, 'fleet:check-expiring-documents'),
+    ))->toBeTrue();
+});

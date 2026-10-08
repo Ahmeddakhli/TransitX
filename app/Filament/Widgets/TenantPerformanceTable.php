@@ -6,6 +6,7 @@ namespace App\Filament\Widgets;
 
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
 use Modules\Operations\Enums\TripStatus;
@@ -30,10 +31,43 @@ class TenantPerformanceTable extends Widget
     /**
      * @return array{rows: array<int, array<string, mixed>>, from: string, to: string}
      */
+    /**
+     * Cached for five minutes.
+     *
+     * The queries themselves are already correct — grouped per tenant and
+     * keyed, with no N+1 — so this is not a cache papering over a loop. It is
+     * a cache over three unavoidably wide aggregates: every tenant, plus
+     * thirty days of trips and thirty days of bookings across all of them,
+     * with no tenant scope because none is bound in this panel.
+     *
+     * Five rather than the sixty seconds PlatformOverview uses, because a
+     * rolling thirty-day window does not meaningfully change minute to
+     * minute; and a global key for the same reason as PlatformOverview — the
+     * rows are deliberately every tenant, and only `is_platform_admin` can
+     * reach this panel.
+     */
+    private const TTL = 300;
+
     protected function getViewData(): array
     {
         $from = now()->subDays(30)->toDateString();
         $to = now()->toDateString();
+
+        /** @var array{rows: array<int, array<string, mixed>>, from: string, to: string} $data */
+        $data = Cache::remember(
+            "platform.tenant-performance.{$from}.{$to}",
+            self::TTL,
+            fn (): array => $this->compute($from, $to),
+        );
+
+        return $data;
+    }
+
+    /**
+     * @return array{rows: array<int, array<string, mixed>>, from: string, to: string}
+     */
+    private function compute(string $from, string $to): array
+    {
 
         $paidStatuses = [
             BookingStatus::Confirmed->value,
