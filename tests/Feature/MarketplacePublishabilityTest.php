@@ -135,3 +135,20 @@ it('hides unapproved trips from seat selection and checkout before any seat hold
 
     expect(SeatHold::query()->count())->toBe(0);
 });
+
+it('blocks a direct seat hold for an operator that is not marketplace-approved', function (): void {
+    $fixture = tenantBookingFixture('hold-pending');
+    $fixture['tenant']->update([
+        'marketplace_status' => MarketplaceApprovalStatus::PendingReview,
+    ]);
+
+    expect(fn () => app(\\Modules\\Booking\\Actions\\CreateHoldAction::class)->execute(
+        tripId: $fixture['trip']->id,
+        seatId: $fixture['seat']->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        heldBy: 'session:unapproved',
+    ))->toThrow(\\Illuminate\\Database\\Eloquent\\ModelNotFoundException::class);
+
+    expect(SeatHold::query()->count())->toBe(0);
+});
