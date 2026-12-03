@@ -45,7 +45,7 @@ class HomePage extends Component
 
         $totalTrips = \Modules\Operations\Models\Trip::query()->count();
         $totalStations = Station::query()->where('is_active', true)->count();
-        $totalRoutes = Route::query()->whereHas('tenant', fn ($tenantQuery) => $tenantQuery->marketplacePublishable())->where('is_active', true)->count();
+        $totalRoutes = Route::query()->whereIn('tenant_id', Tenant::marketplacePublishableQuery()->select('id'))->where('is_active', true)->count();
         $totalBookings = \Modules\Booking\Models\Booking::query()->count();
 
         return view('website::livewire.home-page', [
