@@ -125,3 +125,27 @@ Order is deliberate: establish safe operational foundations before changing mone
 This is a repository-based audit, not a live penetration test, production infrastructure inspection, legal opinion, or operational validation with bus operators. Some results are inferred from documented implementation and code paths; they are labelled unverified where a full trace was not completed. Historical audit reports are dated and may not describe the current deployment or all current code.
 
 **Decision:** Preserve the existing platform. Do not rewrite. Proceed with a focused current-head security/marketplace gap pass, then implement isolated, testable work packages. The first production-impacting change must be reviewed against the financial and booking invariants.
+
+
+## 9. CI execution findings — 2026-12-03
+
+A GitHub Actions push run was observed for the audit commit (`afce24ab7dabebb980ca375102d54baa7f15e306`, run #8). This is fresh execution evidence, distinct from historical reports.
+
+| Job | Observed result | Root cause / implication |
+|---|---|---|
+| Frontend build | Failed | Vite could not resolve `vendor/filament/filament/resources/css/theme.css`: frontend job ran `npm ci` and `npm run build` without installing Composer dependencies. |
+| Browser E2E | Failed during app preparation | `php artisan migrate` inherited PostgreSQL settings from `.env.example` but the job had no PostgreSQL service. SQLite was only set on later steps, after migration. |
+| PostgreSQL migrations | Failed | A migration invalidated cache and attempted Redis access; the job had no Redis service and did not isolate `CACHE_STORE`. |
+| Dependency installation | Completed with warnings | npm reported 11 vulnerabilities (3 moderate, 6 high, 2 critical); Composer reported 80 advisories affecting 21 packages. These are counts from install output, not a triaged vulnerability report. |
+| Quality / coverage | Still running when inspected | No pass/fail conclusion was available at inspection time. |
+
+### CI changes committed after observing the failures
+
+Two narrowly scoped workflow corrections were committed to `main`:
+
+- `6660c2852dd23ca218bab8a05c02fd5e810263ea` — install PHP/Filament dependencies before the frontend build.
+- `5b2323b646b5c12f0e5264d3d66d6fe187b6afa8` — isolate cache/session/queue for PostgreSQL migrations and set the E2E job to use its SQLite database from the start.
+
+**Verification limitation:** GitHub Actions did not expose a new run for these later commits during this audit, so these workflow changes are committed but not yet verified by a subsequent run. Do not mark CI green until a run on the updated `main` head completes.
+
+**Dependency security follow-up:** do not run blanket `npm audit fix --force` or Composer updates. First capture full advisory details, map each vulnerable package to runtime/build usage, check available patched versions against Laravel 12 / Filament 5 / Vite 7, and update in small lockfile-only increments with the complete test matrix.
