@@ -13,6 +13,7 @@ use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Events\BookingCreated;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Services\BookingReferenceAllocator;
+use Modules\Booking\Services\BookingQrCredential;
 use Modules\Finance\Actions\RedeemCouponAction;
 use Modules\Finance\Services\TaxCalculator;
 use Modules\Finance\Services\WalletService;
@@ -28,6 +29,7 @@ class CreateBookingAction
         private readonly RedeemCouponAction $redeemCoupon,
         private readonly TaxCalculator $taxCalculator,
         private readonly BookingReferenceAllocator $referenceAllocator,
+        private readonly BookingQrCredential $qrCredential,
     ) {
     }
 
@@ -264,21 +266,8 @@ class CreateBookingAction
             // See Modules\Booking\Services\BookingReferenceAllocator.
             $referenceNumber = $this->referenceAllocator->allocate($tenantId);
 
-            // ── Generate QR code (base64-encoded JSON payload) ───────
-            $qrPayload = json_encode([
-                'ref' => $referenceNumber,
-                'trip' => $tripId,
-                'seat' => $seatId,
-                'from' => $fromStopSequence,
-                'to' => $toStopSequence,
-                'ts' => Carbon::now()->toIso8601String(),
-            ]);
-
-            // Operator-managed marketplace bookings receive a QR only after
-            // an authorized operator accepts the request.
-            $qrCode = $paymentMethod === 'operator_cash'
-                ? ''
-                : base64_encode((string) $qrPayload);
+            // QR credentials are issued only after the booking row exists.
+            // Operator-managed bookings receive one after operator acceptance.
 
             // ── Create the booking ─────────────────────────────────
             $booking = Booking::query()->create([
@@ -291,7 +280,7 @@ class CreateBookingAction
                 'from_stop_sequence' => $fromStopSequence,
                 'to_stop_sequence' => $toStopSequence,
                 'reference_number' => $referenceNumber,
-                'qr_code' => $qrCode,
+                'qr_code' => '',
                 'status' => BookingStatus::Pending,
                 'confirmation_mode' => $paymentMethod === 'operator_cash' ? 'operator' : 'legacy',
                 'operator_confirmation_status' => $paymentMethod === 'operator_cash' ? 'pending' : null,
@@ -313,6 +302,14 @@ class CreateBookingAction
                 'booked_by' => $bookedBy,
                 'sales_agent_id' => $salesAgentId,
             ]);
+
+            // Issue a signed per-booking credential for immediately confirmed
+            // legacy/internal flows. Operator-managed requests remain QR-less
+            // until the operator accepts them.
+            if ($paymentMethod !== 'operator_cash') {
+                $this->qrCredential->issue($booking);
+                $booking->save();
+            }
 
             // ── Fire BookingCreated event ─────────────────────────
             BookingCreated::dispatch(
