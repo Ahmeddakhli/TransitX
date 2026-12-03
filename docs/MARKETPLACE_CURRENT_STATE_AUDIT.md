@@ -149,3 +149,43 @@ Two narrowly scoped workflow corrections were committed to `main`:
 **Verification limitation:** GitHub Actions did not expose a new run for these later commits during this audit, so these workflow changes are committed but not yet verified by a subsequent run. Do not mark CI green until a run on the updated `main` head completes.
 
 **Dependency security follow-up:** do not run blanket `npm audit fix --force` or Composer updates. First capture full advisory details, map each vulnerable package to runtime/build usage, check available patched versions against Laravel 12 / Filament 5 / Vite 7, and update in small lockfile-only increments with the complete test matrix.
+
+
+## 10. CI run #12 follow-up — 2026-12-03
+
+The first CI workflow fixes were followed by a new push run on commit
+`20901ae1fec40861d0460a9a33277612ba6c13ef` (run #12,
+`47008799225`). The run completed with **failure**; the job-level evidence
+shows:
+
+| Job | Result | Observed failure |
+|---|---|---|
+| Frontend build | Passed | Composer/Filament dependencies were available before Vite. |
+| Pint | Passed | No style failure. |
+| PHPStan level 8 | Passed | No static-analysis failure. |
+| SQLite suite | Failed | 421 failed / 23 passed; repeated `MissingAppKeyException` because CI did not provide `APP_KEY`. |
+| PostgreSQL suite | Failed | 387 failed / 520 passed / 1 skipped; repeated Meilisearch connection failures while test setup/fixtures indexed stations against `127.0.0.1:7700`. |
+| Browser E2E | Failed during preparation | Geography seeding attempted Meilisearch at `127.0.0.1:7700`; browser and accessibility steps were skipped. |
+| Coverage | Failed | Same missing application key blocked tests before meaningful coverage measurement. |
+
+### CI environment correction committed
+
+Commit `51752d7052341c1e13997643e120d241b97de7b8` adds two workflow-wide,
+CI-only environment values:
+
+- A deterministic 32-byte `APP_KEY` for ephemeral test execution. It is not
+  a production secret and must never be copied into a deployed environment.
+- `SCOUT_DRIVER=collection`, so automated tests use Scout's in-process
+  collection driver instead of requiring a Meilisearch daemon for unrelated
+  application tests and database seeders.
+
+The workflow file was re-fetched from GitHub and the new values were verified
+on `main`. At the time this audit update was written, GitHub had not yet
+reported a push run for this commit. Therefore this is a **committed
+remediation awaiting CI verification**, not a claimed green build.
+
+The PostgreSQL log also contains expected duplicate-key messages from tests
+exercising notification deduplication; those log lines alone are not evidence
+of a failing production invariant. Reassess the test summary after the
+environment correction before treating them as defects.
+
