@@ -19,7 +19,6 @@ use Modules\Organization\Enums\TenantStatus;
  * @property int $platform_fee_value
  * @property TenantStatus $status
  * @property MarketplaceApprovalStatus $marketplace_status
- * @property MarketplaceApprovalStatus $marketplace_status
  * @property Carbon|null $trial_ends_at
  */
 class Tenant extends BaseModel
@@ -43,7 +42,6 @@ class Tenant extends BaseModel
     {
         return [
             'status' => TenantStatus::class,
-            'marketplace_status' => MarketplaceApprovalStatus::class,
             'marketplace_status' => MarketplaceApprovalStatus::class,
             'trial_ends_at' => 'date',
             'platform_fee_value' => 'integer',
