@@ -39,7 +39,8 @@ class BookingPaymentController extends Controller
             'method' => 'required|string|in:cash',
         ]);
 
-        $result = DB::transaction(function () use ($id, $validated, $user): array {
+        try {
+            $result = DB::transaction(function () use ($id, $validated, $user): array {
             $booking = Booking::query()->lockForUpdate()->findOrFail($id);
             $isMarketplaceCash = $booking->payment_method === 'operator_cash'
                 && $booking->confirmation_mode === 'operator';
@@ -106,7 +107,10 @@ class BookingPaymentController extends Controller
                 'installment' => $installment,
                 'booking' => $booking->fresh() ?? $booking,
             ];
-        });
+            });
+        } catch (\\DomainException $exception) {
+            return $this->respondError($exception->getMessage(), 409);
+        }
 
         /** @var Booking $freshBooking */
         $freshBooking = $result['booking'];
