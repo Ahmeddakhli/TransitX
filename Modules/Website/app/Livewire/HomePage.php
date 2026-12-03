@@ -49,7 +49,9 @@ class HomePage extends Component
             ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
             ->where('is_active', true)
             ->count();
-        $totalBookings = \Modules\Booking\Models\Booking::query()->count();
+        $totalBookings = \Modules\Booking\Models\Booking::query()
+            ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
+            ->count();
 
         return view('website::livewire.home-page', [
             'featuredBlogs' => $featuredBlogs,
