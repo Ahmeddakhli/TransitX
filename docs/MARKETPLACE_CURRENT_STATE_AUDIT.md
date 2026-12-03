@@ -29,7 +29,7 @@ The most important mismatch is financial: the current booking implementation is 
 | Operator trip maintenance | Company panel, trips, routes, stations, vehicles and staff resources exist. | Implemented for tenant operations; public supply publishing workflow unverified |
 | Passenger payment | Wallet and pay-later are supported in current checkout; checkout validation explicitly permits `wallet,pay_later`. | Implemented, but conflicts with approved MVP payment model |
 | Direct-to-operator payment | No verified flow found for passenger payment directly to the operator with TransitX outside the funds path. | Missing |
-| Marketplace commission | Existing sales-agent commissions and finance ledger are documented; marketplace commission on completed journeys under signed operator terms is not established. | Partial / unverified |
+| Marketplace commission | Per-tenant fixed/percentage fee is snapshotted on each booking; platform commission report aggregates confirmed/boarded/completed bookings. No receivable/settlement ledger or operator reconciliation flow was evidenced. | Implemented calculation/report; settlement partial / unverified |
 | QR ticket | Digital QR ticket and online boarding flow are present. | Implemented; security and replay controls require current verification |
 | QR cryptographic protection | 2026-09-12 report marked unsigned QR as open; later report must be reconciled against current code before pilot. | Unverified / potential blocker |
 | Cancellations | Staff cancellation and refund flows exist. 2026-09-19 audit reports passenger self-cancellation missing from web. | Partial |
@@ -236,4 +236,30 @@ The current code was traced beyond the historical reports:
 but it means public marketplace queries must explicitly constrain visibility
 to active, approved, publishable supply. Do not remove the scope or assume it
 automatically filters public pages.
+
+
+
+## 12. Platform commission — code-level refinement
+
+The earlier gap row understated what already exists. Current code inspection
+found:
+
+- `Tenant::platformFeeFor()` calculates a fixed amount per passenger or a
+  percentage in basis points, rounded half up and capped at the ticket total.
+- `CreateBookingAction` snapshots that value into `bookings.platform_fee`
+  at booking creation.
+- `PlatformCommissionReport` aggregates the snapshot for confirmed, boarded
+  and completed bookings, excludes pending/cancelled/refunded bookings, and
+  attributes the fee to the booking creation period.
+- `PlatformCommissionTest` covers percentage/fixed calculations, snapshot
+  immutability after rate changes, report inclusion/exclusion and platform
+  admin access.
+
+This is a real platform-fee calculation and reporting foundation. It is **not
+yet evidence of a complete marketplace receivable/settlement process**:
+the inspected report aggregates amounts but does not create a payable ledger,
+invoice, operator statement, collection/reconciliation record, or dispute
+workflow. It also currently sits inside the wallet-funded booking flow, not
+the approved direct-to-operator payment model. Keep the fee calculation, but
+do not treat the aggregate report as proof that commission has been collected.
 
