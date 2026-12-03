@@ -337,7 +337,7 @@ class BookingsTable
                             ->required()
                             ->maxLength(500),
                     ])
-                    ->visible(fn (Booking $record): bool => $record->status->canTransitionTo(BookingStatus::Cancelled)
+                    ->visible(fn (Booking $record): bool => in_array($record->status, [BookingStatus::Pending, BookingStatus::Confirmed], true)
                         && self::canManageTickets())
                     ->action(function (Booking $record, array $data): void {
                         try {
