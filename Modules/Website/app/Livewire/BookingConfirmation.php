@@ -72,6 +72,8 @@ class BookingConfirmation extends Component
             'operator_confirmation_status' => $bookingModel->operator_confirmation_status,
             'operator_confirmation_due_at' => $bookingModel->operator_confirmation_due_at?->format('Y-m-d H:i'),
             'fare_amount' => $bookingModel->fare_amount,
+            'paid_amount' => $bookingModel->paid_amount,
+            'payment_collection_status' => $bookingModel->payment_collection_status,
             'passenger_name' => $bookingModel->passenger?->user->name ?? 'N/A',
             'trip_route' => $bookingModel->trip?->route->name ?? 'N/A',
             'trip_departure' => $bookingModel->trip?->scheduled_departure?->format('Y-m-d H:i') ?? 'N/A',
@@ -106,6 +108,6 @@ class BookingConfirmation extends Component
     public function render(): View
     {
         return view('website::livewire.booking-confirmation')
-            ->title(__('Booking Confirmed'));
+            ->title($this->booking['status'] === 'confirmed' ? __('Booking Confirmed') : __('Waiting for operator confirmation'));
     }
 }
