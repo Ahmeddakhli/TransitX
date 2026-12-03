@@ -889,5 +889,11 @@
     "Trial ends at": "Trial ends at",
     "Created at": "Created at",
     "Updated at": "Updated at",
-    "Find Ticket": "Find Ticket"
+    "Find Ticket": "Find Ticket",
+    "Marketplace approval": "Marketplace approval",
+    "Marketplace review reason": "Marketplace review reason",
+    "Draft": "Draft",
+    "Pending review": "Pending review",
+    "Approved": "Approved",
+    "Rejected": "Rejected"
 }
