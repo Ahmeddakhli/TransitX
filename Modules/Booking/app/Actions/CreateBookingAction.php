@@ -6,6 +6,7 @@ namespace Modules\Booking\Actions;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Booking\Enums\BookingChannel;
 use Modules\Booking\Enums\BookingStatus;
@@ -76,6 +77,14 @@ class CreateBookingAction
         ?int $roundTripDiscountPercent = null,
         BookingChannel $channel = BookingChannel::Marketplace,
     ): Booking {
+        if (! Str::isUuid($tripId)
+            || ! Str::isUuid($passengerId)
+            || ! Str::isUuid($seatId)
+            || ! Str::isUuid($pickupStopId)
+            || ! Str::isUuid($dropoffStopId)) {
+            throw new InvalidArgumentException('Valid trip, passenger, seat and stop identifiers are required.');
+        }
+
         return DB::transaction(function () use (
             $tripId,
             $passengerId,
