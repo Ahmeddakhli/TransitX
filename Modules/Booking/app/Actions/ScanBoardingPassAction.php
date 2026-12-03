@@ -11,10 +11,15 @@ use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\PaymentInstallment;
+use Modules\Booking\Services\BookingQrCredential;
 use Modules\Organization\Models\Scopes\TenantOwnedScope;
 
 class ScanBoardingPassAction
 {
+    public function __construct(private readonly BookingQrCredential $qrCredential)
+    {
+    }
+
     public const BOARDED = 'boarded';
 
     public const ALIGHTED = 'alighted';
@@ -42,14 +47,20 @@ class ScanBoardingPassAction
         string $code,
         bool $cashCollected = false,
         ?User $actor = null,
+        bool $manualReference = false,
     ): array {
-        $reference = $this->referenceFrom($code);
+        $credential = $this->qrCredential->decode($code);
+        $reference = $credential['reference'] ?? ($manualReference ? $this->manualReferenceFrom($code) : $this->referenceFrom($code));
 
-        if ($reference === null) {
+        if ($reference === null || ($manualReference && $credential !== null)) {
             return ['outcome' => self::NOT_FOUND, 'booking' => null];
         }
 
-        return DB::transaction(function () use ($tripId, $reference, $cashCollected, $actor): array {
+        if ($manualReference && $actor === null) {
+            abort(403, 'Manual ticket lookup requires an authenticated assigned driver.');
+        }
+
+        return DB::transaction(function () use ($tripId, $reference, $cashCollected, $actor, $manualReference, $credential): array {
             /** @var Booking|null $booking */
             $booking = Booking::query()
                 ->withoutGlobalScope(TenantOwnedScope::class)
@@ -60,6 +71,27 @@ class ScanBoardingPassAction
 
             if ($booking === null) {
                 return ['outcome' => self::NOT_FOUND, 'booking' => null];
+            }
+
+            if ($credential !== null && ! $this->qrCredential->verifyForBooking($code, $booking)) {
+                return ['outcome' => self::NOT_FOUND, 'booking' => null];
+            }
+
+            if ($booking->payment_method === 'operator_cash' && $credential === null && ! $manualReference) {
+                return ['outcome' => self::NOT_FOUND, 'booking' => null];
+            }
+
+            if ($manualReference) {
+                $this->assertAssignedDriver($booking, $actor);
+                DB::table('booking_manual_boarding_logs')->insert([
+                    'id' => (string) str()->uuid(),
+                    'booking_id' => $booking->id,
+                    'tenant_id' => $booking->tenant_id,
+                    'trip_id' => $booking->trip_id,
+                    'actor_user_id' => $actor?->getKey(),
+                    'reason' => 'Assigned driver manually entered and confirmed the booking reference.',
+                    'created_at' => now(),
+                ]);
             }
 
             $now = Carbon::now()->toDateTimeString();
@@ -196,6 +228,13 @@ class ScanBoardingPassAction
         $booking->save();
     }
 
+    private function manualReferenceFrom(string $code): ?string
+    {
+        $reference = mb_strtoupper(trim($code));
+
+        return preg_match('/^TX-BK-\d{8}-\d{4}$/', $reference) === 1 ? $reference : null;
+    }
+
     private function referenceFrom(string $code): ?string
     {
         $code = trim($code);
@@ -204,18 +243,24 @@ class ScanBoardingPassAction
             return null;
         }
 
-        foreach ([base64_decode($code, true), $code] as $candidate) {
-            if (! is_string($candidate)) {
-                continue;
-            }
+        $decoded = base64_decode($code, true);
+        $candidate = is_string($decoded) ? $decoded : $code;
+        $json = json_decode($candidate, true);
 
-            $json = json_decode($candidate, true);
-
-            if (is_array($json) && is_string($json['ref'] ?? null) && $json['ref'] !== '') {
-                return $json['ref'];
-            }
+        if (! is_array($json)) {
+            return null;
         }
 
-        return mb_strtoupper($code);
+        // A signed credential must never fall back to an unsigned reference
+        // when its signature, version, or token is malformed.
+        if (array_key_exists('booking_id', $json)
+            || array_key_exists('signature', $json)
+            || array_key_exists('token', $json)) {
+            return null;
+        }
+
+        return is_string($json['ref'] ?? null) && $json['ref'] !== ''
+            ? mb_strtoupper($json['ref'])
+            : null;
     }
 }
