@@ -1,0 +1,127 @@
+# TransitX Marketplace — Current-State Audit
+
+**Audit prepared:** 2026-12-03  
+**Repository inspected:** `Ahmeddakhli/TransitX`, default branch `main`  
+**Method:** read-only inspection of repository files, product specifications, actions, routes, security reports, CI configuration and test documentation through GitHub.  
+**Execution boundary:** no application code was run in this audit; no deployment, provider, database, or live-operator access was available. Historical test/audit results below are attributed to their dated reports, not represented as freshly rerun.
+
+## 1. Executive result
+
+**Status: NOT PILOT-READY — product foundation exists; commercial marketplace alignment and deployment/security gates remain.**
+
+The repository already contains a substantial Laravel modular monolith and passenger booking funnel. Rebuilding it would be wasteful. The right path is to adapt and constrain existing capabilities around the approved TransitX marketplace model, then verify the actual deployment.
+
+The most important mismatch is financial: the current booking implementation is built around passenger wallets, wallet debits, operator finance and refund-to-wallet flows. The approved marketplace MVP requires the passenger to pay the operator directly, with TransitX not holding ticket funds. This is an architectural/business-flow conflict, not a cosmetic configuration change.
+
+## 2. Evidence and confidence
+
+| Area | Current-state finding | Status |
+|---|---|---|
+| Repository / framework | Laravel 12, PHP target 8.4, PostgreSQL, Redis, Filament 5, Livewire, 15 domain modules are documented and present in manifests/docs. | Implemented |
+| Public passenger entry | Localized public website and booking routes exist. | Implemented |
+| Trip search | BookingSearch searches route stops and dates; route results include fare, seat count and departure data. | Implemented; marketplace discovery details need verification |
+| Direct trip booking | Booking funnel, seat selection, checkout and booking action exist. | Implemented; compatibility with MVP inventory model unverified |
+| Seat concurrency | Booking action uses transaction/row locking and segment overlap checks; historical audit reports concurrency tests. | Implemented; latest code not freshly executed |
+| Seat holds | Checkout invokes CreateHoldAction and stores hold IDs/expiry; historical audit describes wiring the previously unused hold flow. | Implemented; operational expiry worker must be checked in deployment |
+| Passenger registration | Public registration/login and passenger identity flows are present in the feature inventory. | Implemented; production SMS/OTP infrastructure required |
+| Operator self-onboarding | Existing product specification describes platform-admin tenant provisioning and company setup. No evidence yet of a complete public operator application → document review → approval workflow. | Partial / unverified |
+| Operator verification | Marketplace decision requires TransitX review before publishing. No verified implementation evidence found in inspected files. | Missing / unverified |
+| Operator trip maintenance | Company panel, trips, routes, stations, vehicles and staff resources exist. | Implemented for tenant operations; public supply publishing workflow unverified |
+| Passenger payment | Wallet and pay-later are supported in current checkout; checkout validation explicitly permits `wallet,pay_later`. | Implemented, but conflicts with approved MVP payment model |
+| Direct-to-operator payment | No verified flow found for passenger payment directly to the operator with TransitX outside the funds path. | Missing |
+| Marketplace commission | Existing sales-agent commissions and finance ledger are documented; marketplace commission on completed journeys under signed operator terms is not established. | Partial / unverified |
+| QR ticket | Digital QR ticket and online boarding flow are present. | Implemented; security and replay controls require current verification |
+| QR cryptographic protection | 2026-09-12 report marked unsigned QR as open; later report must be reconciled against current code before pilot. | Unverified / potential blocker |
+| Cancellations | Staff cancellation and refund flows exist. 2026-09-19 audit reports passenger self-cancellation missing from web. | Partial |
+| Support / disputes | Contact and support surfaces exist; shared responsibility and escalation process per operator agreement are not evidenced. | Partial / business process missing |
+| Ratings | Rating feature and booking ownership checks are documented. | Implemented; post-completion-only policy requires code-level verification |
+| Tenant isolation | Global tenant scope, resource query restrictions and policies are documented; historic regression work exists. | Implemented historically; must be revalidated on current head |
+| CI | GitHub Actions workflow includes Pint, PHPStan, SQLite tests, PostgreSQL/PostGIS, frontend build, E2E and accessibility checks. | Implemented; current run status not verified |
+| Coverage gate | Workflow describes 80% target but coverage job is `continue-on-error: true`; 2026-09-19 audit reported coverage gap. | Partial / non-blocking |
+| Production infrastructure | 2026-09-19 readiness audit reports missing PostGIS in production image, missing Reverb container, demo map/geocoding/routing servers, and empty Horizon allow-list. | Blocking per historical audit; current deployment unverified |
+| Legal / permits / operator agreements | No evidence of completed Egyptian legal review, permits, signed operator terms or verified operator supply. | Missing evidence; business launch blocker |
+
+## 3. Critical mismatches with the approved marketplace MVP
+
+### C-01 — Money flow (highest priority)
+
+Current `CreateBookingAction` injects `WalletService`, and its documented contract debits the passenger wallet. `SettleBookingPaymentAction` explicitly explains that card payments credit a wallet and immediately spend it. Passenger documentation describes wallet refunds.
+
+This is incompatible with the approved MVP model: passenger pays the operator directly; TransitX does not collect or hold ticket funds. Do not remove wallet/payment code blindly. First map all booking methods, webhook transitions, refunds, accounting ledgers, taxes, cancellation paths and operator settlement assumptions. Then design a separate marketplace payment mode and migration/compatibility plan.
+
+### C-02 — Operator onboarding and verification
+
+Existing tenant provisioning is an internal platform-admin/company setup flow. The approved model needs an operator application, evidence/document capture, manual review, approval/rejection, audit trail, and only then public supply publication. This end-to-end workflow has not been demonstrated.
+
+### C-03 — Inventory authority and instant confirmation
+
+The existing system manages seats internally and supports seat holds. The marketplace model allows instant confirmation only when reliable inventory evidence exists. For operators who also sell through counters, phone/WhatsApp, or other platforms, TransitX cannot promise no double-selling without an authoritative sync or a deliberately reserved allocation. The product must support a pending/manual path for these operators.
+
+### C-04 — Public tracking privacy
+
+The 2026-09-19 security report identifies unauthenticated live-location access and anonymous booking-confirmation PII as business-decision findings. The approved marketplace MVP does not require public live tracking. These surfaces should be disabled or access-restricted for pilot unless a documented privacy decision and security review explicitly accepts the risk.
+
+### C-05 — QR integrity
+
+An earlier security audit identified an unsigned, forgeable boarding QR. The later security report focuses on other findings and does not by itself prove this QR issue was fixed. Inspect current QR creation and validation code, then require signature/MAC, expiry/booking binding, one-time or idempotent boarding, and replay tests before issuing live tickets.
+
+## 4. Security and release gates
+
+The latest detailed readiness/security documents inspected are dated 2026-09-19. They report historical test results (653 passing tests on the PostgreSQL/PostGIS baseline and clean PHPStan level 8), but they are not a current CI result.
+
+The 2026-09-19 readiness report listed these production blockers:
+1. Production PostgreSQL image lacked PostGIS.
+2. Reverb had no production container despite production configuration selecting it.
+3. Maps/geocoding/routing defaulted to public demo services unsuitable for production.
+4. Horizon allow-list was empty, preventing queue visibility.
+
+The same report documented unauthenticated public live-location access and UTC reporting without a per-tenant timezone. The security report also listed anonymous booking-confirmation PII as requiring a business decision.
+
+**Pilot gate:** verify current deployment configuration and environment, close or explicitly accept security findings, verify QR integrity, and demonstrate queue/expiry behavior in the actual deployment. Do not rely on historical green test counts as proof of current readiness.
+
+## 5. Minimal implementation path
+
+Order is deliberate: establish safe operational foundations before changing money or taking real bookings.
+
+| Order | Work package | Scope | Exit evidence |
+|---|---|---|---|
+| 0 | Baseline and branch safety | Confirm current default branch/head, working CI status, latest audit docs and any active changes. | Reproducible baseline and current commit SHA |
+| 1 | Pilot-safe security | Inspect/fix QR signing and validation; restrict live tracking and confirmation PII; verify tenant and booking ownership; check public endpoints and rate limits. | Focused regression tests on PostgreSQL and browser |
+| 2 | Operator supply readiness | Define operator application, verification status machine, required documents, approval audit trail and publish gate. Reuse tenant/company models where safe. | Approved operator can publish; unapproved operator cannot |
+| 3 | Marketplace discovery | Verify origin/destination/date search across approved operators, compare results, route pages and direct-trip-only constraints. | Public passenger can discover eligible verified operator trips |
+| 4 | Inventory / booking modes | Define inventory authority per operator; instant only with authoritative stock; otherwise pending/manual with explicit operator confirmation and expiry. | Concurrency and double-sale tests plus operator workflow |
+| 5 | Direct payment + commission | Introduce direct-to-operator payment evidence/recording without TransitX custody; define completed-journey commission ledger and reconciliation. Keep existing wallet path isolated until migration is proven. | End-to-end accounting invariants and signed commercial terms |
+| 6 | Ticket and fulfilment | Signed QR, online scan validation, replay protection, boarding state, cancellation/no-show/dispute workflows. | Full passenger/operator journey tests |
+| 7 | Deployment and pilot | Fix PostGIS/Reverb/maps/queues as applicable to selected MVP; configure monitoring, backups, rollback, privacy/legal notices and support. | Production-like rehearsal and explicit go/no-go checklist |
+
+## 6. Explicit do-not-touch list until impact analysis
+
+- Do not delete or rewrite wallet, payment gateway, refund, tax, or ledger modules.
+- Do not migrate existing booking/payment records or alter financial state transitions.
+- Do not remove tenant scoping or global model scopes to make public search easier.
+- Do not expose passenger manifests, phone numbers, or live passenger locations publicly.
+- Do not promise instant seat confirmation for operators without reliable inventory authority.
+- Do not activate real payments, onboard real operators, or publish live routes before legal/commercial and deployment gates are met.
+
+## 7. Files inspected
+
+- `FINAL_AUDIT.md`
+- `docs/AUDIT-2026-09-19.md`
+- `docs/SECURITY_AUDIT.md`
+- `docs/security/security-audit.md`
+- `docs/architecture.md`
+- `docs/OPEN_QUESTIONS.md`
+- `composer.json`, `package.json`, `phpunit.xml`, `.github/workflows/ci.yml`
+- `Modules/Website/routes/web.php`
+- `Modules/Website/app/Livewire/BookingSearch.php`
+- `Modules/Website/app/Livewire/Checkout.php`
+- `Modules/Booking/app/Actions/CreateBookingAction.php`
+- `Modules/Finance/app/Actions/SettleBookingPaymentAction.php`
+- `specs/001-transitx-platform-specification/tasks.md`
+- `docs/user/passenger.md`
+
+## 8. Audit limitations
+
+This is a repository-based audit, not a live penetration test, production infrastructure inspection, legal opinion, or operational validation with bus operators. Some results are inferred from documented implementation and code paths; they are labelled unverified where a full trace was not completed. Historical audit reports are dated and may not describe the current deployment or all current code.
+
+**Decision:** Preserve the existing platform. Do not rewrite. Proceed with a focused current-head security/marketplace gap pass, then implement isolated, testable work packages. The first production-impacting change must be reviewed against the financial and booking invariants.
