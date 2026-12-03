@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Notifications\Listeners;
 
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Support\Facades\Notification;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
@@ -14,7 +14,7 @@ use Modules\Notifications\Notifications\BookingConfirmation;
  * When a booking is confirmed, send a push + email notification to the
  * passenger with booking reference, seat, departure time, and route details.
  */
-class SendBookingConfirmationListener implements ShouldQueue
+class SendBookingConfirmationListener implements ShouldQueueAfterCommit
 {
     /**
      * The name of the queue the listener should be sent to.
