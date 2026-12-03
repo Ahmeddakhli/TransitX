@@ -216,7 +216,7 @@ it('still reports an unknown reference as not found', function (): void {
 
 
 it('does not expose passenger identity or contact details on the public confirmation page', function (): void {
-    $fixture = tenantBookingFixture('confirmation-privacy');
+    $fixture = tenantBookingFixture('privacy');
     $booking = bookFixtureSeat($fixture);
 
     $component = Livewire::test(BookingConfirmation::class, ['bookingId' => $booking->id]);
