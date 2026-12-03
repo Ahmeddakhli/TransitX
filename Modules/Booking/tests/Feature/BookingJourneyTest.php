@@ -217,6 +217,7 @@ test('full booking journey via API', function (): void {
         ->postJson("/api/v1/bookings/{$booking['id']}/payments", [
             'amount' => $booking['total_amount'],
             'method' => 'cash',
+            'idempotency_key' => (string) \\Illuminate\\Support\\Str::uuid(),
         ]);
 
     $cashResponse->assertCreated()
