@@ -189,3 +189,51 @@ exercising notification deduplication; those log lines alone are not evidence
 of a failing production invariant. Reassess the test summary after the
 environment correction before treating them as defects.
 
+
+
+## 11. Current-head security trace — QR and public confirmation
+
+The current code was traced beyond the historical reports:
+
+### QR / boarding path
+
+- `CreateBookingAction` creates `qr_code` as Base64-encoded JSON containing
+  the booking reference, trip, seat, segment sequence and timestamp. No
+  signature or MAC is applied at creation.
+- `BookingConfirmation` embeds the stored QR payload in an SVG QR image.
+- The current API boarding endpoint is
+  `POST /api/v1/bookings/{id}/board`; it receives a booking ID in the URL,
+  not the QR payload. Its route is inside `auth:sanctum`,
+  `tenant.scope` and `tenant.operational`. The controller checks that the
+  caller is the booking owner, the assigned driver, or authorized company
+  operations staff, and only accepts `confirmed` bookings.
+- Therefore the unsigned QR is **not itself accepted as a boarding credential
+  by this inspected API path**. The QR remains readable and forgeable, and the
+  actual mobile scanner-to-API integration has not been traced end to end.
+  Do not claim cryptographic QR verification exists. Before pilot, define the
+  scanner contract and add a signed, booking-bound token or prove the scanner
+  obtains a booking ID through an authenticated and authorized flow; test
+  duplicate/replayed scans and idempotent boarding.
+
+### Public booking confirmation / passenger data
+
+- The route `/{locale}/booking/confirmation/{bookingId}` is outside the
+  authenticated route group in `Modules/Website/routes/web.php`.
+- `BookingConfirmation::mount()` loads a booking by its ID and places
+  passenger name, email, phone, route, departure, arrival, seat and station
+  details into public Livewire component state.
+- This confirms the historical report's public-confirmation PII concern is
+  still relevant on the inspected code path. The route uses a booking ID as
+  the lookup key and no owner/contact proof is visible in the component.
+  Treat this as a **pilot-blocking privacy/security issue** until a safe
+  guest receipt token with expiry/rotation or authenticated owner check is
+  implemented and tested. Do not assume UUID opacity is authorization.
+
+### Tenant scope caveat
+
+`TenantOwnedScope` intentionally leaves queries unscoped when no
+`currentTenant` is bound. That behavior supports console/platform operations,
+but it means public marketplace queries must explicitly constrain visibility
+to active, approved, publishable supply. Do not remove the scope or assume it
+automatically filters public pages.
+
