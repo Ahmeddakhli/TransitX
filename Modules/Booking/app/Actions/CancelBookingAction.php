@@ -287,7 +287,7 @@ class CancelBookingAction
 
             // Provider refunds are asynchronous. A submitted or rejected
             // refund is NOT proof that money reached the passenger.
-            if ($refundedPayment->status === PaymentStatus::Refunded
+            if (in_array($refundedPayment->status, [PaymentStatus::Refunded, PaymentStatus::PartiallyRefunded], true)
                 && $refundedPayment->refunded_amount >= $booking->total_amount) {
                 $booking->refunded_amount = min($booking->total_amount, $refundedPayment->refunded_amount);
                 $booking->transitionStatus(BookingStatus::Refunded);
@@ -315,6 +315,8 @@ class CancelBookingAction
                 $booking->save();
             }
         } catch (\Throwable $e) {
+            $booking->payment_collection_status = 'refund_failed';
+            $booking->save();
             Log::error('Provider refund failed for cancelled booking', [
                 'booking_id' => $booking->getKey(),
                 'payment_id' => $payment->getKey(),
