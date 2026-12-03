@@ -918,5 +918,7 @@
     "Could not accept booking request": "Could not accept booking request",
     "Reject booking request": "Reject booking request",
     "Booking request rejected": "Booking request rejected",
-    "Could not reject booking request": "Could not reject booking request"
+    "Could not reject booking request": "Could not reject booking request",
+    "Awaiting operator confirmation": "Awaiting operator confirmation",
+    "The operator has not accepted this booking yet.": "The operator has not accepted this booking yet."
 }
