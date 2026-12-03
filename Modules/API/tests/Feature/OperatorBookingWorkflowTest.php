@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Enums\BookingStatus;
@@ -11,6 +12,7 @@ use Modules\Booking\Jobs\ExpireOperatorBookingRequestsJob;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\PaymentInstallment;
 use Modules\Identity\Enums\RoleName;
+use Modules\Notifications\Notifications\OperatorBookingDecisionNotification;
 use Modules\Organization\Models\Employee;
 
 function createOperatorCashRequest(array $fixture): Booking
