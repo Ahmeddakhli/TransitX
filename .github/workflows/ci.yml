@@ -1,5 +1,11 @@
 name: CI
 
+# CI must be hermetic: no real application secret and no external search daemon.
+# The fixed key is test-only and must never be reused by a deployed environment.
+env:
+  APP_KEY: 0123456789abcdef0123456789abcdef
+  SCOUT_DRIVER: collection
+
 on:
   push:
     branches: [main, master]
