@@ -209,11 +209,18 @@ The current code was traced beyond the historical reports:
   operations staff, and only accepts `confirmed` bookings.
 - Therefore the unsigned QR is **not itself accepted as a boarding credential
   by this inspected API path**. The QR remains readable and forgeable, and the
-  actual mobile scanner-to-API integration has not been traced end to end.
-  Do not claim cryptographic QR verification exists. Before pilot, define the
-  scanner contract and add a signed, booking-bound token or prove the scanner
-  obtains a booking ID through an authenticated and authorized flow; test
-  duplicate/replayed scans and idempotent boarding.
+  mobile scanner-to-API path is now traced: `ManifestBloc` decodes the
+  Base64 JSON, extracts only `ref`, matches it against the driver's already
+  loaded trip manifest, then calls the board API with the matched booking ID.
+  The API requires an authenticated, authorized driver/staff/owner and only
+  boards a `confirmed` booking. A repeat scan is rejected after the first
+  transition. Therefore the QR is currently a **reference selector**, not a
+  bearer credential accepted by the server. It is still unsigned and forgeable:
+  a fabricated payload containing another passenger's valid reference on the
+  same trip can select that manifest entry. The driver UI must verify the
+  passenger/seat at boarding, or the QR should become a signed, booking-bound
+  token if possession of the ticket is intended to prove entitlement. Add
+  explicit forged-reference and duplicate-scan tests before pilot.
 
 ### Public booking confirmation / passenger data
 
@@ -362,4 +369,19 @@ the evidence inspected. Do not disable this feature solely because of the
 stale report. Confirm the current access regression tests in the pending CI
 run. This does not resolve the separate anonymous booking-confirmation page,
 which still exposes passenger contact details.
+
+
+
+### QR scanner trace completed
+
+The current Flutter `mobile/lib/features/driver/bloc/manifest_bloc.dart`
+confirms the end-to-end client behavior. `_extractReference()` accepts a bare
+`TX-BK-` reference or decodes Base64 JSON and reads only `ref`. It matches
+that reference against the current trip manifest, then calls
+`DriverRepository.board(passenger.bookingId)`. This closes the previous
+audit's "scanner integration unverified" gap. The security question is now
+narrower: the QR is not trusted as a server-side credential, but its unsigned
+reference can select a passenger in the driver's manifest. Operational
+identity/seat verification or a signed ticket token is needed to make that
+selection trustworthy.
 
