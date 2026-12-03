@@ -79,7 +79,7 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
         ->name('website.booking.checkout');
     // The booking UUID is not an access credential. The component verifies
     // a separate high-entropy, expiring guest receipt capability.
-    Route::get('/booking/confirmation/{bookingId}', \\Modules\\Website\\Livewire\\BookingConfirmation::class)
+    Route::get('/booking/confirmation/{bookingId}', \Modules\Website\Livewire\BookingConfirmation::class)
         ->middleware(['throttle:booking-funnel', 'cache.headers:private;no_store'])
         ->name('website.booking.confirmation');
     Route::get('/ticket/lookup', \Modules\Website\Livewire\TicketLookup::class)->name('website.ticket.lookup');
