@@ -30,7 +30,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $reference_number
  * @property string $qr_code
  * @property string|null $receipt_token_hash
- * @property \\Illuminate\\Support\\Carbon|null $receipt_token_expires_at
+ * @property \Illuminate\Support\Carbon|null $receipt_token_expires_at
  * @property BookingStatus $status
  * @property string $fare_type
  * @property int $fare_amount
