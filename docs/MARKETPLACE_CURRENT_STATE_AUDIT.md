@@ -388,3 +388,16 @@ reference can select a passenger in the driver's manifest. Operational
 identity/seat verification or a signed ticket token is needed to make that
 selection trustworthy.
 
+
+
+**Boarding replay/concurrency refinement:** the normal sequential replay is
+rejected because the API accepts only `confirmed` bookings and the first scan
+changes the state to `boarded`. However, the inspected controller reads the
+booking without `lockForUpdate()` and does not wrap the status check plus
+transition in a transaction. Two near-simultaneous board requests could both
+read `confirmed` before either writes. Treat sequential replay protection as
+implemented, but **concurrent idempotency as unverified/partial**. Use a
+transaction with row lock or a conditional atomic state transition and test
+two concurrent requests; do not claim exactly-once boarding from the client
+check alone.
+
