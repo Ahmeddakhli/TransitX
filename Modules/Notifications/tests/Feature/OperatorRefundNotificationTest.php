@@ -112,6 +112,8 @@ it('notifies the passenger after an operator reports or disputes a cash refund',
     $booking = paidOperatorCashBookingForRefundNotification($fixture);
     $staff = refundNotificationCounterStaff($fixture);
 
+    app()->instance('currentTenant', $fixture['tenant']);
+
     app(CancelBookingAction::class)->execute(
         bookingId: $booking->id,
         reason: 'Passenger cancellation before departure.',
