@@ -32,7 +32,7 @@ class CheckSeatAvailabilityTool implements Tool
         $fromStopSequence = (int) ($request['from_stop_sequence'] ?? 0);
         $toStopSequence = (int) ($request['to_stop_sequence'] ?? 0);
 
-        $trip = Trip::query()->with('route:id,name')->find($tripId);
+        $trip = Trip::query()->marketplacePublishable()->with('route:id,name')->find($tripId);
 
         if ($trip === null) {
             return json_encode(['error' => 'Trip not found.']) ?: throw new \RuntimeException('JSON encoding failed');
