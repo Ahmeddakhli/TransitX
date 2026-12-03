@@ -30,3 +30,4 @@ echo $booking->status, PHP_EOL;
 echo $booking->paid_amount, PHP_EOL;
 echo $booking->total_amount, PHP_EOL;
 echo $receipts, PHP_EOL;
+echo $booking->payment_collection_status, PHP_EOL;
