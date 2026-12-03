@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Laravel\Sanctum\Sanctum;
-use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Booking\Models\Booking;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
+use Laravel\Sanctum\Sanctum;
 
 it('hides pending marketplace operators from API search, seat maps, and direct booking', function (): void {
     $fixture = tenantBookingFixture('api-pending-supply');
