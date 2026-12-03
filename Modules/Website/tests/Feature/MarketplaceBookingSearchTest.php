@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Livewire\\Livewire;
-use Modules\\Operations\\Models\\Route;
-use Modules\\Organization\\Enums\\MarketplaceApprovalStatus;
-use Modules\\Organization\\Enums\\TenantStatus;
-use Modules\\Website\\Livewire\\BookingSearch;
-use Modules\\Booking\\Services\\TripMapDataService;
+use Livewire\Livewire;
+use Modules\Operations\Models\Route;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
+use Modules\Organization\Enums\TenantStatus;
+use Modules\Website\Livewire\BookingSearch;
+use Modules\Booking\Services\TripMapDataService;
 
 it('does not expose stations or route defaults for operators awaiting marketplace review', function (): void {
     $approved = tenantBookingFixture('srchok');
