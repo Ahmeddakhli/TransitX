@@ -16,6 +16,7 @@ $provisioned = (new \Modules\Organization\Actions\ProvisionTenantAction())->exec
 );
 $tenant = $provisioned['tenant'];
 $tenant->update(['marketplace_status' => 'approved']);
+app()->instance('currentTenant', $tenant);
 
 $country = \Modules\Geography\Models\Country::query()->firstOrCreate(
     ['iso2' => 'EG'],
