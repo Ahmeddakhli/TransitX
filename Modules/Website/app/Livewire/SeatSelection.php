@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Website\Livewire;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -60,6 +61,8 @@ class SeatSelection extends Component
 
     public function mount(string $trip, Request $request, SeatAvailabilityService $seatAvailability): void
     {
+        abort_unless(Str::isUuid($trip), 404);
+
         $this->tripId = $trip;
         $this->fromSequence = (int) $request->query('from', '0');
         $this->toSequence = (int) $request->query('to', '0');
