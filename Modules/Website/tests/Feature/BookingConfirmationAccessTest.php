@@ -48,3 +48,20 @@ it('does not serialize passenger email or phone into the public confirmation sna
         ->and($snapshot)->not->toContain($fixture['user']->email)
         ->and($snapshot)->not->toContain($fixture['user']->phone);
 });
+
+it('serves a signed ticket without passenger contact details and with private response headers', function (): void {
+    $fixture = tenantBookingFixture('confirmation-http');
+    $booking = bookFixtureSeat($fixture);
+    $url = URL::temporarySignedRoute(
+        'website.booking.confirmation',
+        now()->addMinutes(5),
+        ['locale' => 'en', 'bookingId' => $booking->id],
+    );
+
+    $response = $this->get($url)->assertOk()
+        ->assertDontSee($fixture['user']->email)
+        ->assertDontSee($fixture['user']->phone);
+
+    expect($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($response->headers->get('Referrer-Policy'))->toBe('no-referrer');
+});
