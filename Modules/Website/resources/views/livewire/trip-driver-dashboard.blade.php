@@ -80,13 +80,12 @@
         </div>
     </section>
 
-    {{-- Ticket scanner. One scan boards a passenger; scanning a boarded
-         passenger again records that they got off. --}}
+    {{-- A scan boards only. Alighting is a separate explicit action on the passenger row. --}}
     <section x-data="ticketScanner()" class="bg-surface rounded-xl shadow-lg border border-border p-4 mb-6" aria-labelledby="scan-heading">
         <div class="flex flex-col sm:flex-row sm:items-end gap-3">
             <div class="flex-1">
                 <h2 id="scan-heading" class="text-base font-semibold text-text">{{ __('Board and drop off passengers') }}</h2>
-                <p class="text-xs text-text-muted mt-0.5">{{ __('Scan the QR code on the e-ticket. Scan again when the passenger gets off.') }}</p>
+                <p class="text-xs text-text-muted mt-0.5">{{ __('Scan the QR code to board. Use the Got off action when the passenger leaves.') }}</p>
             </div>
             <button type="button" x-on:click="open()" x-show="!scanning"
                     class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-brand text-white hover:opacity-90 min-h-[48px]">
@@ -125,7 +124,9 @@
                     'boarded' => __('Boarded'),
                     'alighted' => __('Got off — trip completed for this passenger'),
                     'payment_due' => __('Not paid yet — collect :amount before boarding', ['amount' => $egp($scanResult['amount_due'])]),
+                    'already_boarded' => __('This passenger is already on board. Use the Got off action when they leave.'),
                     'already_completed' => __('This passenger has already got off'),
+                    'not_boarded' => __('This passenger has not boarded yet.'),
                     'not_travelling' => __('This ticket is cancelled or refunded'),
                     default => __('No ticket with this code on this trip'),
                 };
@@ -248,7 +249,7 @@
                                             @break
                                         @case('boarded')
                                             <span class="text-xs font-semibold text-success-strong">{{ __('On board') }}</span>
-                                            <button type="button" wire:click="scan(@js($passenger['reference_number']))"
+                                            <button type="button" wire:click="alight(@js($passenger['reference_number']))"
                                                     class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-muted text-text border border-border">{{ __('Got off') }}</button>
                                             @break
                                         @default
