@@ -918,5 +918,7 @@
     "Could not accept booking request": "تعذر قبول طلب الحجز",
     "Reject booking request": "رفض طلب الحجز",
     "Booking request rejected": "تم رفض طلب الحجز",
-    "Could not reject booking request": "تعذر رفض طلب الحجز"
+    "Could not reject booking request": "تعذر رفض طلب الحجز",
+    "Awaiting operator confirmation": "في انتظار تأكيد شركة النقل",
+    "The operator has not accepted this booking yet.": "لم توافق شركة النقل على هذا الحجز بعد."
 }
