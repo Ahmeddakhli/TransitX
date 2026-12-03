@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+use Modules\Booking\Models\Booking;
+use Modules\Operations\Models\Trip;
+use Modules\Organization\Actions\ProvisionTenantAction;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
+use Modules\Organization\Enums\TenantStatus;
+
+it('provisions new operators as pending marketplace review by default', function (): void {
+    $result = app(ProvisionTenantAction::class)->execute(
+        companyName: 'Pending Operator',
+        adminName: 'Pending Admin',
+        adminEmail: 'pending-operator@test.test',
+        adminPassword: 'password',
+    );
+
+    expect($result['tenant']->fresh()->marketplace_status)
+        ->toBe(MarketplaceApprovalStatus::PendingReview)
+        ->and($result['tenant']->fresh()->isMarketplacePublishable())
+        ->toBeFalse();
+});
+
+it('only includes explicitly approved and operational operators in public trip queries', function (): void {
+    $approved = tenantBookingFixture('approved');
+    $pending = tenantBookingFixture('pending');
+    $rejected = tenantBookingFixture('rejected');
+    $suspended = tenantBookingFixture('market-suspended');
+    $expired = tenantBookingFixture('expired-trial');
+
+    $pending['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::PendingReview]);
+    $rejected['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::Rejected]);
+    $suspended['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::Suspended]);
+    $expired['tenant']->update([
+        'marketplace_status' => MarketplaceApprovalStatus::Approved,
+        'status' => TenantStatus::Trial,
+        'trial_ends_at' => now()->subDay()->toDateString(),
+    ]);
+
+    $visibleIds = Trip::query()->marketplacePublishable()->pluck('id')->all();
+
+    expect($visibleIds)
+        ->toContain($approved['trip']->id)
+        ->not->toContain($pending['trip']->id)
+        ->not->toContain($rejected['trip']->id)
+        ->not->toContain($suspended['trip']->id)
+        ->not->toContain($expired['trip']->id);
+});
+
+it('blocks a direct booking attempt for an operator awaiting review', function (): void {
+    $fixture = tenantBookingFixture('booking-pending');
+    $fixture['tenant']->update([
+        'marketplace_status' => MarketplaceApprovalStatus::PendingReview,
+    ]);
+
+    expect(fn () => bookFixtureSeat($fixture))
+        ->toThrow(InvalidArgumentException::class, 'not approved for marketplace bookings');
+
+    expect(Booking::query()->withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('allows a direct booking for an approved active operator', function (): void {
+    $fixture = tenantBookingFixture('booking-approved');
+
+    expect($fixture['tenant']->isMarketplacePublishable())->toBeTrue();
+
+    $booking = bookFixtureSeat($fixture);
+
+    expect($booking)->toBeInstanceOf(Booking::class)
+        ->and(Booking::query()->withoutGlobalScopes()->count())->toBe(1);
+});
+
+it('keeps approved operators with a valid trial operational through the trial end date', function (): void {
+    $fixture = tenantBookingFixture('trial-today');
+    $fixture['tenant']->update([
+        'status' => TenantStatus::Trial,
+        'trial_ends_at' => now()->toDateString(),
+    ]);
+
+    expect($fixture['tenant']->fresh()->isMarketplacePublishable())->toBeTrue();
+});
