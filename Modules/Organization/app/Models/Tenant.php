@@ -22,6 +22,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property TenantStatus $status
  * @property MarketplaceApprovalStatus $marketplace_status
  * @property Carbon|null $trial_ends_at
+ * @method static Builder<Tenant> marketplacePublishable()
  */
 class Tenant extends BaseModel
 {
@@ -77,9 +78,9 @@ class Tenant extends BaseModel
      * @param Builder<Tenant> $query
      * @return Builder<Tenant>
      */
-    public function scopeMarketplacePublishable(Builder $query): Builder
+    public static function marketplacePublishableQuery(): Builder
     {
-        return $query
+        return static::query()
             ->where('marketplace_status', MarketplaceApprovalStatus::Approved->value)
             ->where(function (Builder $operational): void {
                 $operational->where('status', TenantStatus::Active->value)
@@ -91,6 +92,15 @@ class Tenant extends BaseModel
                             });
                     });
             });
+    }
+
+    /**
+     * @param Builder<Tenant> $query
+     * @return Builder<Tenant>
+     */
+    public function scopeMarketplacePublishable(Builder $query): Builder
+    {
+        return $query->whereIn('id', self::marketplacePublishableQuery()->select('id'));
     }
 
     public function getActivitylogOptions(): LogOptions
