@@ -37,7 +37,7 @@ class BookingSupportCaseController extends Controller
      */
     public function forBooking(Request $request, string $bookingId): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $booking = Booking::query()->findOrFail($bookingId);
 
         if (! $this->isPassengerOwner($booking, $user) && ! $this->isOperatorStaff($user, $booking->tenant_id)) {
@@ -61,7 +61,7 @@ class BookingSupportCaseController extends Controller
      */
     public function store(Request $request, string $bookingId): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $booking = Booking::query()->findOrFail($bookingId);
 
         if (! $this->isPassengerOwner($booking, $user)) {
@@ -114,7 +114,7 @@ class BookingSupportCaseController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $tenant = app('currentTenant');
 
         abort_unless($this->isOperatorStaff($user, (string) $tenant->getKey()), 403);
@@ -143,7 +143,7 @@ class BookingSupportCaseController extends Controller
     public function show(Request $request, string $id): JsonResponse
     {
         $case = BookingSupportCase::query()->findOrFail($id);
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $operator = $this->isOperatorStaff($user, $case->tenant_id);
 
         $this->assertCaseParticipant($case, $user, $operator);
@@ -159,7 +159,7 @@ class BookingSupportCaseController extends Controller
     public function addMessage(Request $request, string $id): JsonResponse
     {
         $case = BookingSupportCase::query()->findOrFail($id);
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
         $operator = $this->isOperatorStaff($user, $case->tenant_id);
 
         $this->assertCaseParticipant($case, $user, $operator);
@@ -197,7 +197,7 @@ class BookingSupportCaseController extends Controller
     public function updateStatus(Request $request, string $id): JsonResponse
     {
         $case = BookingSupportCase::query()->findOrFail($id);
-        $user = $request->user();
+        $user = $this->authenticatedUser($request);
 
         abort_unless($this->isOperatorStaff($user, $case->tenant_id), 403);
 
@@ -299,9 +299,18 @@ class BookingSupportCaseController extends Controller
         }
 
         if ($case->opened_by_user_id !== $user->getKey()
-            || ! $this->isPassengerOwner($case->booking, $user)) {
+            || ! $this->isPassengerOwner($case->booking()->withTrashed()->firstOrFail(), $user)) {
             abort(404);
         }
+    }
+
+    private function authenticatedUser(Request $request): User
+    {
+        $user = $request->user();
+
+        abort_unless($user instanceof User, 403);
+
+        return $user;
     }
 
     private function isPassengerOwner(Booking $booking, User $user): bool
