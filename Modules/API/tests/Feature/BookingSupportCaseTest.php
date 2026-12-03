@@ -270,3 +270,32 @@ it('rejects database writes that attach a support case to another tenant booking
         'updated_at' => now(),
     ]))->toThrow(\Illuminate\Database\QueryException::class);
 });
+
+it('rejects messages and status history whose tenant does not own the support case', function (): void {
+    $owner = tenantBookingFixture('support-child-owner');
+    $booking = bookFixtureSeat($owner);
+    $case = createBookingSupportCaseFixture($owner, $booking);
+    $foreign = tenantBookingFixture('support-child-foreign');
+
+    expect(fn () => \Illuminate\Support\Facades\DB::table('booking_support_case_messages')->insert([
+        'id' => (string) str()->uuid(),
+        'tenant_id' => $foreign['tenant']->id,
+        'support_case_id' => $case->id,
+        'author_user_id' => $foreign['user']->id,
+        'audience' => 'internal',
+        'body' => 'Cross-tenant message must fail.',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]))->toThrow(\Illuminate\Database\QueryException::class);
+
+    expect(fn () => \Illuminate\Support\Facades\DB::table('booking_support_case_status_logs')->insert([
+        'id' => (string) str()->uuid(),
+        'tenant_id' => $foreign['tenant']->id,
+        'support_case_id' => $case->id,
+        'actor_user_id' => $foreign['user']->id,
+        'previous_status' => 'open',
+        'new_status' => 'triaged',
+        'reason' => 'Cross-tenant status log must fail.',
+        'created_at' => now(),
+    ]))->toThrow(\Illuminate\Database\QueryException::class);
+});
