@@ -166,7 +166,7 @@ it('does not create a second operator refund obligation when cancellation is ret
     expect(fn () => app(CancelBookingAction::class)->execute(
         bookingId: $booking->id,
         reason: 'Retried cancellation request.',
-    ))->toThrow(\\InvalidArgumentException::class)
+    ))->toThrow(\InvalidArgumentException::class)
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(1)
         ->and(DB::table('booking_operator_refund_logs')->where('booking_id', $booking->id)->count())->toBe(1);
 });
