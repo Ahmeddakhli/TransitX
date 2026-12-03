@@ -28,6 +28,7 @@ STATUS="$(echo "$RESULT" | sed -n '1p')"
 PAID="$(echo "$RESULT" | sed -n '2p')"
 TOTAL="$(echo "$RESULT" | sed -n '3p')"
 RECEIPTS="$(echo "$RESULT" | sed -n '4p')"
+COLLECTION_STATUS="$(echo "$RESULT" | sed -n '5p')"
 BOARD_OUTCOME="$(cat "$OUT/board.out")"
 EXPIRY_OUTCOME="$(cat "$OUT/expiry.out")"
 
@@ -36,15 +37,18 @@ echo "expiry outcome: $EXPIRY_OUTCOME"
 echo "final status  : $STATUS"
 echo "cash paid     : $PAID/$TOTAL piastres"
 echo "cash receipts : $RECEIPTS"
+echo "collection    : $COLLECTION_STATUS"
 
 if [ "$BOARD_OUTCOME" = "BOARDED" ] && [ "$EXPIRY_OUTCOME" = "SKIPPED" ] \
-    && [ "$STATUS" = "boarded" ] && [ "$PAID" = "$TOTAL" ] && [ "$RECEIPTS" = "1" ]; then
+    && [ "$STATUS" = "boarded" ] && [ "$PAID" = "$TOTAL" ] && [ "$RECEIPTS" = "1" ] \
+    && [ "$COLLECTION_STATUS" = "paid" ]; then
     echo "PASSED: boarding won; expiry did not cancel or duplicate cash"
     exit 0
 fi
 
 if [ "$BOARD_OUTCOME" = "SCAN_REJECTED" ] && [ "$EXPIRY_OUTCOME" = "EXPIRED" ] \
-    && [ "$STATUS" = "cancelled" ] && [ "$PAID" = "0" ] && [ "$RECEIPTS" = "0" ]; then
+    && [ "$STATUS" = "cancelled" ] && [ "$PAID" = "0" ] && [ "$RECEIPTS" = "0" ] \
+    && [ "$COLLECTION_STATUS" = "due" ]; then
     echo "PASSED: expiry won; boarding and cash collection were rejected"
     exit 0
 fi
