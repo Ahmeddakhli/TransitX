@@ -7,6 +7,7 @@ use Livewire\Livewire;
 use Modules\Booking\Actions\ScanBoardingPassAction;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\PaymentInstallment;
+use Modules\Booking\Services\BookingQrCredential;
 use Modules\Website\Livewire\TripDriverDashboard;
 
 function scan(array $fixture, string $code, bool $cash = false, ?User $actor = null, bool $manualReference = false): array
@@ -221,3 +222,50 @@ it('does not let another user scan through the console', function (): void {
         ->test(TripDriverDashboard::class, ['tripId' => $fixture['trip']->id])
         ->assertForbidden();
 });
+
+it('rejects unsigned operator cash QR payloads and accepts only the signed booking credential', function (): void {
+    $fixture = tenantBookingFixture('signed-operator-qr');
+    $booking = app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
+        tripId: $fixture['trip']->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $fixture['trip']->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $fixture['trip']->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'operator_cash',
+    );
+
+    $booking->operator_confirmation_status = 'accepted';
+    $booking->payment_collection_status = 'paid';
+    $booking->paid_amount = $booking->total_amount;
+    $booking->transitionStatus(\Modules\Booking\Enums\BookingStatus::Confirmed);
+    $booking->qr_code = base64_encode((string) json_encode(['ref' => $booking->reference_number]));
+    $booking->save();
+
+    expect(scan($fixture, $booking->qr_code)['outcome'])->toBe(ScanBoardingPassAction::NOT_FOUND)
+        ->and($booking->fresh()->status->value)->toBe('confirmed');
+
+    $credential = app(BookingQrCredential::class);
+    $signedQr = $credential->issue($booking);
+    $booking->save();
+
+    $last = substr($signedQr, -1);
+    $tampered = substr($signedQr, 0, -1).($last === 'A' ? 'B' : 'A');
+
+    expect(scan($fixture, $tampered)['outcome'])->toBe(ScanBoardingPassAction::NOT_FOUND)
+        ->and($booking->fresh()->status->value)->toBe('confirmed');
+
+    expect(scan($fixture, $signedQr)['outcome'])->toBe(ScanBoardingPassAction::BOARDED)
+        ->and($booking->fresh()->status->value)->toBe('boarded');
+});
+
+it('records an audit entry when a driver manually confirms a typed reference', function (): void {
+    $fixture = tenantBookingFixture('manual-reference-audit');
+    $booking = bookFixtureSeat($fixture);
+
+    expect(scan($fixture, $booking->reference_number)['outcome'])->toBe(ScanBoardingPassAction::BOARDED)
+        ->and(DB::table('booking_manual_boarding_logs')->where('booking_id', $booking->id)->count())->toBe(1)
+        ->and(DB::table('booking_manual_boarding_logs')->where('booking_id', $booking->id)->value('actor_user_id'))->not->toBeNull();
+});
+
