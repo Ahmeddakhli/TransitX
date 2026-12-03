@@ -13,6 +13,7 @@
 - Passengers can track `refund_requested`, `operator_refund_reported` and `refund_disputed` in authenticated booking history and on a capability-protected guest booking receipt. The wording distinguishes an operator-reported refund from independently verified settlement. In-app notifications are sent to the passenger and eligible operator counter staff after a paid cash refund is requested; passengers are notified after an operator response. Arabic translations are included.
 - operator_confirmed is an operator assertion, not independently verified provider settlement. The platform must not tell the passenger that a refund is independently verified solely from this status.
 - The operator response is tenant-scoped and audited. The endpoint remains available to authorized staff for existing refund obligations even while the operator is suspended; it does not reopen booking/sales routes, move money or credit a TransitX wallet.
+- New bookings snapshot the platform's active cancellation policy version and cutoff hours. `CancelBookingAction` uses the stored cutoff by default; later deployment-config changes cannot silently alter an existing booking. The initial default preserves the existing all-or-nothing 2-hour rule; it does not introduce new deductions or a per-tenant policy editor.
 
 ## 1. Current behavior and constraint
 
@@ -97,7 +98,7 @@ A refund marked confirmed requires trusted evidence, not a checkbox without acto
 
 - Agreed response deadlines and escalation policy, including the expected response deadline shown to passengers.
 - Evidence attachment retention and dispute escalation. The existing company Bookings table filter/actions serve as the actionable refund queue.
-- Cancellation policy snapshots and scenario-specific amounts/deadlines.
+- Scenario-specific refund amounts/deadlines and any per-tenant policy editor remain unimplemented pending signed terms and legal/accounting approval. The booking-time version/cutoff snapshot is implemented.
 - Missed-deadline notification/escalation after the operator response SLA is legally and contractually agreed; request and decision notifications are implemented.
 - Refund-specific concurrent cancellation/decision tests; duplicate cancellation and repeated operator-decision idempotency tests are implemented. Boarding-vs-cancellation races already run in the PostgreSQL gate.
 - Independent evidence verification where an operator payment provider supports it.

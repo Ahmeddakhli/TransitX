@@ -60,6 +60,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $operator_responded_by
  * @property string|null $operator_response_reason
  * @property string $payment_collection_status
+ * @property string $cancellation_policy_version
+ * @property int $cancellation_cutoff_hours_snapshot
  */
 class Booking extends BaseModel
 {
@@ -71,7 +73,7 @@ class Booking extends BaseModel
     {
         return LogOptions::defaults()
             ->useLogName('booking')
-            ->logOnly(['status', 'paid_amount', 'refunded_amount', 'payment_method', 'total_amount', 'operator_confirmation_status', 'operator_responded_at', 'payment_collection_status'])
+            ->logOnly(['status', 'paid_amount', 'refunded_amount', 'payment_method', 'total_amount', 'operator_confirmation_status', 'operator_responded_at', 'payment_collection_status', 'cancellation_policy_version', 'cancellation_cutoff_hours_snapshot'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -114,6 +116,8 @@ class Booking extends BaseModel
         'operator_responded_by',
         'operator_response_reason',
         'payment_collection_status',
+        'cancellation_policy_version',
+        'cancellation_cutoff_hours_snapshot',
     ];
 
     protected function casts(): array
@@ -127,6 +131,7 @@ class Booking extends BaseModel
             'total_amount' => 'integer',
             'paid_amount' => 'integer',
             'refunded_amount' => 'integer',
+            'cancellation_cutoff_hours_snapshot' => 'integer',
             'status' => BookingStatus::class,
             'pay_later_expires_at' => 'datetime',
             'receipt_token_expires_at' => 'datetime',

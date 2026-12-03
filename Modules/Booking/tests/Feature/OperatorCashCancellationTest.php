@@ -221,3 +221,30 @@ it('rejects a confirmed physical-cash cancellation inside the configured cutoff 
     expect($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
 });
+
+
+it('uses the cancellation cutoff stored when the booking was created', function (): void {
+    config([
+        'booking.cancellation_policy.version' => 'operator-policy-v2',
+        'booking.cancellation_policy.cutoff_hours' => 4,
+    ]);
+
+    $fixture = tenantBookingFixture('ccsnapshot');
+    $booking = confirmedOperatorCashBooking($fixture);
+
+    config([
+        'booking.cancellation_policy.version' => 'legacy_full_refund_2h_v1',
+        'booking.cancellation_policy.cutoff_hours' => 2,
+    ]);
+
+    $booking->pickupStop()->update(['scheduled_departure' => now()->addHours(3)]);
+
+    expect($booking->cancellation_policy_version)->toBe('operator-policy-v2')
+        ->and($booking->cancellation_cutoff_hours_snapshot)->toBe(4)
+        ->and(fn () => app(CancelBookingAction::class)->execute(
+            bookingId: $booking->id,
+            reason: 'The original booking-time policy still applies.',
+        ))->toThrow(\\InvalidArgumentException::class, 'Cancellation is not allowed within 4 hour(s) of departure.')
+        ->and($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
+        ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
+});

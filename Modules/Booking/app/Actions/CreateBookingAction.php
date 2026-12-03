@@ -338,6 +338,8 @@ class CreateBookingAction
                     ? Carbon::now()->addMinutes((int) config('booking.operator_confirmation_minutes', 15))
                     : null,
                 'payment_collection_status' => $paymentMethod === 'operator_cash' ? 'not_due' : 'legacy',
+                'cancellation_policy_version' => (string) config('booking.cancellation_policy.version', 'legacy_full_refund_2h_v1'),
+                'cancellation_cutoff_hours_snapshot' => max(0, min(168, (int) config('booking.cancellation_policy.cutoff_hours', 2))),
                 'fare_type' => 'adult',
                 'fare_amount' => $fareAmount,
                 'discount_amount' => $discountAmount,

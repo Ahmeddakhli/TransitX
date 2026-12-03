@@ -50,8 +50,8 @@ class CancelBookingAction
      *
      * @param string      $bookingId
      * @param string|null $reason              Optional cancellation reason.
-     * @param int         $policyHours         Minimum hours before departure for
-     *                                         cancelling confirmed/boarded bookings.
+     * @param int|null   $policyHours         Optional explicit override. By default the
+     *                                         booking-time snapshot is authoritative.
      *
      * @return Booking
      *
@@ -60,7 +60,7 @@ class CancelBookingAction
     public function execute(
         string $bookingId,
         ?string $reason = null,
-        int $policyHours = self::DEFAULT_POLICY_HOURS,
+        ?int $policyHours = null,
     ): Booking {
         return DB::transaction(function () use (
             $bookingId,
@@ -89,6 +89,10 @@ class CancelBookingAction
 
             // ── Policy window check for confirmed/boarded bookings ───
             if ($currentStatus === BookingStatus::Confirmed) {
+                $effectivePolicyHours = $policyHours ?? (int) (
+                    $booking->cancellation_cutoff_hours_snapshot
+                    ?? config('booking.cancellation_policy.cutoff_hours', self::DEFAULT_POLICY_HOURS)
+                );
                 $pickupStop = $booking->pickupStop;
 
                 if ($pickupStop === null) {
@@ -100,9 +104,9 @@ class CancelBookingAction
                 $departure = Carbon::parse($pickupStop->scheduled_departure);
                 $now = Carbon::now();
 
-                if ($now->greaterThanOrEqualTo($departure->subHours($policyHours))) {
+                if ($now->greaterThanOrEqualTo($departure->subHours($effectivePolicyHours))) {
                     throw new InvalidArgumentException(
-                        "Cancellation is not allowed within {$policyHours} hour(s) of departure.",
+                        "Cancellation is not allowed within {$effectivePolicyHours} hour(s) of departure.",
                     );
                 }
             }
