@@ -87,6 +87,6 @@ run_race() {
     return 1
 }
 
-run_race board-first 0 0.5
-run_race expiry-first 0.5 0
+run_race board-first 0 1.0
+run_race expiry-first 1.0 0
 run_race simultaneous 0 0
