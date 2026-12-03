@@ -27,7 +27,7 @@ it('rechecks trip access when a mounted passenger refreshes tracking after their
     $component->call('refreshPosition')->assertStatus(404);
 });
 
-it('rechecks trip access before a revoked passenger can start tracking simulation', function (): void {
+it('blocks simulation after passenger access is revoked', function (): void {
     $fixture = tenantBookingFixture('tracking-simulation-revoked');
     $booking = bookFixtureSeat($fixture);
 
@@ -46,7 +46,7 @@ it('rechecks trip access before a revoked passenger can start tracking simulatio
     $component->call('startSimulation')->assertStatus(404);
 });
 
-it('does not allow a passenger to start the tracking simulation', function (): void {
+it('blocks passengers from starting tracking simulation', function (): void {
     $fixture = tenantBookingFixture('tracking-simulation-passenger');
     $booking = bookFixtureSeat($fixture);
 
@@ -56,10 +56,10 @@ it('does not allow a passenger to start the tracking simulation', function (): v
         'operator_confirmation_status' => 'accepted',
     ])->save();
 
-    Livewire::actingAs($fixture['user'])
+    $component = Livewire::actingAs($fixture['user'])
         ->test(TripTracking::class, ['tripId' => $fixture['trip']->id])
-        ->assertOk()
-        ->call('startSimulation')
-        ->assertForbidden();
+        ->assertOk();
+
+    $component->call('startSimulation')->assertForbidden();
 });
 
