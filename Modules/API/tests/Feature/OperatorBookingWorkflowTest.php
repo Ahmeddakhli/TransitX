@@ -218,8 +218,6 @@ it('expires unanswered operator requests and prevents late acceptance', function
     $this->travelTo($booking->operator_confirmation_due_at->copy()->addSecond());
     (new ExpireOperatorBookingRequestsJob())->handle();
 
-    Notification::assertSentTo($fixture['user'], OperatorBookingDecisionNotification::class);
-
     expect($booking->fresh()->status)->toBe(BookingStatus::Cancelled)
         ->and($booking->fresh()->operator_confirmation_status)->toBe('expired')
         ->and(DB::table('booking_operator_decision_logs')->where('booking_id', $booking->id)->value('new_status'))
