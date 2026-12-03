@@ -6,12 +6,14 @@ namespace Modules\Booking\Actions;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Enums\OperatorConfirmationStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
 use Modules\Identity\Enums\RoleName;
+use Modules\Notifications\Notifications\OperatorBookingDecisionNotification;
 use Spatie\Permission\PermissionRegistrar;
 
 class RespondToBookingRequestAction
@@ -70,12 +72,13 @@ class RespondToBookingRequestAction
 
             if ($booking->operator_confirmation_due_at !== null
                 && now()->greaterThanOrEqualTo($booking->operator_confirmation_due_at)) {
-                $this->recordDecision($booking, null, OperatorConfirmationStatus::Expired, 'Operator response deadline elapsed.');
+                $reason = 'Operator response deadline elapsed.';
+                $this->recordDecision($booking, null, OperatorConfirmationStatus::Expired, $reason);
                 $booking->operator_confirmation_status = OperatorConfirmationStatus::Expired->value;
-                $booking->transitionStatus(BookingStatus::Cancelled, 'Operator response deadline elapsed.');
+                $booking->transitionStatus(BookingStatus::Cancelled, $reason);
                 $booking->cancelled_at = now();
                 $booking->save();
-                $this->notifyPassengerAfterCommit($booking, 'expired', 'Operator response deadline elapsed.');
+                $this->notifyPassengerAfterCommit($booking, 'expired', $reason);
 
                 return $booking->fresh() ?? $booking;
             }
@@ -124,7 +127,6 @@ class RespondToBookingRequestAction
             return $booking->fresh() ?? $booking;
         });
     }
-
 
     private function notifyPassengerAfterCommit(Booking $booking, string $decision, ?string $reason): void
     {
