@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\AI\Tools;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Modules\Booking\Services\SeatAvailabilityService;
@@ -31,6 +32,11 @@ class CheckSeatAvailabilityTool implements Tool
         $tripId = (string) ($request['trip_id'] ?? '');
         $fromStopSequence = (int) ($request['from_stop_sequence'] ?? 0);
         $toStopSequence = (int) ($request['to_stop_sequence'] ?? 0);
+
+        if (! Str::isUuid($tripId) || $fromStopSequence < 1 || $toStopSequence <= $fromStopSequence) {
+            return json_encode(['error' => 'A valid trip and pickup/dropoff segment are required.'])
+                ?: throw new \\RuntimeException('JSON encoding failed');
+        }
 
         $trip = Trip::query()->marketplacePublishable()->with('route:id,name')->find($tripId);
 
