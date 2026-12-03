@@ -89,12 +89,6 @@
                                 <p class="font-medium text-text">{{ $rb['route'] }}</p>
                                 <p class="text-sm text-text-muted">{{ $rb['departure'] }} · Seat {{ $rb['seat'] }} · Ref {{ $rb['reference'] }}</p>
                             </div>
-                            <div class="text-end">
-                                <p class="font-medium text-text">{{ number_format($rb['total'] / 100, 2) }} EGP</p>
-                                @if($rb['discount'] > 0)
-                                    <p class="text-xs text-success-strong">- {{ number_format($rb['discount'] / 100, 2) }} EGP</p>
-                                @endif
-                            </div>
                         </div>
                     @endforeach
                 </div>
