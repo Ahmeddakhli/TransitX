@@ -81,7 +81,7 @@ it('does not reveal another passenger ticket through a shared group reference', 
     $secondFixture = tenantBookingFixture('grp2');
     $first = bookFixtureSeat($firstFixture);
     $second = bookFixtureSeat($secondFixture);
-    $groupReference = 'GRP-'.Str::uuid();
+    $groupReference = 'GRP-'.Str::random(20);
 
     DB::table('bookings')->where('id', $first->id)->update([
         'group_reference' => $groupReference,
