@@ -481,7 +481,9 @@ Draft PR #11 implements the following on `feature/marketplace-p0-hardening`:
 - Browser CI uses file-backed sessions to preserve state across Livewire HTTP
   requests.
 
-**Status:** committed to draft PR #11; CI has not yet been observed passing for
-this branch. Not merged or deployed. The raw token is shown only in the
-passenger's capability URL; expiry, rotation and revocation bound its use.
+**Status:** draft PR #11. CI run #93 passed frontend build, Pint, PHPStan,
+SQLite tests, PostgreSQL 16/PostGIS tests, and browser E2E. The separate 80%
+coverage gate remains at 20.9% and fails. Not merged or deployed. The raw token
+is shown only in the passenger's capability URL; expiry, rotation and
+revocation bound its use.
 
