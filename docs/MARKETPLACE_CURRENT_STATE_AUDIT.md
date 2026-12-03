@@ -63,21 +63,24 @@ The 2026-09-19 security report described unauthenticated live-location access. C
 
 ### C-05 — QR integrity
 
-An earlier security audit identified an unsigned, forgeable boarding QR. The later security report focuses on other findings and does not by itself prove this QR issue was fixed. Inspect current QR creation and validation code, then require signature/MAC, expiry/booking binding, one-time or idempotent boarding, and replay tests before issuing live tickets.
+The QR remains unsigned, but current mobile code shows it is decoded only to a reference, matched against the driver's loaded manifest, then boarded through an authenticated API that verifies trip-level authorization and `confirmed` status. It is therefore a reference selector rather than a server-trusted bearer token. Before pilot, decide whether drivers must independently verify passenger identity/seat at the gate or whether the QR must prove possession via a signed, booking-bound token; add forged-reference, wrong-trip, duplicate-scan and replay tests.
 
 ## 4. Security and release gates
 
 The latest detailed readiness/security documents inspected are dated 2026-09-19. They report historical test results (653 passing tests on the PostgreSQL/PostGIS baseline and clean PHPStan level 8), but they are not a current CI result.
 
-The 2026-09-19 readiness report listed these production blockers:
-1. Production PostgreSQL image lacked PostGIS.
-2. Reverb had no production container despite production configuration selecting it.
-3. Maps/geocoding/routing defaulted to public demo services unsuitable for production.
-4. Horizon allow-list was empty, preventing queue visibility.
+The 2026-09-19 readiness report listed four production blockers. A current-head configuration review changes their status:
 
-The 2026-09-19 report documented unauthenticated live-location access and UTC reporting without a per-tenant timezone. Current route/controller inspection indicates the live-location access issue has since been addressed with authentication and a shared trip-access policy; this needs regression confirmation. The anonymous booking-confirmation PII exposure remains visible in current code.
+| Historical issue | Current repository evidence | Revised status |
+|---|---|---|
+| PostgreSQL image lacked PostGIS | `docker-compose.prod.yml` now uses `postgis/postgis:16-3.4`; healthcheck requires `PostGIS_Version()`. Existing data volumes still need the documented one-time extension check. | Config implemented; live database unverified |
+| No Reverb production container | `docker-compose.prod.yml` now defines a `reverb` service, healthcheck, private exposed port and one-replica default. | Config implemented; credentials, TLS proxy and live WSS unverified |
+| Maps/geocoding/routing used public demo defaults | Production deployment docs require explicit `MAP_TILE_URL`, `MAP_GEOCODING_URL`, `MAP_ROUTING_URL` and `maps:verify` before traffic. | Guard/documentation implemented; actual provider endpoints/capacity unverified |
+| Empty Horizon allow-list blocked everyone | `docs/operations/horizon.md` documents `is_platform_admin` access and optional `HORIZON_ALLOWED_EMAILS`; an empty list now means platform admins only. | Code/config implemented; live access unverified |
 
-**Pilot gate:** verify current deployment configuration and environment, close or explicitly accept security findings, verify QR integrity, and demonstrate queue/expiry behavior in the actual deployment. Do not rely on historical green test counts as proof of current readiness.
+The 2026-09-19 report also documented UTC reporting without a per-tenant timezone; this still needs verification against current timezone code and reporting behavior. Current route/controller inspection indicates the live-location access issue has since been addressed with authentication and a shared trip-access policy; this needs regression confirmation. The anonymous booking-confirmation PII exposure remains visible in current code.
+
+**Pilot gate:** verify the live production-like deployment, provider credentials, map endpoints, reverse-proxy WebSocket path, backup/restore and queue/expiry behavior; resolve the booking-confirmation privacy issue; settle the QR identity-verification decision; and complete current CI. Do not rely on historical green test counts or configuration files alone as proof of runtime readiness.
 
 ## 5. Minimal implementation path
 
@@ -209,11 +212,18 @@ The current code was traced beyond the historical reports:
   operations staff, and only accepts `confirmed` bookings.
 - Therefore the unsigned QR is **not itself accepted as a boarding credential
   by this inspected API path**. The QR remains readable and forgeable, and the
-  actual mobile scanner-to-API integration has not been traced end to end.
-  Do not claim cryptographic QR verification exists. Before pilot, define the
-  scanner contract and add a signed, booking-bound token or prove the scanner
-  obtains a booking ID through an authenticated and authorized flow; test
-  duplicate/replayed scans and idempotent boarding.
+  mobile scanner-to-API path is now traced: `ManifestBloc` decodes the
+  Base64 JSON, extracts only `ref`, matches it against the driver's already
+  loaded trip manifest, then calls the board API with the matched booking ID.
+  The API requires an authenticated, authorized driver/staff/owner and only
+  boards a `confirmed` booking. A repeat scan is rejected after the first
+  transition. Therefore the QR is currently a **reference selector**, not a
+  bearer credential accepted by the server. It is still unsigned and forgeable:
+  a fabricated payload containing another passenger's valid reference on the
+  same trip can select that manifest entry. The driver UI must verify the
+  passenger/seat at boarding, or the QR should become a signed, booking-bound
+  token if possession of the ticket is intended to prove entitlement. Add
+  explicit forged-reference and duplicate-scan tests before pilot.
 
 ### Public booking confirmation / passenger data
 
@@ -362,26 +372,87 @@ the evidence inspected. Do not disable this feature solely because of the
 stale report. Confirm the current access regression tests in the pending CI
 run. This does not resolve the separate anonymous booking-confirmation page,
 which still exposes passenger contact details.
-## 10. Ticket security follow-up — 2026-12-03
 
-A direct read of the current booking and scanning actions confirmed that the boarding QR was still plain Base64-encoded JSON with no integrity signature. The scan action trusted the embedded booking reference. The public confirmation Livewire component also loaded passenger name, email and phone into public component state, and the view rendered all three.
 
-A draft hardening change is isolated in [PR #3](https://github.com/Ahmeddakhli/TransitX/pull/3), branch `security/pilot-ticket-hardening`:
-- New QR payloads carry an HMAC-SHA256 signature based on `APP_KEY`.
-- QR JSON without a valid signature is rejected; manual reference entry remains available for old printed tickets.
-- Passenger name/email/phone are removed from the anonymous confirmation state and markup.
-- Regression tests cover altered QR payloads, unsigned legacy QR rejection, manual reference fallback and PII absence from the public Livewire snapshot.
 
-**Compatibility warning:** previously issued QR images are unsigned and will no longer scan after this change; the printed booking reference remains a manual fallback. Confirm the operator procedure before merging or issuing new tickets. The PR is draft, not merged or deployed, and its tests have not yet run successfully in CI.
+### QR scanner trace completed
 
-## 11. Additional CI findings
+The current Flutter `mobile/lib/features/driver/bloc/manifest_bloc.dart`
+confirms the end-to-end client behavior. `_extractReference()` accepts a bare
+`TX-BK-` reference or decodes Base64 JSON and reads only `ref`. It matches
+that reference against the current trip manifest, then calls
+`DriverRepository.board(passenger.bookingId)`. This closes the previous
+audit's "scanner integration unverified" gap. The security question is now
+narrower: the QR is not trusted as a server-side credential, but its unsigned
+reference can select a passenger in the driver's manifest. Operational
+identity/seat verification or a signed ticket token is needed to make that
+selection trustworthy.
 
-The observed run #8 completed with all five jobs failing:
-- Frontend build: missing Composer vendor Filament theme; workflow fix committed to `main`.
-- Browser E2E: app migration ran against PostgreSQL without a PostgreSQL service; SQLite selection occurred only in later steps. Workflow fix committed to `main`.
-- PostgreSQL migration: a migration attempted Redis-backed cache invalidation without Redis. Workflow fix committed to `main`.
-- Quality and coverage: 421 tests failed with `MissingAppKeyException`; the PHPUnit configuration lacked a deterministic test `APP_KEY`. A test-only key was added to the security branch's `phpunit.xml`.
-- Dependency install output: Composer reported 80 security advisories across 21 packages; npm reported 11 vulnerabilities (3 moderate, 6 high, 2 critical).
 
-The workflow and PHPUnit fixes are committed but remain **unverified** until a new run executes against the updated branch. Dependency advisories need package-level triage; no mass upgrades were applied.
 
+**Boarding replay/concurrency refinement:** the normal sequential replay is
+rejected because the API accepts only `confirmed` bookings and the first scan
+changes the state to `boarded`. However, the inspected controller reads the
+booking without `lockForUpdate()` and does not wrap the status check plus
+transition in a transaction. Two near-simultaneous board requests could both
+read `confirmed` before either writes. Treat sequential replay protection as
+implemented, but **concurrent idempotency as unverified/partial**. Use a
+transaction with row lock or a conditional atomic state transition and test
+two concurrent requests; do not claim exactly-once boarding from the client
+check alone.
+
+
+## 16. Public booking confirmation privacy change — PR #3
+
+Current source inspection confirmed that the public route
+`/{locale}/booking/confirmation/{bookingId}` loaded passenger name, email and
+phone into anonymous Livewire component state and rendered those values.
+
+The draft PR removes those three personal fields from the public component
+state and view, and removes the eager load of the passenger's user record.
+A regression test checks that passenger email and phone are absent from the
+Livewire snapshot and rendered HTML.
+
+This is a **data-minimization mitigation**, not a full authorization redesign:
+the route remains a public receipt lookup keyed by booking ID, and trip/seat
+details remain visible. A future receipt capability should use a high-entropy,
+expiring/rotatable guest token or authenticated owner access. Do not treat
+UUID opacity as authorization.
+
+**QR decision correction:** no QR signature change is included in the current
+PR. Current scanner code uses the QR only to obtain a booking reference; the
+driver console already authorizes the assigned driver and scopes the lookup to
+the current trip. Existing manual reference entry is an equivalent selector.
+Signing the QR while rejecting legacy unsigned payloads would unnecessarily
+break already-issued tickets without adding an authorization boundary. The
+existing cross-trip regression test remains the relevant server-side guard.
+
+PR #3 remains a draft and is not merged or deployed.
+
+## 17. CI verification after targeted corrections — 2026-12-03
+
+Observed PR workflow run #22 (`47011256113`) reported:
+
+| Job | Result |
+|---|---|
+| Frontend build | Passed |
+| Pint / PHPStan / SQLite tests | Passed |
+| PostgreSQL 16 migrations + tests | Passed |
+| Coverage gate | Failed at 20.9%; 901 passed, 10 skipped, 2,417 assertions; threshold remains 80% and job is non-blocking |
+| Browser E2E | Still running at last inspection |
+
+The next branch commits made two targeted E2E changes after run #22 had started:
+- Use `SESSION_DRIVER=file` for the browser job. The previous `array` driver does not persist session state between Livewire HTTP requests and caused HTTP 419.
+- Seed one published demo FAQ so the FAQ accordion test has actual content rather than the empty-state page.
+
+Those latest E2E changes require a fresh run before being considered verified. The PR is not green yet.
+
+## 18. Tracked marketplace follow-up
+
+- [Issue #4 — Composer/npm dependency advisory triage](https://github.com/Ahmeddakhli/TransitX/issues/4)
+- [Issue #5 — Operator application and verification](https://github.com/Ahmeddakhli/TransitX/issues/5)
+- [Issue #6 — Direct-to-operator payment and completed-journey commission](https://github.com/Ahmeddakhli/TransitX/issues/6)
+- [Issue #7 — Public trip eligibility and operator visibility](https://github.com/Ahmeddakhli/TransitX/issues/7)
+- [Issue #8 — Raise measured application coverage to 80%](https://github.com/Ahmeddakhli/TransitX/issues/8)
+
+These issues describe follow-up work only; they do not imply operator agreements, legal approval, payment integrations, or production readiness.
