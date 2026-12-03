@@ -251,3 +251,22 @@ it('requires operator reopening before a closed case can receive new messages', 
 
     expect($case->statusLogs()->count())->toBe(4);
 });
+
+it('rejects database writes that attach a support case to another tenant booking', function (): void {
+    $owner = tenantBookingFixture('support-db-owner');
+    $booking = bookFixtureSeat($owner);
+    $foreign = tenantBookingFixture('support-db-foreign');
+
+    expect(fn () => \Illuminate\Support\Facades\DB::table('booking_support_cases')->insert([
+        'id' => (string) str()->uuid(),
+        'tenant_id' => $foreign['tenant']->id,
+        'booking_id' => $booking->id,
+        'opened_by_user_id' => $foreign['user']->id,
+        'category' => 'refund',
+        'subject' => 'Cross-tenant reference must fail',
+        'status' => 'open',
+        'priority' => 'normal',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]))->toThrow(\Illuminate\Database\QueryException::class);
+});
