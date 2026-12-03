@@ -128,10 +128,14 @@ it('requires a reason to reject and releases the seat by cancelling the request'
         'decision' => 'reject',
     ])->assertUnprocessable();
 
+    Notification::fake();
+
     $this->postJson("/api/v1/bookings/{$booking->id}/operator-decision", [
         'decision' => 'reject',
         'reason' => 'Seat unavailable from the operator inventory.',
     ])->assertOk();
+
+    Notification::assertSentTo($fixture['user'], OperatorBookingDecisionNotification::class);
 
     expect($booking->fresh()->status)->toBe(BookingStatus::Cancelled)
         ->and($booking->fresh()->operator_confirmation_status)->toBe('rejected')
@@ -202,8 +206,11 @@ it('expires unanswered operator requests and prevents late acceptance', function
     $booking = createOperatorCashRequest($fixture);
     $staff = operatorDecisionStaff($fixture);
 
+    Notification::fake();
     $this->travelTo($booking->operator_confirmation_due_at->copy()->addSecond());
     (new ExpireOperatorBookingRequestsJob())->handle();
+
+    Notification::assertSentTo($fixture['user'], OperatorBookingDecisionNotification::class);
 
     expect($booking->fresh()->status)->toBe(BookingStatus::Cancelled)
         ->and($booking->fresh()->operator_confirmation_status)->toBe('expired')
