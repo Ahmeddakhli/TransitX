@@ -39,6 +39,7 @@ class BookingConfirmation extends TransitXNotification implements HasFcmMessage
         public string $toStop,
         public string $seatLabel,
         public int $totalAmount,
+        public bool $payAtOperator = false,
         public ?string $tenant = null,
     ) {
         parent::__construct();
@@ -51,11 +52,15 @@ class BookingConfirmation extends TransitXNotification implements HasFcmMessage
 
     public function body(mixed $notifiable): string
     {
-        return __('Your booking :ref is confirmed. Seat :seat. Departs :time.', [
+        $message = __('Your booking :ref is confirmed. Seat :seat. Departs :time.', [
             'ref' => $this->referenceNumber,
             'seat' => $this->seatLabel,
             'time' => $this->departureTime,
         ]);
+
+        return $this->payAtOperator
+            ? $message . ' ' . __('Pay the operator directly at the station or on boarding.')
+            : $message;
     }
 
     public function priority(): NotificationPriority
@@ -122,6 +127,7 @@ class BookingConfirmation extends TransitXNotification implements HasFcmMessage
                 'fromStop' => $this->fromStop,
                 'toStop' => $this->toStop,
                 'totalAmount' => $this->totalAmount,
+                'payAtOperator' => $this->payAtOperator,
                 'bookingUrl' => $this->actionUrl($notifiable),
             ]);
     }
