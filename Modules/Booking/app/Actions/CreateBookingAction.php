@@ -273,7 +273,11 @@ class CreateBookingAction
                 'ts' => Carbon::now()->toIso8601String(),
             ]);
 
-            $qrCode = base64_encode((string) $qrPayload);
+            // Operator-managed marketplace bookings receive a QR only after
+            // an authorized operator accepts the request.
+            $qrCode = $paymentMethod === 'operator_cash'
+                ? ''
+                : base64_encode((string) $qrPayload);
 
             // ── Create the booking ─────────────────────────────────
             $booking = Booking::query()->create([
@@ -288,6 +292,12 @@ class CreateBookingAction
                 'reference_number' => $referenceNumber,
                 'qr_code' => $qrCode,
                 'status' => BookingStatus::Pending,
+                'confirmation_mode' => $paymentMethod === 'operator_cash' ? 'operator' : 'legacy',
+                'operator_confirmation_status' => $paymentMethod === 'operator_cash' ? 'pending' : null,
+                'operator_confirmation_due_at' => $paymentMethod === 'operator_cash'
+                    ? Carbon::now()->addMinutes((int) config('booking.operator_confirmation_minutes', 15))
+                    : null,
+                'payment_collection_status' => $paymentMethod === 'operator_cash' ? 'not_due' : 'legacy',
                 'fare_type' => 'adult',
                 'fare_amount' => $fareAmount,
                 'discount_amount' => $discountAmount,
@@ -349,6 +359,14 @@ class CreateBookingAction
                     seatId: $seatId,
                     referenceNumber: $referenceNumber,
                 );
+            }
+
+            // ── Direct operator cash: await operator decision; no wallet debit ──
+            // The passenger pays the operator at the station/on boarding.
+            // The operator's acceptance is a separate state axis; QR issuance
+            // is deferred until that acceptance is committed.
+            if ($paymentMethod === 'operator_cash') {
+                // No TransitX wallet or gateway operation is performed here.
             }
 
             // ── Pay-later: set expiry cutoff, leave as Pending ─────
