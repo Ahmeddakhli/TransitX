@@ -14,7 +14,7 @@
 - The driver dashboard authorizes the assigned driver before loading the passenger manifest. The action layer independently requires the assigned driver for both boarding and alighting, and scopes each lookup to the supplied trip.
 - Boarding and alighting are separate operations. A first valid scan moves confirmed → boarded; replay returns already_boarded. Only the explicit alighting action moves boarded → completed; repeated alighting returns already_completed.
 - Both transitions run in a database transaction and lock the booking row.
-- Cash collected during boarding creates one PaymentInstallment with method, collector and a deterministic per-booking idempotency key. The amount is derived from the remaining balance, never from a client-supplied amount.
+- Cash collected during boarding creates one PaymentInstallment with method, collector and a deterministic per-booking idempotency key. The amount is derived from the remaining balance, never from a client-supplied amount. Successful physical-cash collection marks payment_collection_status as paid.
 
 ## 2. Compatibility and trust boundaries
 
@@ -28,6 +28,7 @@
 - Run the focused QR, replay, manual-reference, driver authorization and cash receipt tests on both SQLite and PostgreSQL.
 - **Passed on PostgreSQL run #47082185971:** 12 simultaneous board/cash scans produced exactly one boarding, 11 replays and one cash receipt.
 - **Passed on PostgreSQL run #47081002438:** concurrent board-versus-passenger-cancel produced one consistent outcome. Cancellation won, scan was rejected, and no cash was recorded.
+- **New PostgreSQL race gate:** `CancelExpiredPayLaterJob` now re-reads each candidate under a booking row lock and rechecks payment method, pending status and cutoff before cancellation. `tests/Concurrency/run-paylater-expiry-race.sh` races the assigned driver boarding/cash scan against expiry and asserts either one completed cash receipt or an expired cancellation with zero cash. Awaiting CI execution.
 - Exercise credential rotation/revocation after ticket reissue and confirm the previous QR is rejected.
 - Define a time-bounded backfill/reissue policy for pre-migration unsigned tickets before production rollout.
 - Confirm no application, proxy, analytics or exception logs contain raw QR bearer credentials.
