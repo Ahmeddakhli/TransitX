@@ -199,6 +199,9 @@ jobs:
       - name: Race concurrent boarding against passenger cancellation
         run: bash tests/Concurrency/run-board-cancel-race.sh
 
+      - name: Race concurrent boarding against pay-later expiry
+        run: bash tests/Concurrency/run-paylater-expiry-race.sh
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
