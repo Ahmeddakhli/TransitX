@@ -36,6 +36,7 @@ class HomePage extends Component
             ->get();
 
         $popularRoutes = Route::query()
+            ->whereHas('tenant', fn ($tenantQuery) => $tenantQuery->marketplacePublishable())
             ->with(['originStation', 'destinationStation'])
             ->where('is_active', true)
             ->limit(8)
@@ -43,7 +44,7 @@ class HomePage extends Component
 
         $totalTrips = \Modules\Operations\Models\Trip::query()->count();
         $totalStations = Station::query()->where('is_active', true)->count();
-        $totalRoutes = Route::query()->where('is_active', true)->count();
+        $totalRoutes = Route::query()->whereHas('tenant', fn ($tenantQuery) => $tenantQuery->marketplacePublishable())->where('is_active', true)->count();
         $totalBookings = \Modules\Booking\Models\Booking::query()->count();
 
         return view('website::livewire.home-page', [
