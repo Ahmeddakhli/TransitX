@@ -296,7 +296,7 @@ class TripDriverDashboard extends Component
      * $cashCollected is only honoured for a pay-on-boarding ticket, after the
      * driver has been shown the amount and confirmed taking it.
      */
-    public function scan(string $code, bool $cashCollected = false): void
+    public function scan(string $code, bool $cashCollected = false, bool $manualReference = false): void
     {
         $this->authorizeDriver();
         $actor = auth()->user();
@@ -305,7 +305,7 @@ class TripDriverDashboard extends Component
             abort(403);
         }
 
-        $result = app(ScanBoardingPassAction::class)->execute($this->tripId, $code, $cashCollected, $actor);
+        $result = app(ScanBoardingPassAction::class)->execute($this->tripId, $code, $cashCollected, $actor, $manualReference);
         $booking = $result['booking'];
         $passenger = $booking !== null ? $booking->passenger : null;
         $seat = $booking !== null ? $booking->seat : null;
