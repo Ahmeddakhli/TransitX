@@ -39,7 +39,13 @@ class BookingQrCredential
      */
     public function decode(string $qrCode): ?array
     {
-        $decoded = base64_decode(trim($qrCode), true);
+        $qrCode = trim($qrCode);
+
+        if ($qrCode === '' || strlen($qrCode) > 2048) {
+            return null;
+        }
+
+        $decoded = base64_decode($qrCode, true);
 
         if (! is_string($decoded)) {
             return null;
@@ -52,7 +58,11 @@ class BookingQrCredential
             || ! is_string($payload['booking_id'] ?? null)
             || ! is_string($payload['reference'] ?? null)
             || ! is_string($payload['token'] ?? null)
-            || ! is_string($payload['signature'] ?? null)) {
+            || ! is_string($payload['signature'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/', $payload['token']) !== 1
+            || preg_match('/^[a-f0-9]{64}$/', $payload['signature']) !== 1
+            || preg_match('/^TX-BK-\\d{8}-\\d{4}$/', $payload['reference']) !== 1
+            || ! \\Illuminate\\Support\\Str::isUuid($payload['booking_id'])) {
             return null;
         }
 
