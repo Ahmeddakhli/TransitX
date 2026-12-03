@@ -49,11 +49,14 @@ class RespondToOperatorRefundAction
             $operatorReference,
             $evidenceNote,
         ): array {
-            $tenantId = $actor->employee()
+            $tenant = app()->bound('currentTenant') ? app('currentTenant') : null;
+            $tenantId = is_object($tenant) && method_exists($tenant, 'getKey') ? $tenant->getKey() : null;
+            $isTenantEmployee = is_string($tenantId) && $actor->employee()
                 ->withoutGlobalScopes()
-                ->value('tenant_id');
+                ->where('tenant_id', $tenantId)
+                ->exists();
 
-            if (! is_string($tenantId) || ! RoleName::isCounterStaff($actor)) {
+            if (! $isTenantEmployee || ! RoleName::isCounterStaff($actor)) {
                 abort(403, 'Only authorized operator counter staff may respond to refund requests.');
             }
 
@@ -106,6 +109,14 @@ class RespondToOperatorRefundAction
                 'external_reference' => $operatorReference,
                 'created_at' => now(),
             ]);
+
+            DB::table('bookings')
+                ->where('id', $bookingId)
+                ->where('tenant_id', $tenantId)
+                ->update([
+                    'payment_collection_status' => $decision === 'confirm' ? 'operator_refund_reported' : 'refund_disputed',
+                    'updated_at' => now(),
+                ]);
 
             $updated = DB::table('booking_operator_refunds')->where('id', $refund->id)->first();
 
