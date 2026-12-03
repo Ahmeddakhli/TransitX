@@ -30,6 +30,7 @@ class SearchTripsTool implements Tool
         // Find matching routes where origin stop is before destination stop
         $originStops = RouteStop::query()
             ->where('station_id', $originStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('pickup_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin')
             ->get()
@@ -37,6 +38,7 @@ class SearchTripsTool implements Tool
 
         $destinationStops = RouteStop::query()
             ->where('station_id', $destinationStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('dropoff_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin')
             ->get()
