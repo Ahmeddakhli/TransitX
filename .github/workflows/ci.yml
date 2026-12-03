@@ -126,7 +126,9 @@ jobs:
       # Schema migrations invalidate permission/cache state; use an isolated
       # in-memory cache in CI rather than requiring a Redis service.
       CACHE_STORE: array
-      SESSION_DRIVER: array
+      # Browser requests span HTTP round-trips; the array session driver
+      # loses the CSRF session between page load and Livewire submit.
+      SESSION_DRIVER: file
       QUEUE_CONNECTION: sync
       # Turns every PostGIS skip into a failure for this job only. Without it
       # the spatial tests are free to skip here exactly as they do on SQLite,
