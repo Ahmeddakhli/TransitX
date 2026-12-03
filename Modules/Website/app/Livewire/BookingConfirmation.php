@@ -61,8 +61,6 @@ class BookingConfirmation extends Component
                     'route' => $b->trip?->route->name ?? 'N/A',
                     'departure' => $b->trip?->scheduled_departure?->format('Y-m-d H:i') ?? 'N/A',
                     'seat' => $b->seat->label ?? 'N/A',
-                    'total' => $b->total_amount,
-                    'discount' => $b->discount_amount,
                 ])
                 ->all();
         }
