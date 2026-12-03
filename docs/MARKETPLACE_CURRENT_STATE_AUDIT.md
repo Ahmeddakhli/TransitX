@@ -402,7 +402,7 @@ two concurrent requests; do not claim exactly-once boarding from the client
 check alone.
 
 
-## 16. Public booking confirmation privacy change — PR #3
+## 16. Public booking confirmation privacy change — PR #9
 
 Current source inspection confirmed that the public route
 `/{locale}/booking/confirmation/{bookingId}` loaded passenger name, email and
@@ -427,7 +427,7 @@ Signing the QR while rejecting legacy unsigned payloads would unnecessarily
 break already-issued tickets without adding an authorization boundary. The
 existing cross-trip regression test remains the relevant server-side guard.
 
-PR #3 remains a draft and is not merged or deployed.
+PR #9 remains a draft and is not merged or deployed.
 
 ## 17. CI verification after targeted corrections — 2026-12-03
 
