@@ -90,6 +90,22 @@ class RespondToOperatorRefundAction
                 throw new InvalidArgumentException('This operator refund has already been confirmed with different evidence.');
             }
 
+            if ($refund->status === 'disputed' && $decision === 'dispute') {
+                $recordedDispute = DB::table('booking_operator_refund_logs')
+                    ->where('operator_refund_id', $refund->id)
+                    ->where('new_status', 'disputed')
+                    ->first();
+
+                if ($recordedDispute !== null
+                    && $recordedDispute->reason === $reason
+                    && $recordedDispute->external_reference === $operatorReference
+                    && $refund->operator_evidence_note === $evidenceNote) {
+                    return (array) $refund;
+                }
+
+                throw new InvalidArgumentException('This operator refund has already been disputed with different details.');
+            }
+
             if ($refund->status !== 'requested') {
                 throw new InvalidArgumentException('This operator refund request is no longer awaiting a decision.');
             }
