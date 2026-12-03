@@ -187,7 +187,7 @@ class Checkout extends Component
             }
         }
 
-        $tripModel = Trip::query()
+        $tripModel = Trip::query()->marketplacePublishable()
             ->with(['route', 'vehicle.seats'])
             ->findOrFail($this->tripId);
 
@@ -385,7 +385,7 @@ class Checkout extends Component
             }
         }
 
-        $returnTripModel = Trip::query()->with(['route', 'vehicle.seats'])->find($returnTripId);
+        $returnTripModel = Trip::query()->marketplacePublishable()->with(['route', 'vehicle.seats'])->find($returnTripId);
 
         if ($returnTripModel === null || empty($this->returnSeatIds)) {
             return;
@@ -502,7 +502,7 @@ class Checkout extends Component
         try {
             DB::beginTransaction();
 
-            $tripModel = Trip::query()
+            $tripModel = Trip::query()->marketplacePublishable()
                 ->with(['route', 'vehicle'])
                 ->findOrFail($this->tripId);
 
