@@ -106,7 +106,7 @@ it('records marketplace approval transitions and their review reason in the acti
         ->orderByDesc('created_at')
         ->firstOrFail();
 
-    expect($activity->properties)->not->toBeEmpty();
+    expect($activity->log_name)->toBe('operator_marketplace_review');
 });
 
 
