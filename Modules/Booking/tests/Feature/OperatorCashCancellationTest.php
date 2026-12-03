@@ -152,4 +152,3 @@ it('never refunds another booking payment when the cancelled booking has no link
         ->and($unrelatedPayment->fresh()->status)->toBe(PaymentStatus::Success)
         ->and($unrelatedPayment->fresh()->refunded_amount)->toBe(0);
 });
-
