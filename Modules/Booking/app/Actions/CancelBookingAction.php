@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Booking\Actions;
 
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,15 +14,15 @@ use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Enums\OperatorConfirmationStatus;
 use Modules\Booking\Events\BookingRefunded;
 use Modules\Booking\Models\Booking;
+use Modules\Finance\Actions\RefundPaymentAction;
+use Modules\Finance\Enums\PaymentStatus;
+use Modules\Finance\Models\Payment;
+use Modules\Finance\Services\WalletService;
 use Modules\Identity\Enums\RoleName;
 use Modules\Notifications\Notifications\OperatorRefundRequestedNotification;
 use Modules\Notifications\Notifications\PassengerOperatorRefundRequestedNotification;
 use Modules\Organization\Models\Employee;
 use Spatie\Permission\PermissionRegistrar;
-use Modules\Finance\Actions\RefundPaymentAction;
-use Modules\Finance\Enums\PaymentStatus;
-use Modules\Finance\Models\Payment;
-use Modules\Finance\Services\WalletService;
 
 class CancelBookingAction
 {
