@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Livewire\Livewire;
+use Illuminate\Support\Facades\DB;
 use Modules\Booking\Actions\ScanBoardingPassAction;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\PaymentInstallment;
