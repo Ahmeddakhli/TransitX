@@ -128,6 +128,7 @@ class BookingController extends Controller
                 'tax_amount' => $booking->tax_amount,
                 'total_amount' => $booking->total_amount,
                 'currency' => $booking->currency,
+                'qr_code' => $qrDataUri,
                 'qr_code_payload' => $qrDataUri,
                 'operator_confirmation_status' => $booking->operator_confirmation_status,
                 'operator_confirmation_due_at' => $booking->operator_confirmation_due_at,
