@@ -28,7 +28,8 @@ it('renders a minimal ticket with a valid guest receipt capability', function ()
     $response = $this->get($url)->assertOk()
         ->assertSee($booking->reference_number)
         ->assertDontSee($fixture['user']->email)
-        ->assertDontSee($fixture['user']->phone);
+        ->assertDontSee($fixture['user']->phone)
+        ->assertDontSee($token);
 
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($response->headers->get('Referrer-Policy'))->toBe('no-referrer');
