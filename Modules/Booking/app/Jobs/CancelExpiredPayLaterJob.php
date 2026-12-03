@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Booking\Jobs;
 
-use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +35,7 @@ class CancelExpiredPayLaterJob implements ShouldQueue
         Booking::query()->withoutGlobalScope(TenantOwnedScope::class)
             ->where('payment_method', 'pay_later')
             ->where('status', BookingStatus::Pending)
-            ->where('pay_later_expires_at', '<=', Carbon::now())
+            ->where('pay_later_expires_at', '<=', now())
             ->chunkById(100, function ($candidates): void {
                 foreach ($candidates as $candidate) {
                     DB::transaction(function () use ($candidate): void {
@@ -54,7 +53,7 @@ class CancelExpiredPayLaterJob implements ShouldQueue
                         }
 
                         $booking->transitionStatus(BookingStatus::Cancelled);
-                        $booking->cancelled_at = Carbon::now();
+                        $booking->cancelled_at = now();
                         $booking->cancellation_reason = 'Pay-later cutoff reached.';
                         $booking->save();
                     });
