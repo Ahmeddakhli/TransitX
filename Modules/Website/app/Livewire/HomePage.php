@@ -9,6 +9,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Geography\Models\Station;
 use Modules\Operations\Models\Route;
+use Modules\Operations\Models\RouteStop;
 use Modules\Organization\Models\Tenant;
 use Modules\Website\Models\BlogPost;
 
@@ -31,8 +32,19 @@ class HomePage extends Component
             ->limit(3)
             ->get();
 
+        $publishableRouteIds = Route::query()
+            ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
+            ->where('is_active', true)
+            ->select('id');
+
+        // The public homepage's station pickers are marketplace inventory,
+        // not the global geography catalogue. Only expose stops served by an
+        // active route owned by an approved, operational operator.
         $stations = Station::query()
             ->where('is_active', true)
+            ->whereIn('id', RouteStop::query()
+                ->whereIn('route_id', $publishableRouteIds)
+                ->select('station_id'))
             ->orderBy('name')
             ->get();
 
@@ -44,7 +56,7 @@ class HomePage extends Component
             ->get();
 
         $totalTrips = \Modules\Operations\Models\Trip::query()->marketplacePublishable()->count();
-        $totalStations = Station::query()->where('is_active', true)->count();
+        $totalStations = $stations->count();
         $totalRoutes = Route::query()
             ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
             ->where('is_active', true)
