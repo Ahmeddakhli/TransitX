@@ -187,6 +187,7 @@ class Checkout extends Component
         }
 
         $tripModel = Trip::query()
+            ->marketplacePublishable()
             ->with(['route', 'vehicle.seats'])
             ->findOrFail($this->tripId);
 
