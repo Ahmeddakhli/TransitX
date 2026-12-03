@@ -330,4 +330,3 @@ it('refuses direct board and alight actions from a user who is not the assigned 
     ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class)
         ->and($booking->fresh()->status->value)->toBe('boarded');
 });
-
