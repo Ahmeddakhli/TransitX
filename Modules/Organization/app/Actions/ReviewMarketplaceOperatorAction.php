@@ -14,6 +14,32 @@ use Modules\Organization\Models\Tenant;
 class ReviewMarketplaceOperatorAction
 {
     /**
+     * @return list<MarketplaceApprovalStatus>
+     */
+    public static function allowedTransitions(MarketplaceApprovalStatus $currentStatus): array
+    {
+        return match ($currentStatus) {
+            MarketplaceApprovalStatus::Draft => [
+                MarketplaceApprovalStatus::PendingReview,
+            ],
+            MarketplaceApprovalStatus::PendingReview => [
+                MarketplaceApprovalStatus::Approved,
+                MarketplaceApprovalStatus::Rejected,
+            ],
+            MarketplaceApprovalStatus::Rejected => [
+                MarketplaceApprovalStatus::PendingReview,
+            ],
+            MarketplaceApprovalStatus::Approved => [
+                MarketplaceApprovalStatus::Suspended,
+            ],
+            MarketplaceApprovalStatus::Suspended => [
+                MarketplaceApprovalStatus::Approved,
+                MarketplaceApprovalStatus::Rejected,
+            ],
+        };
+    }
+
+    /**
      * Apply an explicit platform-admin review decision.
      *
      * The Tenant model records every persisted state transition in its
@@ -47,25 +73,7 @@ class ReviewMarketplaceOperatorAction
                 throw new InvalidArgumentException('The operator already has this marketplace status.');
             }
 
-            $allowed = match ($currentStatus) {
-                MarketplaceApprovalStatus::Draft => [
-                    MarketplaceApprovalStatus::PendingReview,
-                ],
-                MarketplaceApprovalStatus::PendingReview => [
-                    MarketplaceApprovalStatus::Approved,
-                    MarketplaceApprovalStatus::Rejected,
-                ],
-                MarketplaceApprovalStatus::Rejected => [
-                    MarketplaceApprovalStatus::PendingReview,
-                ],
-                MarketplaceApprovalStatus::Approved => [
-                    MarketplaceApprovalStatus::Suspended,
-                ],
-                MarketplaceApprovalStatus::Suspended => [
-                    MarketplaceApprovalStatus::Approved,
-                    MarketplaceApprovalStatus::Rejected,
-                ],
-            };
+            $allowed = self::allowedTransitions($currentStatus);
 
             if (! in_array($nextStatus, $allowed, true)) {
                 throw new InvalidArgumentException(sprintf(
