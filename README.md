@@ -147,5 +147,6 @@ The marketplace product direction is documented separately from the engineering 
 - [`docs/PAYMENT_FLOW_MIGRATION_DESIGN.md`](docs/PAYMENT_FLOW_MIGRATION_DESIGN.md) — legacy wallet/payment audit and direct-to-operator migration plan.
 - [`docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md`](docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md) — online QR trust, separate board/alight actions and cash collection audit.
 - [`docs/INVENTORY_AUTHORITY_AND_RECONCILIATION.md`](docs/INVENTORY_AUTHORITY_AND_RECONCILIATION.md) — per-trip inventory authority, external-sales sync and overbooking response.
+- [`docs/OPERATOR_APPLICATION_AND_VERIFICATION.md`](docs/OPERATOR_APPLICATION_AND_VERIFICATION.md) — private operator application, evidence review, resubmission and idempotent tenant provisioning.
 - [`docs/PRODUCT_DECISIONS.md`](docs/PRODUCT_DECISIONS.md) — decisions, conflicts, and open evidence.
 - [`docs/PRODUCT_ROADMAP.md`](docs/PRODUCT_ROADMAP.md) — next stages and delivery gates.
