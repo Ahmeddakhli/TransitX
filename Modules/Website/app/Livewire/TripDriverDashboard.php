@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Website\Livewire;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -194,10 +195,12 @@ class TripDriverDashboard extends Component
                 'from' => $fromStation !== null ? $fromStation->display_name : '',
                 'to' => $toStation !== null ? $toStation->display_name : '',
                 'status' => $b->status->value,
-                'amount_due' => $b->status === BookingStatus::Pending && $b->payment_method === 'pay_later'
-                    ? (int) $b->total_amount
+                'amount_due' => ($b->status === BookingStatus::Pending && $b->payment_method === 'pay_later')
+                    || ($b->status === BookingStatus::Confirmed && $b->payment_method === 'operator_cash' && $b->payment_collection_status !== 'paid')
+                    ? max(0, (int) $b->total_amount - (int) $b->paid_amount)
                     : 0,
                 'payment_method' => $b->payment_method,
+                'payment_collection_status' => $b->payment_collection_status,
                 'operator_confirmation_status' => $b->operator_confirmation_status,
             ];
         })->toArray();
@@ -218,7 +221,7 @@ class TripDriverDashboard extends Component
             ->withoutGlobalScope(TenantOwnedScope::class)
             ->where('trip_id', $this->tripId)
             ->whereIn('status', ['pending', 'confirmed', 'boarded', 'completed'])
-            ->groupBy('status', 'payment_method', 'operator_confirmation_status', DB::raw('booked_by IS NOT NULL'))
+            ->groupBy('status', 'payment_method', 'operator_confirmation_status', 'payment_collection_status', DB::raw('booked_by IS NOT NULL'))
             ->get([
                 'status',
                 'payment_method',
@@ -258,7 +261,16 @@ class TripDriverDashboard extends Component
                 }
 
                 $s['due_count'] += $n;
-                $s['due_amount'] += (int) $row->getAttribute('total');
+                $s['due_amount'] += (int) $row->getAttribute('total') - $paid;
+
+                continue;
+            }
+
+            if ($status === 'confirmed'
+                && $row->payment_method === 'operator_cash'
+                && $row->payment_collection_status !== 'paid') {
+                $s['due_count'] += $n;
+                $s['due_amount'] += (int) $row->getAttribute('total') - $paid;
 
                 continue;
             }
@@ -286,13 +298,18 @@ class TripDriverDashboard extends Component
     public function scan(string $code, bool $cashCollected = false): void
     {
         $this->authorizeDriver();
+        $actor = auth()->user();
 
-        $result = app(ScanBoardingPassAction::class)->execute($this->tripId, $code, $cashCollected);
+        if (! $actor instanceof User) {
+            abort(403);
+        }
+
+        $result = app(ScanBoardingPassAction::class)->execute($this->tripId, $code, $cashCollected, $actor);
         $booking = $result['booking'];
         $passenger = $booking !== null ? $booking->passenger : null;
         $seat = $booking !== null ? $booking->seat : null;
-        $user = $passenger !== null ? $passenger->user : null;
-        $name = $user !== null ? $user->name : '';
+        $passengerUser = $passenger !== null ? $passenger->user : null;
+        $name = $passengerUser !== null ? $passengerUser->name : '';
 
         $this->scanResult = [
             'outcome' => $result['outcome'],
@@ -300,7 +317,28 @@ class TripDriverDashboard extends Component
             'reference' => $booking !== null ? (string) $booking->reference_number : '',
             'name' => $name,
             'seat' => $seat !== null ? $seat->label : '',
-            'amount_due' => $booking !== null && $result['outcome'] === ScanBoardingPassAction::PAYMENT_DUE ? (int) $booking->total_amount : 0,
+            'amount_due' => $booking !== null && $result['outcome'] === ScanBoardingPassAction::PAYMENT_DUE
+                ? max(0, (int) $booking->total_amount - (int) $booking->paid_amount)
+                : 0,
+        ];
+
+        $this->loadPassengers();
+    }
+
+    public function alight(string $bookingId): void
+    {
+        $this->authorizeDriver();
+
+        $result = app(ScanBoardingPassAction::class)->alight($this->tripId, $bookingId);
+        $booking = $result['booking'];
+
+        $this->scanResult = [
+            'outcome' => $result['outcome'],
+            'code' => '',
+            'reference' => $booking !== null ? (string) $booking->reference_number : '',
+            'name' => $booking?->passenger?->user?->name ?? '',
+            'seat' => $booking?->seat?->label ?? '',
+            'amount_due' => 0,
         ];
 
         $this->loadPassengers();
