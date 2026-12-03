@@ -62,7 +62,7 @@ class SearchTripsTool implements Tool
             return json_encode(['trips' => [], 'message' => 'No routes found between these stations.']) ?: throw new \RuntimeException('JSON encoding failed');
         }
 
-        $trips = Trip::query()
+        $trips = Trip::query()->marketplacePublishable()
             // tripStops was eager-loaded here but never read by the mapping
             // below, and it selected a "departure_time" column that trip_stops
             // does not have (it is scheduled_departure). PostgreSQL rejects the
