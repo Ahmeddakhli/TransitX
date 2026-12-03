@@ -301,3 +301,17 @@ platform-admin provisioning and company operations separate; add regression
 tests proving unapproved/suspended supply is invisible even when the public
 query intentionally spans tenants.
 
+
+
+**Additional enforcement finding:** the public website booking routes do not
+carry the API's `tenant.operational` middleware. The inspected
+`CreateBookingAction` loads the trip and rejects only cancelled/completed trip
+statuses; it does not check the owning tenant's operational status or a
+marketplace approval state. Thus the issue is not limited to what search cards
+display: the public web booking path lacks the same tenant-operational gate
+used by the authenticated API. Add the guard inside the shared booking action
+(or a shared domain policy invoked by every booking entry point), so direct
+requests cannot bypass it. Tests must cover both public web and API entry
+points, active/trial policy, expired trial, suspended tenant, and unapproved
+operator.
+
