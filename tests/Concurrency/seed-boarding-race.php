@@ -10,7 +10,7 @@ $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 $paymentMethod = $argv[1] ?? 'operator_cash';
 
-if (! in_array($paymentMethod, ['operator_cash', 'pay_later'], true)) {
+if (! in_array($paymentMethod, ['operator_cash', 'operator_cash_paid', 'pay_later'], true)) {
     fwrite(STDERR, "unsupported race fixture payment method\n");
     exit(2);
 }
@@ -147,11 +147,12 @@ $booking = app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
     dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
     fromStopSequence: 1,
     toStopSequence: 2,
-    paymentMethod: $paymentMethod,
+    paymentMethod: $paymentMethod === 'operator_cash_paid' ? 'operator_cash' : $paymentMethod,
 );
-if ($paymentMethod === 'operator_cash') {
+if (in_array($paymentMethod, ['operator_cash', 'operator_cash_paid'], true)) {
     $booking->operator_confirmation_status = 'accepted';
-    $booking->payment_collection_status = 'due';
+    $booking->payment_collection_status = $paymentMethod === 'operator_cash_paid' ? 'paid' : 'due';
+    $booking->paid_amount = $paymentMethod === 'operator_cash_paid' ? $booking->total_amount : 0;
     $booking->operator_responded_at = now();
     $booking->operator_responded_by = $provisioned['admin']->id;
     $booking->transitionStatus(\Modules\Booking\Enums\BookingStatus::Confirmed);
@@ -167,3 +168,29 @@ echo $trip->id, PHP_EOL;
 echo $booking->id, PHP_EOL;
 echo $booking->qr_code, PHP_EOL;
 echo $driverUser->id, PHP_EOL;
+
+if ($paymentMethod === 'operator_cash_paid') {
+    $counterStaff = \\App\\Models\\User::query()->create([
+        'name' => 'Refund Race Counter Staff',
+        'email' => 'refund-race-counter-' . uniqid() . '@test.test',
+        'password' => bcrypt('password'),
+    ]);
+
+    \\Modules\\Organization\\Models\\Employee::query()->create([
+        'tenant_id' => $tenant->id,
+        'branch_id' => $provisioned['branch']->id,
+        'user_id' => $counterStaff->id,
+        'title' => 'Counter',
+    ]);
+
+    $registrar = app(\\Spatie\\Permission\\PermissionRegistrar::class);
+    $previousTeamId = $registrar->getPermissionsTeamId();
+    $registrar->setPermissionsTeamId($tenant->id);
+    try {
+        $counterStaff->assignRole(\\Modules\\Identity\\Enums\\RoleName::Dispatcher->value);
+    } finally {
+        $registrar->setPermissionsTeamId($previousTeamId);
+    }
+
+    echo $counterStaff->id, PHP_EOL;
+}
