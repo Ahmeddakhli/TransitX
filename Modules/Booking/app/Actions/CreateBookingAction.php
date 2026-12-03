@@ -245,8 +245,10 @@ class CreateBookingAction
             // See Modules\Booking\Services\BookingReferenceAllocator.
             $referenceNumber = $this->referenceAllocator->allocate($tenantId);
 
-            // ── Generate QR code (base64-encoded JSON payload) ───────
-            $qrPayload = json_encode([
+            // ── Generate integrity-protected e-ticket QR ───────────
+            // The driver still resolves the booking against the authorised
+            // trip; the HMAC prevents changing the reference/trip/seat payload.
+            $qrCode = app(BookingQrSigner::class)->encode([
                 'ref' => $referenceNumber,
                 'trip' => $tripId,
                 'seat' => $seatId,
@@ -254,8 +256,6 @@ class CreateBookingAction
                 'to' => $toStopSequence,
                 'ts' => Carbon::now()->toIso8601String(),
             ]);
-
-            $qrCode = base64_encode((string) $qrPayload);
 
             // ── Create the booking ─────────────────────────────────
             $booking = Booking::query()->create([
