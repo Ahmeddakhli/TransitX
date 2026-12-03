@@ -44,7 +44,7 @@ function dashboardTenant(string $name, string $email, string $plate, string $cod
     );
 
     $t['tenant']->update([
-        'marketplace_status' => \\Modules\\Organization\\Enums\\MarketplaceApprovalStatus::Approved,
+        'marketplace_status' => \Modules\Organization\Enums\MarketplaceApprovalStatus::Approved,
     ]);
 
     $country = Country::query()->firstOrCreate(['iso2' => 'EG'], ['name' => 'Egypt', 'iso3' => 'EGY', 'is_active' => true]);
