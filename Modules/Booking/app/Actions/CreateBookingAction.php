@@ -95,7 +95,13 @@ class CreateBookingAction
         ): Booking {
             // ── Load trip with relationships ───────────────────────
             $trip = Trip::query()
-                ->with(['vehicle', 'tripStops', 'route.routeStops'])
+                ->with([
+                    'vehicle',
+                    'tripStops.station',
+                    'route.originStation',
+                    'route.destinationStation',
+                    'route.routeStops.station',
+                ])
                 ->findOrFail($tripId);
 
             $tenantId = $trip->tenant_id;
@@ -180,12 +186,36 @@ class CreateBookingAction
                 );
             }
 
+            if ($pickupStop->sequence_order !== $fromStopSequence
+                || $dropoffStop->sequence_order !== $toStopSequence) {
+                throw new InvalidArgumentException(
+                    'Pickup and dropoff stops must match their selected route segment.',
+                );
+            }
+
+            if (! $pickupStop->pickup_allowed
+                || ! $dropoffStop->dropoff_allowed
+                || ! $pickupStop->station?->is_active
+                || ! $dropoffStop->station?->is_active) {
+                throw new InvalidArgumentException(
+                    'The selected pickup or dropoff station is not available for booking.',
+                );
+            }
+
             // ── Calculate fare ───────────────────────────────────────
             $route = $trip->route;
 
             if ($route === null) {
                 throw new InvalidArgumentException(
                     'Trip is not associated with a route.',
+                );
+            }
+
+            if (! $route->is_active
+                || ! $route->originStation?->is_active
+                || ! $route->destinationStation?->is_active) {
+                throw new InvalidArgumentException(
+                    'This route is not currently available for booking.',
                 );
             }
 
@@ -197,6 +227,17 @@ class CreateBookingAction
             if ($pickupRouteStop === null || $dropoffRouteStop === null) {
                 throw new InvalidArgumentException(
                     'Could not determine fare for the requested segment.',
+                );
+            }
+
+            if ($pickupRouteStop->station_id !== $pickupStop->station_id
+                || $dropoffRouteStop->station_id !== $dropoffStop->station_id
+                || ! $pickupRouteStop->pickup_allowed
+                || ! $dropoffRouteStop->dropoff_allowed
+                || ! $pickupRouteStop->station?->is_active
+                || ! $dropoffRouteStop->station?->is_active) {
+                throw new InvalidArgumentException(
+                    'The selected stops do not match an active, bookable route segment.',
                 );
             }
 
