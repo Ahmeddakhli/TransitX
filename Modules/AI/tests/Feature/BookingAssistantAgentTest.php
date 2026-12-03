@@ -16,6 +16,7 @@ use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Seat;
 use Modules\Fleet\Models\Vehicle;
 use Modules\Fleet\Models\VehicleType;
+use Modules\Finance\Models\Wallet;
 use Modules\Geography\Models\City;
 use Modules\Geography\Models\Country;
 use Modules\Geography\Models\Governorate;
@@ -511,4 +512,70 @@ test('CreateBookingTool returns a structured error for an invalid trip identifie
 
     expect($data['success'])->toBeFalse()
         ->and($data['error'])->toContain('Valid trip, passenger, seat and stop identifiers');
+});
+
+test('GetWalletBalanceTool returns balance, reservation and available amounts for the passenger', function (): void {
+    $fixture = tenantBookingFixture('ai-wallet-balance');
+    $wallet = Wallet::query()
+        ->where('owner_type', 'passenger')
+        ->where('owner_id', $fixture['passenger']->id)
+        ->firstOrFail();
+
+    $wallet->update([
+        'balance' => 12500,
+        'reserved_balance' => 2500,
+        'currency' => 'EGP',
+    ]);
+
+    $result = app(GetWalletBalanceTool::class)
+        ->withUser($fixture['user']->id)
+        ->handle(new Request([]));
+
+    expect(json_decode((string) $result, true))->toMatchArray([
+        'balance' => 12500,
+        'reserved_balance' => 2500,
+        'available_balance' => 10000,
+        'currency' => 'EGP',
+    ]);
+});
+
+test('GetWalletBalanceTool handles a passenger without a wallet', function (): void {
+    $fixture = tenantBookingFixture('ai-wallet-missing');
+    Wallet::query()
+        ->where('owner_type', 'passenger')
+        ->where('owner_id', $fixture['passenger']->id)
+        ->delete();
+
+    $result = app(GetWalletBalanceTool::class)
+        ->withUser($fixture['user']->id)
+        ->handle(new Request([]));
+
+    expect(json_decode((string) $result, true))->toMatchArray([
+        'balance' => 0,
+        'reserved_balance' => 0,
+        'currency' => 'EGP',
+    ])->and(json_decode((string) $result, true)['message'])->toContain('No wallet found');
+});
+
+test('SearchTripsTool rejects malformed dates and identical origin and destination', function (): void {
+    $fixture = tenantBookingFixture('ai-invalid-search-date');
+    $route = $fixture['trip']->route;
+    $tool = app(SearchTripsTool::class);
+
+    $invalidDate = json_decode((string) $tool->handle(new Request([
+        'origin_station_id' => $route->origin_station_id,
+        'destination_station_id' => $route->destination_station_id,
+        'departure_date' => '2026-02-31',
+    ])), true);
+
+    $sameStation = json_decode((string) $tool->handle(new Request([
+        'origin_station_id' => $route->origin_station_id,
+        'destination_station_id' => $route->origin_station_id,
+        'departure_date' => $fixture['trip']->departure_date->toDateString(),
+    ])), true);
+
+    expect($invalidDate['trips'])->toBeEmpty()
+        ->and($invalidDate['message'])->toContain('YYYY-MM-DD')
+        ->and($sameStation['trips'])->toBeEmpty()
+        ->and($sameStation['message'])->toContain('valid, distinct stations');
 });
