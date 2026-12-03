@@ -34,7 +34,7 @@ The most important mismatch is financial: the current booking implementation is 
 | QR cryptographic protection | 2026-09-12 report marked unsigned QR as open; later report must be reconciled against current code before pilot. | Unverified / potential blocker |
 | Cancellations | Passenger `BookingHistory::cancelBooking()` delegates to `CancelBookingAction`, checks ownership and pickup-stop policy window; staff cancellation/refund flows also exist. | Implemented for current wallet model; direct-to-operator refund behavior remains unverified/incompatible |
 | Support / disputes | General contact/inquiry form and inquiry records exist; no booking-linked support case, dispute lifecycle, evidence trail or operator/TransitX escalation workflow was found. | Missing for marketplace operations; business process missing |
-| Ratings | Rating feature and booking ownership checks are documented. | Implemented; post-completion-only policy requires code-level verification |
+| Ratings | `BookingRatingController` and website `RateBooking` require the booking owner and `completed` status; unique booking constraint prevents duplicate ratings. | Implemented in current code |
 | Tenant isolation | Global tenant scope, resource query restrictions and policies are documented; historic regression work exists. | Implemented historically; must be revalidated on current head |
 | CI | GitHub Actions workflow includes Pint, PHPStan, SQLite tests, PostgreSQL/PostGIS, frontend build, E2E and accessibility checks. | Implemented; current run status not verified |
 | Coverage gate | Workflow describes 80% target but coverage job is `continue-on-error: true`; 2026-09-19 audit reported coverage gap. | Partial / non-blocking |
