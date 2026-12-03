@@ -23,7 +23,7 @@
 
 ### P0-03 — Define and implement booking confirmation modes
 - **Design:** `docs/BOOKING_CONFIRMATION_STATE_MACHINE.md` separates booking lifecycle, operator inventory decision and payment settlement.
-- **Implementation in progress:** new marketplace requests use separate `operator_confirmation_status`, a stored response deadline and an append-only decision log. Authorized company staff can accept/reject; rejection requires a reason; expiry runs every minute; duplicate decisions are idempotent. QR is issued only after acceptance.
+- **Implementation in progress:** new marketplace requests use separate `operator_confirmation_status`, a stored response deadline and an append-only decision log. Authorized company staff receive an in-app notification and can accept/reject; rejection requires a reason; expiry runs every minute; duplicate decisions are idempotent. QR is issued only after acceptance.
 - **Default safety:** all marketplace trips remain operator-managed; no instant confirmation is enabled without a verified exclusive/synchronized inventory allocation.
 - **Verification:** focused feature tests added for pending request, acceptance, rejection, staff authorization, cash collection and expiry. Await CI and security review before pilot.
 
