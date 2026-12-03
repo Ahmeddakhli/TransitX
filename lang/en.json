@@ -895,5 +895,13 @@
     "Draft": "Draft",
     "Pending review": "Pending review",
     "Approved": "Approved",
-    "Rejected": "Rejected"
+    "Rejected": "Rejected",
+    "Booking request sent to operator": "Booking request sent to operator",
+    "Waiting for operator confirmation": "Waiting for operator confirmation",
+    "Your request has been sent. The seat is not confirmed until the operator accepts it.": "Your request has been sent. The seat is not confirmed until the operator accepts it.",
+    "Please wait for the operator response before departure.": "Please wait for the operator response before departure.",
+    "Your booking request is not confirmed.": "Your booking request is not confirmed.",
+    "Your request is awaiting confirmation from the transport operator.": "Your request is awaiting confirmation from the transport operator.",
+    "Pay the operator at the station or on boarding": "Pay the operator at the station or on boarding",
+    "Your request must be accepted by the operator first. TransitX does not collect ticket money.": "Your request must be accepted by the operator first. TransitX does not collect ticket money."
 }
