@@ -32,8 +32,8 @@ The most important mismatch is financial: the current booking implementation is 
 | Marketplace commission | Per-tenant fixed/percentage fee is snapshotted on each booking; platform commission report aggregates confirmed/boarded/completed bookings. No receivable/settlement ledger or operator reconciliation flow was evidenced. | Implemented calculation/report; settlement partial / unverified |
 | QR ticket | Digital QR ticket and online boarding flow are present. | Implemented; security and replay controls require current verification |
 | QR cryptographic protection | 2026-09-12 report marked unsigned QR as open; later report must be reconciled against current code before pilot. | Unverified / potential blocker |
-| Cancellations | Staff cancellation and refund flows exist. 2026-09-19 audit reports passenger self-cancellation missing from web. | Partial |
-| Support / disputes | Contact and support surfaces exist; shared responsibility and escalation process per operator agreement are not evidenced. | Partial / business process missing |
+| Cancellations | Passenger `BookingHistory::cancelBooking()` delegates to `CancelBookingAction`, checks ownership and pickup-stop policy window; staff cancellation/refund flows also exist. | Implemented for current wallet model; direct-to-operator refund behavior remains unverified/incompatible |
+| Support / disputes | General contact/inquiry form and inquiry records exist; no booking-linked support case, dispute lifecycle, evidence trail or operator/TransitX escalation workflow was found. | Missing for marketplace operations; business process missing |
 | Ratings | Rating feature and booking ownership checks are documented. | Implemented; post-completion-only policy requires code-level verification |
 | Tenant isolation | Global tenant scope, resource query restrictions and policies are documented; historic regression work exists. | Implemented historically; must be revalidated on current head |
 | CI | GitHub Actions workflow includes Pint, PHPStan, SQLite tests, PostgreSQL/PostGIS, frontend build, E2E and accessibility checks. | Implemented; current run status not verified |
