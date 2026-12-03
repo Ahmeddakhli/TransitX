@@ -172,7 +172,7 @@ test('full booking journey via API', function (): void {
             'seat_id' => $seatId,
             'pickup_stop_id' => $pickupStopId,
             'dropoff_stop_id' => $dropoffStopId,
-            'payment_method' => 'wallet',
+            'payment_method' => 'operator_cash',
         ]);
 
     $bookResponse->assertStatus(201)
@@ -194,15 +194,38 @@ test('full booking journey via API', function (): void {
         ]);
 
     $booking = $bookResponse->json('data.booking');
-    expect($booking['status'])->toBe('confirmed');
+    expect($booking['status'])->toBe('pending');
+    expect($booking['operator_confirmation_status'])->toBe('pending');
     expect($booking['seat_label'])->toBe('1A');
     expect($booking['reference_number'])->toMatch('/^TX-BK-\d{8}-\d{4}$/');
-    expect($booking['qr_code'])->toStartWith('data:image/png;base64,');
+    expect($booking['qr_code'])->toBeNull();
     expect($booking['total_amount'])->toBe(15000);
 
-    // ── Step 4: Verify wallet was debited ──────────────────────────
+    // ── Step 4: Operator accepts, then collects cash ────────────────
+    $decisionResponse = $this->withToken($this->token)
+        ->postJson("/api/v1/bookings/{$booking['id']}/operator-decision", [
+            'decision' => 'accept',
+        ]);
+
+    $decisionResponse->assertOk()
+        ->assertJsonPath('data.booking.status', 'confirmed')
+        ->assertJsonPath('data.booking.operator_confirmation_status', 'accepted');
+
+    expect($decisionResponse->json('data.booking.qr_code'))->not->toBeNull();
+
+    $cashResponse = $this->withToken($this->token)
+        ->postJson("/api/v1/bookings/{$booking['id']}/payments", [
+            'amount' => $booking['total_amount'],
+            'method' => 'cash',
+        ]);
+
+    $cashResponse->assertCreated()
+        ->assertJsonPath('data.payment_collection_status', 'paid')
+        ->assertJsonPath('data.status', 'confirmed');
+
+    // The passenger pays the operator; TransitX wallet balance is unchanged.
     $this->wallet->refresh();
-    expect($this->wallet->balance)->toBe(35000); // 50000 - 15000
+    expect($this->wallet->balance)->toBe(50000);
 
     // ── Step 5: List bookings ──────────────────────────────────────
     $listResponse = $this->withToken($this->token)
@@ -228,7 +251,7 @@ test('full booking journey via API', function (): void {
             'seat_id' => $seatId,
             'pickup_stop_id' => $pickupStopId,
             'dropoff_stop_id' => $dropoffStopId,
-            'payment_method' => 'wallet',
+            'payment_method' => 'operator_cash',
         ]);
 
     $doubleBookResponse->assertStatus(422);
