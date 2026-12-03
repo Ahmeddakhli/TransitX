@@ -43,65 +43,65 @@ class BookingPaymentController extends Controller
             $result = DB::transaction(function () use ($id, $validated, $user): array {
                 $booking = Booking::query()->lockForUpdate()->findOrFail($id);
                 $isMarketplaceCash = $booking->payment_method === 'operator_cash'
-                && $booking->confirmation_mode === 'operator';
+                    && $booking->confirmation_mode === 'operator';
 
-                    if ($isMarketplaceCash) {
-                if ($booking->operator_confirmation_status !== 'accepted'
-                    || ! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Boarded], true)) {
-                    throw new \DomainException('The operator must accept the booking before collecting ticket money.');
-                }
+                if ($isMarketplaceCash) {
+                    if ($booking->operator_confirmation_status !== 'accepted'
+                        || ! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Boarded], true)) {
+                        throw new \DomainException('The operator must accept the booking before collecting ticket money.');
+                    }
                 } elseif ($booking->payment_method === 'pay_later') {
-                if ($booking->status !== BookingStatus::Pending) {
-                    throw new \DomainException('Only pending pay-later bookings can receive installments.');
-                }
+                    if ($booking->status !== BookingStatus::Pending) {
+                        throw new \DomainException('Only pending pay-later bookings can receive installments.');
+                    }
 
-                if ($booking->pay_later_expires_at !== null
-                    && Carbon::now()->greaterThan($booking->pay_later_expires_at)) {
-                    throw new \DomainException('The pay-later cutoff has passed.');
+                    if ($booking->pay_later_expires_at !== null
+                        && Carbon::now()->greaterThan($booking->pay_later_expires_at)) {
+                        throw new \DomainException('The pay-later cutoff has passed.');
+                    }
+                } else {
+                    throw new \DomainException('This booking does not accept manual cash collection.');
                 }
-            } else {
-                throw new \DomainException('This booking does not accept manual cash collection.');
-            }
 
                 $amount = (int) $validated['amount'];
                 $remaining = $booking->total_amount - $booking->paid_amount;
 
                 if ($amount > $remaining) {
-                throw new \DomainException("Amount must not exceed the remaining {$remaining} piastres.");
-            }
+                    throw new \DomainException("Amount must not exceed the remaining {$remaining} piastres.");
+                }
 
                 $installment = PaymentInstallment::query()->create([
-                'booking_id' => $booking->id,
-                'amount' => $amount,
-                'method' => 'cash',
-                'received_by' => $user->getKey(),
-            ]);
+                    'booking_id' => $booking->id,
+                    'amount' => $amount,
+                    'method' => 'cash',
+                    'received_by' => $user->getKey(),
+                ]);
 
                 $newPaid = $booking->paid_amount + $amount;
-            $booking->paid_amount = $newPaid;
+                $booking->paid_amount = $newPaid;
 
-            if ($isMarketplaceCash) {
-                $booking->payment_collection_status = $newPaid >= $booking->total_amount
-                    ? 'paid'
-                    : 'partially_paid';
-                $booking->save();
-            } else {
-                $booking->save();
+                if ($isMarketplaceCash) {
+                    $booking->payment_collection_status = $newPaid >= $booking->total_amount
+                        ? 'paid'
+                        : 'partially_paid';
+                    $booking->save();
+                } else {
+                    $booking->save();
 
-                if ($newPaid >= $booking->total_amount) {
-                    $booking->transitionStatus(BookingStatus::Confirmed);
-                    $booking->update(['pay_later_expires_at' => null]);
+                    if ($newPaid >= $booking->total_amount) {
+                        $booking->transitionStatus(BookingStatus::Confirmed);
+                        $booking->update(['pay_later_expires_at' => null]);
 
-                    BookingConfirmed::dispatch(
-                        bookingId: $booking->id,
-                        tenantId: $booking->tenant_id,
-                        tripId: $booking->trip_id,
-                        passengerId: $booking->passenger_id,
-                        seatId: $booking->seat_id,
-                        referenceNumber: (string) $booking->reference_number,
-                    );
+                        BookingConfirmed::dispatch(
+                            bookingId: $booking->id,
+                            tenantId: $booking->tenant_id,
+                            tripId: $booking->trip_id,
+                            passengerId: $booking->passenger_id,
+                            seatId: $booking->seat_id,
+                            referenceNumber: (string) $booking->reference_number,
+                        );
+                    }
                 }
-            }
 
                 return [
                     'installment' => $installment,
