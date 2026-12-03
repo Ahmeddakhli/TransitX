@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
@@ -50,7 +51,7 @@ class BookingPaymentController extends Controller
                     $idempotencyKey = $validated['idempotency_key'] ?? null;
 
                     if (! is_string($idempotencyKey) || ! Str::isUuid($idempotencyKey)) {
-                        throw new \\DomainException('A UUID idempotency key is required for operator cash collection.');
+                        throw new \DomainException('A UUID idempotency key is required for operator cash collection.');
                     }
 
                     $existingInstallment = PaymentInstallment::query()
