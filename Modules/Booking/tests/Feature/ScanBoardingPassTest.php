@@ -270,3 +270,17 @@ it('records an audit entry when a driver manually confirms a typed reference', f
         ->and(DB::table('booking_manual_boarding_logs')->where('booking_id', $booking->id)->value('actor_user_id'))->not->toBeNull();
 });
 
+it('rejects a revoked signed QR credential', function (): void {
+    $fixture = tenantBookingFixture('revoked-qr');
+    $booking = bookFixtureSeat($fixture);
+    $credential = app(BookingQrCredential::class);
+    $qr = $booking->qr_code;
+
+    $credential->revoke($booking);
+    $fresh = $booking->fresh();
+
+    expect($credential->verifyForBooking($qr, $fresh))->toBeFalse()
+        ->and(scan($fixture, $qr)['outcome'])->toBe(ScanBoardingPassAction::NOT_FOUND)
+        ->and($fresh->status->value)->toBe('confirmed');
+});
+
