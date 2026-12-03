@@ -83,7 +83,7 @@ it('does not reveal another passenger ticket through a shared group reference', 
     DB::table('bookings')->where('id', $first->id)->update(['group_reference' => $groupReference]);
     DB::table('bookings')->where('id', $second->id)->update(['group_reference' => $groupReference]);
 
-    $first->refresh();
+    $first = Booking::withoutGlobalScopes()->findOrFail($first->id);
     $token = app(BookingReceiptCapability::class)->issue($first);
 
     $response = $this->get(route('website.booking.confirmation', [
