@@ -28,9 +28,9 @@
 - **Implementation status:** design only. Coding is intentionally blocked on P0-04 direct-payment decision and P1-02 inventory allocation/reconciliation rules. Do not issue confirmed tickets on operator-managed inventory until this is implemented and tested.
 
 ### P0-04 — Resolve MVP payment direction before changing finance code
+- **Investigation/design completed:** `docs/PAYMENT_FLOW_MIGRATION_DESIGN.md` maps wallet, pay-later/counter, card-through-wallet, webhook, refund, tax and commission paths; identifies the unused card-booking action, unverified real-provider credentials, commission-basis decision and a refund-to-wallet reconciliation risk.
 - **Evidence:** Existing booking flow debits passenger wallet; approved MVP requires passenger-to-operator payment with TransitX outside ticket-fund custody.
-- **Plan:** Map all wallet, payment gateway, pay-later, refund, tax, commission and webhook paths. Produce a migration/compatibility design and legal/accounting review before coding.
-- **Acceptance:** A sequence diagram and ledger reconciliation demonstrate that TransitX never holds passenger ticket funds in MVP; existing tenant wallet/finance functionality remains intact for non-MVP use; no production payment flow changes without explicit approval.
+- **Implementation status:** no finance code changed. Before implementation, decide operator payment timing/evidence, cash collection, external operator gateways, refund responsibility, tax basis, commission basis and receivable timing; obtain qualified Egyptian legal/accounting review. Preserve existing tenant wallet/payment functionality for non-marketplace use.
 
 ### P0-05 — Make boarding idempotent and define QR trust
 - **Evidence:** Driver scanner decodes unsigned QR to a booking reference and matches it against the loaded manifest; API authorizes the driver and requires confirmed status. Sequential replay is rejected, but controller check/transition lacks a transaction/row lock.
