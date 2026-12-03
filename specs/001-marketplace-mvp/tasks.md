@@ -6,7 +6,7 @@
 
 ## Implementation status
 
-- **P0-01 — Implemented in branch; CI verification pending.** Guest checkout issues a random 256-bit receipt token; only its SHA-256 hash and 30-day expiry are stored. Rotation invalidates the previous token; revocation clears it. Booking UUID alone returns 404. Notifications link to contact-verified ticket lookup rather than minting competing capabilities. Passenger email/phone are absent from public Livewire state and ticket HTML; confirmation responses are private/no-store and no-referrer; Nginx access logs record `$uri`, not query strings. Tests cover token absence, validity, expiry, rotation, revocation, PII minimization and group-ticket isolation. Latest complete pre-P0-02 CI run verified frontend build, Pint, PHPStan, SQLite tests, PostgreSQL 16/PostGIS tests, and browser E2E successfully. The separate coverage gate remains below policy at 20.9% vs 80%; it is not waived. New P0-02 changes are awaiting their own CI run. Draft PR #11; not merged or deployed.
+- **P0-01 — Implemented in branch; CI verification pending.** Guest checkout issues a random 256-bit receipt token; only its SHA-256 hash and 30-day expiry are stored. Rotation invalidates the previous token; revocation clears it. Booking UUID alone returns 404. Notifications link to contact-verified ticket lookup rather than minting competing capabilities. Passenger email/phone are absent from public Livewire state and ticket HTML; confirmation responses are private/no-store and no-referrer; Nginx access logs record `$uri`, not query strings. Tests cover token absence, validity, expiry, rotation, revocation, PII minimization and group-ticket isolation. Latest completed CI run #47112772792 passed frontend build, Pint, PHPStan, SQLite tests, PostgreSQL 16/PostGIS tests (954 passed, 1 skipped), browser E2E, and the boarding/cancellation/expiry race jobs. Coverage was 72.0% against the unchanged 80% target; no waiver or threshold reduction. Commits added after that run are awaiting fresh CI. Draft PR #11; not merged or deployed.
 - **E2E CI session fix — verified on the latest completed pre-P0-02 run.** Browser CI uses file-backed sessions so Livewire state/CSRF survives separate HTTP requests.
 
 ## P0 — Pilot blockers
@@ -23,7 +23,7 @@
 
 ### P0-03 — Define and implement booking confirmation modes
 - **Design:** `docs/BOOKING_CONFIRMATION_STATE_MACHINE.md` separates booking lifecycle, operator inventory decision and payment settlement.
-- **Implementation in progress:** new marketplace requests use separate `operator_confirmation_status`, a stored response deadline and an append-only decision log. Authorized company staff receive an in-app notification and can accept/reject; rejection requires a reason; expiry runs every minute; duplicate decisions are idempotent. QR is issued only after acceptance.
+- **Implemented on branch; verification pending on latest commits:** new marketplace requests use separate `operator_confirmation_status`, a stored response deadline and an append-only decision log. Authorized company staff receive an in-app notification and can accept/reject; rejection requires a reason; expiry runs every minute; duplicate decisions are idempotent. QR is issued only after acceptance.
 - **Default safety:** all marketplace trips remain operator-managed; no instant confirmation is enabled without a verified exclusive/synchronized inventory allocation.
 - **Verification:** focused feature tests added for pending request, acceptance, rejection, staff authorization, cash collection and expiry. Await CI and security review before pilot.
 
@@ -33,11 +33,11 @@
 - **Deferred:** operator-owned online checkout links, gateway callbacks, refund workflow, commission receivable and tax/accounting rules remain separate workstreams. Qualified Egyptian legal/accounting review is still required before commercial use.
 
 ### P0-05 — Make boarding idempotent and define QR trust
-- **Implementation in progress:** new wallet/pay-later bookings receive signed HMAC QR credentials; operator_cash bookings receive them only after acceptance. Only a SHA-256 token hash is stored. QR decode validates payload size, UUID/reference/token/signature shape, HMAC and booking binding.
+- **Implemented on branch; final security review pending:** new wallet/pay-later bookings receive signed HMAC QR credentials; operator_cash bookings receive them only after acceptance. Only a SHA-256 token hash is stored. QR decode validates payload size, UUID/reference/token/signature shape, HMAC and booking binding.
 - **Scan security:** newly credentialed bookings reject unsigned QR payloads; typed references use a separate explicit manual path, require the assigned driver and create an audit row. Historical unsigned QR remains temporarily compatible only for rows with no credential hash.
 - **Boarding:** board and alight are distinct row-locked actions; replaying a QR cannot complete a journey. The action layer independently verifies assigned-driver identity for both actions.
 - **Cash evidence:** boarding cash creates one PaymentInstallment with collector and deterministic idempotency key; operator API cash records use UUID idempotency keys and tenant counter-staff authorization.
-- **Verification pending:** signed/unsigned/tampered/revoked QR, manual-entry audit, assigned-driver authorization and cash tests have been added. **PostgreSQL verification passed on run #47105517543:** 949 passed, 1 skipped (2,618 assertions); 12 simultaneous scans produced exactly 1 boarding, 11 replays and 1 cash receipt. Board-versus-cancel passed with cancellation winning and zero cash. Board-versus-pay-later-expiry passed in board-first, expiry-first and simultaneous scenarios, with one consistent outcome and no duplicate collection. Board-vs-pay-later-expiry race coverage passed in PostgreSQL run #47105517543: board-first, expiry-first and simultaneous contention all produced the correct single terminal outcome and cash state. See docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md. Offline QR remains out of MVP.
+- **Verification:** **PostgreSQL run #47112772792 passed:** 954 passed, 1 skipped (2,638 assertions); 12 simultaneous scans produced exactly 1 boarding and 1 cash receipt. Board-versus-cancel and board-versus-pay-later-expiry race jobs passed. Focused QR, manual-entry, assigned-driver and cash tests are included. Newer commits still need fresh CI. See docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md. Offline QR remains out of MVP.
 
 ## P1 — Required for a reliable pilot
 
@@ -53,10 +53,10 @@
 
 ### P1-03 — Direct-payment cancellation and refund rules
 - **Design:** docs/DIRECT_OPERATOR_CANCELLATION_REFUND_POLICY.md defines policy snapshots, responsibility matrix, refund evidence, idempotency and legacy-wallet separation.
-- **Implemented in branch; CI verification pending:** physical cash methods (cash, pay_later, operator_cash) no longer call a provider refund. Paid physical-cash cancellations create a tenant-scoped booking_operator_refunds request plus append-only status log. Authorized counter staff can record operator confirmation with reference/evidence or dispute the request through both the API and company Filament bookings table. Passengers see the refund state in authenticated booking history and on the capability-protected guest receipt; copy clearly identifies an operator report as unverified by TransitX.
+- **Implemented in branch; CI verification pending:** physical cash methods (cash, pay_later, operator_cash) no longer call a provider refund. Paid physical-cash cancellations create a tenant-scoped booking_operator_refunds request plus append-only status log. Authorized counter staff can record operator confirmation with reference/evidence or dispute the request through both the API and company Filament bookings table. Passengers see the refund state in authenticated booking history and on the capability-protected guest receipt; copy clearly identifies an operator report as unverified by TransitX. Passenger and counter-staff in-app notifications now fire after commit on request; passengers are also notified after operator confirmation/dispute. Arabic notification translations are included.
 - **Safety semantics:** operator_confirmed means the operator asserts the refund was made; it is not independently verified settlement. No TransitX wallet credit or money movement occurs.
 - **Queue:** the company Bookings table already serves as the operator work queue through its refund-status filter and role-gated confirm/dispute actions; a separate duplicate page is not required for the pilot.
-- **Remaining:** agreed response deadlines/escalation, policy snapshots, evidence attachment retention, and refund-specific concurrent cancellation/decision tests. Qualified Egyptian legal/accounting review and signed operator refund terms remain required; no legal deadline or refund deduction is assumed.
+- **Remaining:** agreed response deadlines/escalation, policy snapshots, evidence attachment retention, and refund-specific concurrent cancellation/decision tests. Duplicate cancellation and decision retries are covered. Qualified Egyptian legal/accounting review and signed operator refund terms remain required; no legal deadline or refund deduction is assumed.
 
 ### P1-04 — Commission receivable and operator statements
 - **Design completed:** `docs/COMMISSION_RECEIVABLE_AND_OPERATOR_STATEMENTS.md` separates ticket funds, operator collection, TransitX commission receivable and commission collection; defines accrual, reversal, statement and reconciliation invariants.
@@ -74,9 +74,9 @@
 ## P2 — Verification and operational hardening
 
 ### P2-01 — CI verification
-- **Functional verification achieved on run #47058331454:** frontend, Pint, PHPStan, SQLite (23 passed), PostgreSQL 16/PostGIS (921 passed, 1 skipped), browser E2E and accessibility audits passed.
-- **Remaining quality debt:** coverage is 20.8% vs the unchanged 80% target; the coverage job is continue-on-error, not waived. SQLite reports 899 warnings that require classification/remediation.
-- Re-run the same blocking jobs on the latest documentation head and continue improving real test coverage without lowering the threshold.
+- **Latest completed functional verification: run #47112772792.** Frontend, Pint, PHPStan, SQLite, PostgreSQL 16/PostGIS (954 passed, 1 skipped), browser E2E, and all race jobs passed.
+- **Remaining quality debt:** repository coverage is 72.0% vs the unchanged 80% target; the coverage job remains visible and is not waived. Changes committed after run #47112772792 require a fresh run.
+- Keep adding meaningful coverage to production code; do not lower the threshold or exclude untested application code to manufacture a pass.
 
 ### P2-02 — Production-like deployment drill
 - Verify PostGIS, Reverb/WSS reverse proxy, map provider endpoints, queue worker, scheduler, backup/restore and health checks in a staging-like environment.
