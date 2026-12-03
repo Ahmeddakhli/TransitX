@@ -285,3 +285,13 @@ it('rejects a revoked signed QR credential', function (): void {
         ->and($fresh->status->value)->toBe('confirmed');
 });
 
+it('rejects unsigned legacy QR payloads for newly issued wallet tickets', function (): void {
+    $fixture = tenantBookingFixture('unsigned-new-wallet-qr');
+    $booking = bookFixtureSeat($fixture);
+    $unsigned = base64_encode((string) json_encode(['ref' => $booking->reference_number]));
+
+    expect($booking->qr_credential_hash)->not->toBeNull()
+        ->and(scan($fixture, $unsigned)['outcome'])->toBe(ScanBoardingPassAction::NOT_FOUND)
+        ->and(scan($fixture, $booking->qr_code)['outcome'])->toBe(ScanBoardingPassAction::BOARDED);
+});
+
