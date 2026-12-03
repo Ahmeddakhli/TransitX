@@ -21,8 +21,6 @@ use Modules\Finance\Services\WalletService;
 use Modules\Identity\Enums\RoleName;
 use Modules\Notifications\Notifications\OperatorRefundRequestedNotification;
 use Modules\Notifications\Notifications\PassengerOperatorRefundRequestedNotification;
-use Modules\Organization\Models\Employee;
-use Spatie\Permission\PermissionRegistrar;
 
 class CancelBookingAction
 {
@@ -263,22 +261,34 @@ class CancelBookingAction
                     ));
                 }
 
-                $registrar = app(PermissionRegistrar::class);
-                $previousTeamId = $registrar->getPermissionsTeamId();
+                // Resolve the tenant role memberships against the stored
+                // team key rather than relying on a worker's ambient Spatie
+                // team resolver. This also prevents cross-tenant recipients.
+                $counterRoleNames = array_map(
+                    static fn (RoleName $role): string => $role->value,
+                    RoleName::counterStaff(),
+                );
 
-                try {
-                    $registrar->setPermissionsTeamId($booking->tenant_id);
-                    $operatorRecipients = Employee::withoutGlobalScopes()
-                        ->where('tenant_id', $booking->tenant_id)
-                        ->with('user')
-                        ->get()
-                        ->map(fn (Employee $employee): ?User => $employee->user)
-                        ->filter(fn (?User $employeeUser): bool => $employeeUser !== null
-                            && RoleName::isCounterStaff($employeeUser))
-                        ->values();
-                } finally {
-                    $registrar->setPermissionsTeamId($previousTeamId);
-                }
+                $operatorUserIds = DB::table('employees')
+                    ->join('model_has_roles', function ($join): void {
+                        $join->on('model_has_roles.model_id', '=', 'employees.user_id')
+                            ->on('model_has_roles.tenant_id', '=', 'employees.tenant_id')
+                            ->where('model_has_roles.model_type', User::class);
+                    })
+                    ->join('roles', function ($join): void {
+                        $join->on('roles.id', '=', 'model_has_roles.role_id')
+                            ->on('roles.tenant_id', '=', 'employees.tenant_id');
+                    })
+                    ->where('employees.tenant_id', $booking->tenant_id)
+                    ->whereNull('employees.deleted_at')
+                    ->whereIn('roles.name', $counterRoleNames)
+                    ->where('roles.guard_name', 'web')
+                    ->distinct()
+                    ->pluck('employees.user_id');
+
+                $operatorRecipients = User::query()
+                    ->whereIn('id', $operatorUserIds)
+                    ->get();
 
                 if ($operatorRecipients->isNotEmpty()) {
                     Notification::send($operatorRecipients, new OperatorRefundRequestedNotification(
