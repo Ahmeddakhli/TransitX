@@ -6,6 +6,7 @@ namespace Modules\Organization\Models;
 
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
@@ -68,6 +69,12 @@ class Tenant extends BaseModel
                 'created_at' => now(),
             ]);
         });
+    }
+
+    /** @return HasMany<MarketplaceReviewLog, $this> */
+    public function marketplaceReviewLogs(): HasMany
+    {
+        return $this->hasMany(MarketplaceReviewLog::class)->orderByDesc('created_at');
     }
 
     public function isOperational(): bool
