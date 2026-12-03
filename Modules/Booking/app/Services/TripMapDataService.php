@@ -169,8 +169,10 @@ class TripMapDataService
      */
     public function getTripRouteCoordinates(string $tripId): array
     {
+        // This route geometry is used by the authenticated, booking-authorized
+        // trip-tracking page. Existing passengers must retain access even if
+        // the operator is later suspended from new marketplace sales.
         $trip = Trip::query()
-            ->marketplacePublishable()
             ->with(['tripStops.station'])
             ->findOrFail($tripId);
 
