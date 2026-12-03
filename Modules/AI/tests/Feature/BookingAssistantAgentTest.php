@@ -364,3 +364,57 @@ test('AI trip discovery and seat availability hide operators awaiting marketplac
     expect($searchData['trips'])->toBeEmpty()
         ->and($seatData)->toMatchArray(['error' => 'Trip not found.']);
 });
+
+test('AI trip discovery rejects malformed station identifiers without querying UUID columns', function (): void {
+    $result = app(SearchTripsTool::class)->handle(new Request([
+        'origin_station_id' => 'not-a-uuid',
+        'destination_station_id' => '00000000-0000-0000-0000-000000000002',
+        'departure_date' => '2025-06-10',
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data['trips'])->toBeEmpty()
+        ->and($data['message'])->toContain('valid, distinct stations');
+});
+
+test('AI seat availability rejects malformed trip identifiers and invalid segments', function (): void {
+    $tool = app(CheckSeatAvailabilityTool::class);
+
+    $badTrip = json_decode((string) $tool->handle(new Request([
+        'trip_id' => 'not-a-uuid',
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ])), true);
+
+    $badSegment = json_decode((string) $tool->handle(new Request([
+        'trip_id' => (string) str()->uuid(),
+        'from_stop_sequence' => 2,
+        'to_stop_sequence' => 1,
+    ])), true);
+
+    expect($badTrip['error'])->toContain('valid trip')
+        ->and($badSegment['error'])->toContain('valid trip');
+});
+
+test('AI search and seat availability hide trips with inactive route endpoints', function (): void {
+    $fixture = tenantBookingFixture('ai-inactive-endpoint');
+    $route = Route::withoutGlobalScopes()->findOrFail($fixture['trip']->route_id);
+    $route->destinationStation->update(['is_active' => false]);
+    $departureDate = Carbon::parse($fixture['trip']->departure_date)->toDateString();
+
+    $search = json_decode((string) app(SearchTripsTool::class)->handle(new Request([
+        'origin_station_id' => $route->origin_station_id,
+        'destination_station_id' => $route->destination_station_id,
+        'departure_date' => $departureDate,
+    ])), true);
+
+    $availability = json_decode((string) app(CheckSeatAvailabilityTool::class)->handle(new Request([
+        'trip_id' => $fixture['trip']->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ])), true);
+
+    expect($search['trips'])->toBeEmpty()
+        ->and($availability)->toMatchArray(['error' => 'Trip not found.']);
+});
