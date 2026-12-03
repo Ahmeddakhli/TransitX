@@ -143,5 +143,8 @@ The marketplace product direction is documented separately from the engineering 
 - [`specs/001-marketplace-mvp/tasks.md`](specs/001-marketplace-mvp/tasks.md) — prioritized execution backlog from the current-state audit.
 - [`docs/MARKETPLACE_CURRENT_STATE_AUDIT.md`](docs/MARKETPLACE_CURRENT_STATE_AUDIT.md) — implementation evidence, gaps, CI findings and pilot blockers.
 - [`docs/OPERATOR_PUBLISHABILITY_DESIGN.md`](docs/OPERATOR_PUBLISHABILITY_DESIGN.md) — approval state, publishability enforcement, audit trail and safe rollout design.
+- [`docs/BOOKING_CONFIRMATION_STATE_MACHINE.md`](docs/BOOKING_CONFIRMATION_STATE_MACHINE.md) — hybrid instant/operator confirmation design and decision deadlines.
+- [`docs/PAYMENT_FLOW_MIGRATION_DESIGN.md`](docs/PAYMENT_FLOW_MIGRATION_DESIGN.md) — legacy wallet/payment audit and direct-to-operator migration plan.
+- [`docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md`](docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md) — online QR trust, separate board/alight actions and cash collection audit.
 - [`docs/PRODUCT_DECISIONS.md`](docs/PRODUCT_DECISIONS.md) — decisions, conflicts, and open evidence.
 - [`docs/PRODUCT_ROADMAP.md`](docs/PRODUCT_ROADMAP.md) — next stages and delivery gates.
