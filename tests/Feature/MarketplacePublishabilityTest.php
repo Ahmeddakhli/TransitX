@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\SeatHold;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\Trip;
-use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Organization\Actions\ProvisionTenantAction;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
