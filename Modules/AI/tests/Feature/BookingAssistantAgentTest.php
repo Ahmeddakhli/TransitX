@@ -338,3 +338,29 @@ test('chat endpoint returns faked AI response when text gateway is swapped', fun
 
     expect($data['reply'])->toContain('faked AI response');
 });
+
+test('AI trip discovery and seat availability hide operators awaiting marketplace review', function (): void {
+    $fixture = tenantBookingFixture('ai-pending');
+    $fixture['tenant']->update([
+        'marketplace_status' => \\Modules\\Organization\\Enums\\MarketplaceApprovalStatus::PendingReview,
+    ]);
+    $route = Route::withoutGlobalScopes()->findOrFail($fixture['trip']->route_id);
+    $departureDate = Carbon::parse($fixture['trip']->departure_date)->toDateString();
+
+    $searchResult = app(SearchTripsTool::class)->handle(new Request([
+        'origin_station_id' => $route->origin_station_id,
+        'destination_station_id' => $route->destination_station_id,
+        'departure_date' => $departureDate,
+    ]));
+    $searchData = json_decode((string) $searchResult, true);
+
+    $seatResult = app(CheckSeatAvailabilityTool::class)->handle(new Request([
+        'trip_id' => $fixture['trip']->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+    $seatData = json_decode((string) $seatResult, true);
+
+    expect($searchData['trips'])->toBeEmpty()
+        ->and($seatData)->toMatchArray(['error' => 'Trip not found.']);
+});
