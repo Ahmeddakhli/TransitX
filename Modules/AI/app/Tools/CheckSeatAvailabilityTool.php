@@ -38,10 +38,33 @@ class CheckSeatAvailabilityTool implements Tool
                 ?: throw new \RuntimeException('JSON encoding failed');
         }
 
-        $trip = Trip::query()->marketplacePublishable()->with('route:id,name')->find($tripId);
+        $trip = Trip::query()->marketplacePublishable()->with(['route:id,name', 'tripStops.station', 'route.routeStops.station'])->find($tripId);
 
         if ($trip === null) {
             return json_encode(['error' => 'Trip not found.']) ?: throw new \RuntimeException('JSON encoding failed');
+        }
+
+        $pickupStop = $trip->tripStops->firstWhere('sequence_order', $fromStopSequence);
+        $dropoffStop = $trip->tripStops->firstWhere('sequence_order', $toStopSequence);
+        $pickupRouteStop = $trip->route?->routeStops->firstWhere('sequence_order', $fromStopSequence);
+        $dropoffRouteStop = $trip->route?->routeStops->firstWhere('sequence_order', $toStopSequence);
+
+        if ($pickupStop === null
+            || $dropoffStop === null
+            || $pickupRouteStop === null
+            || $dropoffRouteStop === null
+            || ! $pickupStop->pickup_allowed
+            || ! $dropoffStop->dropoff_allowed
+            || ! $pickupRouteStop->pickup_allowed
+            || ! $dropoffRouteStop->dropoff_allowed
+            || $pickupStop->station_id !== $pickupRouteStop->station_id
+            || $dropoffStop->station_id !== $dropoffRouteStop->station_id
+            || ! $pickupStop->station?->is_active
+            || ! $dropoffStop->station?->is_active
+            || ! $pickupRouteStop->station?->is_active
+            || ! $dropoffRouteStop->station?->is_active) {
+            return json_encode(['error' => 'The selected trip segment is not available.'])
+                ?: throw new \RuntimeException('JSON encoding failed');
         }
 
         $seats = $this->seatAvailability->getAvailableSeats(
