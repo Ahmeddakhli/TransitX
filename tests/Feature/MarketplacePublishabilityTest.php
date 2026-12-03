@@ -164,6 +164,8 @@ it('does not publish a trip when its route is inactive or an endpoint station is
     expect(Trip::withoutGlobalScopes()->marketplacePublishable()->whereKey($inactiveRouteFixture['trip']->id)->exists())
         ->toBeFalse();
 
+    app()->instance('currentTenant', null);
+
     $inactiveStationFixture = tenantBookingFixture('stationinactive');
     $inactiveStationRoute = Route::withoutGlobalScopes()->findOrFail($inactiveStationFixture['trip']->route_id);
     $inactiveStationRoute->originStation->update(['is_active' => false]);
@@ -186,7 +188,7 @@ it('rejects direct booking when the route or an endpoint station is inactive', f
     $stationRoute->originStation->update(['is_active' => false]);
 
     expect(fn () => bookFixtureSeat($inactiveStationFixture))
-        ->toThrow(InvalidArgumentException::class, 'route is not currently available');
+        ->toThrow(InvalidArgumentException::class, 'station is not available for booking');
 });
 
 it('rejects mismatched pickup and dropoff stop IDs even when the supplied sequence looks valid', function (): void {
