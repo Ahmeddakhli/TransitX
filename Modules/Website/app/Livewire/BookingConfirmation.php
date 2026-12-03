@@ -72,6 +72,7 @@ class BookingConfirmation extends Component
             'operator_confirmation_status' => $bookingModel->operator_confirmation_status,
             'operator_confirmation_due_at' => $bookingModel->operator_confirmation_due_at?->format('Y-m-d H:i'),
             'fare_amount' => $bookingModel->fare_amount,
+            'total_amount' => $bookingModel->total_amount,
             'paid_amount' => $bookingModel->paid_amount,
             'payment_collection_status' => $bookingModel->payment_collection_status,
             'passenger_name' => $bookingModel->passenger?->user->name ?? 'N/A',
@@ -87,7 +88,7 @@ class BookingConfirmation extends Component
         // A provisional operator request is not a ticket. Do not manufacture
         // a QR from its public reference: QR issuance begins only after an
         // authorized operator acceptance has committed.
-        if ($bookingModel->status->value !== 'confirmed' || $bookingModel->qr_code === '') {
+        if (! in_array($bookingModel->status->value, ['confirmed', 'boarded', 'completed'], true) || $bookingModel->qr_code === '') {
             $this->qrDataUri = '';
 
             return;
