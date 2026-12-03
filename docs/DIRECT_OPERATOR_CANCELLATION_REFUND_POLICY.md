@@ -8,6 +8,7 @@
 
 - CancelBookingAction no longer routes physical cash methods (cash, pay_later, operator_cash) through a payment gateway refund. Wallet refunds remain on the wallet ledger; card/provider refunds remain on their provider path.
 - When a physical-cash booking has a recorded paid_amount, cancellation creates one booking_operator_refunds request and an append-only booking_operator_refund_logs entry. The booking payment_collection_status becomes refund_requested.
+- Passenger/operator cancellation through CancelBookingAction is limited to pending or confirmed bookings. Once boarded, the passenger must use the alighting/incident workflow; a boarded ticket cannot be cancelled through the ordinary booking cancellation action.
 - Authorized counter staff can respond through POST /api/v1/bookings/{id}/operator-refund-decision. Confirmation requires an operator reference or evidence note; disputes require a reason.
 - operator_confirmed is an operator assertion, not independently verified provider settlement. The platform must not tell the passenger that a refund is independently verified solely from this status.
 - The operator response is tenant-scoped and audited. The endpoint does not move money or credit a TransitX wallet.
