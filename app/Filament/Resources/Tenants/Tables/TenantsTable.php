@@ -85,8 +85,7 @@ class TenantsTable
                     ->label(__('Review marketplace access'))
                     ->icon('heroicon-o-clipboard-document-check')
                     ->color('primary')
-                    ->visible(fn (Tenant $record): bool => auth()->user()?->is_platform_admin === true
-                        && $record->marketplace_status !== MarketplaceApprovalStatus::Draft)
+                    ->visible(fn (): bool => auth()->user()?->is_platform_admin === true)
                     ->form([
                         Select::make('marketplace_status')
                             ->label(__('Decision'))
