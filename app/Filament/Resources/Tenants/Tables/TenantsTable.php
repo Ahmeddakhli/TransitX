@@ -15,8 +15,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Modules\Organization\Actions\ReviewMarketplaceOperatorAction;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
-use Modules\Organization\Models\Tenant;
 use Filament\Tables\Table;
+use Modules\Organization\Models\Tenant;
 
 class TenantsTable
 {
