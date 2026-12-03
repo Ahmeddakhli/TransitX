@@ -452,3 +452,8 @@ failed. The two remediations are committed to `main`, and CI run #45
 (`47013403272`) was queued at inspection time. No E2E pass is claimed until
 that run completes.
 
+
+
+## 18. CI run #45 — follow-up style correction
+
+The run for the browser-session and FAQ fixture changes reached Pint and reported one `ordered_imports` issue in `database/seeders/DemoDataSeeder.php`. No PHPStan or SQLite result is available from that job because the workflow correctly stopped after the style gate. Commit `906ba03342be1df64f796846c80f49d94a2a442d` reorders the FAQ model import to the repository's PSR-12/Pint ordering. Run #46 was triggered by that correction. The browser-session and FAQ fixes remain pending E2E confirmation in run #46.
