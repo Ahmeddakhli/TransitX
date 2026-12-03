@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Modules\Booking\Jobs\CancelExpiredPayLaterJob;
 use Modules\Booking\Jobs\HoldExpiryJob;
+use Modules\Booking\Jobs\ExpireOperatorBookingRequestsJob;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
