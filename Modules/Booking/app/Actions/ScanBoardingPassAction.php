@@ -121,6 +121,7 @@ class ScanBoardingPassAction
     public function alight(string $tripId, string $bookingId): array
     {
         return DB::transaction(function () use ($tripId, $bookingId): array {
+            /** @var Booking|null $booking */
             $booking = Booking::query()
                 ->withoutGlobalScope(TenantOwnedScope::class)
                 ->where('trip_id', $tripId)
