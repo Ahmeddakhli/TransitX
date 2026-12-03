@@ -8,7 +8,6 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
-use Modules\Organization\Models\MarketplaceReviewLog;
 
 class MarketplaceReviewLogsRelationManager extends RelationManager
 {
