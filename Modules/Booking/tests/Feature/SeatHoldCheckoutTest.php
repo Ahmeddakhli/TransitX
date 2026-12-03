@@ -261,7 +261,7 @@ test('the hold is released once the booking exists', function (): void {
         ->set('lastName', 'Release')
         ->set('email', 'hold-release@test.test')
         ->set('phone', '+201009996666')
-        ->set('paymentMethod', 'pay_later')
+        ->set('paymentMethod', 'operator_cash')
         ->call('submit');
 
     // The booking row blocks the seat from here on; a surviving hold would
