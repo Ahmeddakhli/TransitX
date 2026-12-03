@@ -41,7 +41,7 @@ class CancelExpiredPayLaterJob implements ShouldQueue
                 foreach ($candidates as $candidate) {
                     DB::transaction(function () use ($candidate): void {
                         /** @var Booking|null $booking */
-                        $booking = Booking::withoutGlobalScopes()
+                        $booking = Booking::query()->withoutGlobalScope(TenantOwnedScope::class)
                             ->lockForUpdate()
                             ->find($candidate->getKey());
 
