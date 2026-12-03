@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\\Support\\Facades\\URL;
+use Illuminate\\Support\\Str;
+
+it('refuses a booking confirmation URL without a valid signature', function (): void {
+    $bookingId = (string) Str::uuid();
+
+    $this->get("/en/booking/confirmation/{$bookingId}")
+        ->assertForbidden();
+});
+
+it('accepts a valid short-lived confirmation capability before loading the booking', function (): void {
+    $bookingId = (string) Str::uuid();
+    $url = URL::temporarySignedRoute(
+        'website.booking.confirmation',
+        now()->addMinutes(5),
+        ['locale' => 'en', 'bookingId' => $bookingId],
+    );
+
+    // A 404 means signature middleware allowed the request and the component
+    // then correctly failed to find this deliberately nonexistent fixture.
+    $this->get($url)->assertNotFound();
+});
+
+it('refuses an expired booking confirmation capability', function (): void {
+    $bookingId = (string) Str::uuid();
+    $url = URL::temporarySignedRoute(
+        'website.booking.confirmation',
+        now()->subMinute(),
+        ['locale' => 'en', 'bookingId' => $bookingId],
+    );
+
+    $this->get($url)->assertForbidden();
+});
