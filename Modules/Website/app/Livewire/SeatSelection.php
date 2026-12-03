@@ -77,7 +77,7 @@ class SeatSelection extends Component
             }
         }
 
-        $tripModel = Trip::query()
+        $tripModel = Trip::query()->marketplacePublishable()
             ->with(['vehicle.seats', 'vehicle.vehicleType', 'tripStops', 'route.originStation', 'route.destinationStation'])
             ->findOrFail($this->tripId);
 
