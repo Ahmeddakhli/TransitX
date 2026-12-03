@@ -95,6 +95,11 @@ jobs:
       DB_DATABASE: transitx_test
       DB_USERNAME: transitx
       DB_PASSWORD: transitx
+      # Schema migrations invalidate permission/cache state; use an isolated
+      # in-memory cache in CI rather than requiring a Redis service.
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
       # Turns every PostGIS skip into a failure for this job only. Without it
       # the spatial tests are free to skip here exactly as they do on SQLite,
       # which is the failure mode this job exists to prevent.
@@ -183,6 +188,14 @@ jobs:
   e2e:
     name: Browser end-to-end
     runs-on: ubuntu-latest
+    env:
+      # The app is migrated and served in this job; keep every Artisan command
+      # on the same isolated SQLite database and avoid external Redis services.
+      DB_CONNECTION: sqlite
+      DB_DATABASE: database/database.sqlite
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
 
     # These exist because two production defects here were invisible to the PHP
     # suite and surfaced only by opening a page: four View screens that rendered
@@ -223,8 +236,6 @@ jobs:
 
       - name: Run end-to-end tests
         run: npx playwright test
-        env:
-          DB_CONNECTION: sqlite
 
       # Contrast and target size are measured from computed styles against the
       # running site, because both only fail in combination: a token that is
@@ -236,8 +247,6 @@ jobs:
         run: |
           php artisan serve --host=127.0.0.1 --port=8000 &
           npx wait-on http://127.0.0.1:8000/ar --timeout 60000
-        env:
-          DB_CONNECTION: sqlite
 
       - name: Audit colour contrast (WCAG 2.2 AA)
         run: node tests/a11y/contrast-audit.js http://127.0.0.1:8000
