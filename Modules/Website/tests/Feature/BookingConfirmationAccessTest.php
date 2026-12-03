@@ -35,3 +35,16 @@ it('refuses an expired booking confirmation capability', function (): void {
 
     $this->get($url)->assertForbidden();
 });
+
+it('does not serialize passenger email or phone into the public confirmation snapshot', function (): void {
+    $fixture = tenantBookingFixture('confirmation-pii');
+    $booking = bookFixtureSeat($fixture);
+
+    $component = Livewire::test(BookingConfirmation::class, ['bookingId' => $booking->id]);
+    $snapshot = (string) json_encode($component->snapshot);
+
+    expect($component->get('booking'))->not->toHaveKey('passenger_email')
+        ->and($component->get('booking'))->not->toHaveKey('passenger_phone')
+        ->and($snapshot)->not->toContain($fixture['user']->email)
+        ->and($snapshot)->not->toContain($fixture['user']->phone);
+});
