@@ -60,8 +60,6 @@ class BookingConfirmation extends Component
             'status' => $bookingModel->status->value,
             'fare_amount' => $bookingModel->fare_amount,
             'passenger_name' => $bookingModel->passenger?->user->name ?? 'N/A',
-            'passenger_email' => $bookingModel->passenger?->user->email ?? 'N/A',
-            'passenger_phone' => $bookingModel->passenger?->user->phone ?? 'N/A',
             'trip_route' => $bookingModel->trip?->route->name ?? 'N/A',
             'trip_departure' => $bookingModel->trip?->scheduled_departure?->format('Y-m-d H:i') ?? 'N/A',
             'trip_arrival' => $bookingModel->trip?->scheduled_arrival?->format('Y-m-d H:i') ?? 'N/A',
