@@ -101,7 +101,7 @@ class SeatSelection extends Component
         // Build trip stops
         /** @var \Illuminate\Database\Eloquent\Collection<int, \Modules\Operations\Models\TripStop> $stops */
         $stops = $tripModel->tripStops
-            ->filter(fn (\Modules\Operations\Models\TripStop $stop): bool => $stop->station->is_active)
+            ->filter(fn (\Modules\Operations\Models\TripStop $stop): bool => $stop->station?->is_active === true)
             ->sortBy('sequence_order')
             ->values();
 
