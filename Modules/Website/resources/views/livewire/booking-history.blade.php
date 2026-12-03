@@ -72,7 +72,7 @@
                     @if($booking->payment_collection_status === 'refund_requested')
                         <p class="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-strong">{{ __('Your operator refund request is awaiting the operator.') }}</p>
                     @elseif($booking->payment_collection_status === 'operator_refund_reported')
-                        <p class="mt-3 rounded-lg bg-info-soft px-3 py-2 text-sm text-info-strong">{{ __('The operator reported that the refund was issued. If you have not received it, contact support.') }}</p>
+                        <p class="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">{{ __('The operator reported that the refund was issued. If you have not received it, contact support.') }}</p>
                     @elseif($booking->payment_collection_status === 'refund_disputed')
                         <p class="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger-strong">{{ __('The operator disputed this refund request. Contact support.') }}</p>
                     @endif
