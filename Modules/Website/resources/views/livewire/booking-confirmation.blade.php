@@ -21,14 +21,6 @@
                         <p class="font-medium">{{ $booking['passenger_name'] }}</p>
                     </div>
                     <div>
-                        <p class="text-sm text-text-muted">{{ __('Email') }}</p>
-                        <p class="font-medium">{{ $booking['passenger_email'] }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-text-muted">{{ __('Phone') }}</p>
-                        <p class="font-medium">{{ $booking['passenger_phone'] }}</p>
-                    </div>
-                    <div>
                         <p class="text-sm text-text-muted">{{ __('Status') }}</p>
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-soft text-success-strong">
                             {{ ucfirst($booking['status']) }}
