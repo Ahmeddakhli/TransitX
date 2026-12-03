@@ -425,8 +425,6 @@
     "Past": "السابقة",
     "Pax": "عدد الركاب",
     "Pay Online": "ادفع أونلاين",
-    "Pay now from your balance": "ادفع الآن من رصيدك",
-    "Pay on boarding": "الدفع عند الصعود",
     "Pay securely online or at one of our stations.": "ادفع بأمان أونلاين أو في إحدى محطاتنا.",
     "Pay-later cutoff": "موعد انتهاء الدفع الآجل",
     "Payment": "الدفعة",
@@ -554,7 +552,6 @@
     "Seat Grid": "مخطط المقاعد",
     "Seat Layout": "مخطط المقاعد",
     "Seat Layouts": "مخططات المقاعد",
-    "Seat is held until the cutoff": "المقعد محجوز مؤقتًا حتى انتهاء المهلة",
     "Seat: :seat": "المقعد: :seat",
     "Seats": "المقاعد",
     "Seats Sold": "المقاعد المباعة",
@@ -915,5 +912,11 @@
     "The operator did not respond in time to booking :ref.": "لم ترد شركة النقل في الوقت المحدد على الحجز :ref.",
     "The status of booking :ref has changed.": "تم تغيير حالة الحجز :ref.",
     "Pay the operator directly at the station or on boarding.": "ادفع لشركة النقل مباشرةً في المحطة أو عند الصعود.",
-    "Amount payable to operator: :amount": "المبلغ المستحق لشركة النقل: :amount"
+    "Amount payable to operator: :amount": "المبلغ المستحق لشركة النقل: :amount",
+    "Accept booking request": "قبول طلب الحجز",
+    "Booking request accepted": "تم قبول طلب الحجز",
+    "Could not accept booking request": "تعذر قبول طلب الحجز",
+    "Reject booking request": "رفض طلب الحجز",
+    "Booking request rejected": "تم رفض طلب الحجز",
+    "Could not reject booking request": "تعذر رفض طلب الحجز"
 }
