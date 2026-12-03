@@ -1,13 +1,13 @@
 # TransitX Marketplace MVP — Execution Backlog
 
 **Source:** `docs/MARKETPLACE_CURRENT_STATE_AUDIT.md`  
-**Status:** Proposed implementation tasks; no application-code changes are implied by this backlog.  
+**Status:** Active implementation backlog on draft PR #11; code changes are branch-only until reviewed and verified.  
 **Rule:** Preserve the existing tenant operations platform. Implement narrow, reversible changes behind tests. Do not deploy, collect passenger funds, sign operator agreements, or change production data without explicit owner approval.
 
 ## Implementation status
 
-- **P0-01 — In progress on draft PR #11.** Guest checkout issues a random 256-bit receipt token; only its SHA-256 hash and 30-day expiry are stored. Rotation invalidates the previous token; revocation clears it. Booking UUID alone returns 404. Notifications link to contact-verified ticket lookup rather than minting competing capabilities. Passenger email/phone are absent from public Livewire state and ticket HTML; confirmation responses are private/no-store and no-referrer; Nginx access logs record `$uri`, not query strings. Tests cover token absence, validity, expiry, rotation, revocation, PII minimization and group-ticket isolation. CI run #93 verified frontend build, Pint, PHPStan, SQLite tests, PostgreSQL 16/PostGIS tests, and browser E2E successfully. The separate coverage gate remains below policy at 20.9% vs 80%. Draft PR #11; not merged or deployed.
-- **E2E CI session fix — included on PR #11.** Browser CI now uses file-backed sessions so Livewire state/CSRF survives separate HTTP requests. Awaiting browser-suite confirmation.
+- **P0-01 — Implemented in branch; CI verification pending.** Guest checkout issues a random 256-bit receipt token; only its SHA-256 hash and 30-day expiry are stored. Rotation invalidates the previous token; revocation clears it. Booking UUID alone returns 404. Notifications link to contact-verified ticket lookup rather than minting competing capabilities. Passenger email/phone are absent from public Livewire state and ticket HTML; confirmation responses are private/no-store and no-referrer; Nginx access logs record `$uri`, not query strings. Tests cover token absence, validity, expiry, rotation, revocation, PII minimization and group-ticket isolation. Latest complete pre-P0-02 CI run verified frontend build, Pint, PHPStan, SQLite tests, PostgreSQL 16/PostGIS tests, and browser E2E successfully. The separate coverage gate remains below policy at 20.9% vs 80%; it is not waived. New P0-02 changes are awaiting their own CI run. Draft PR #11; not merged or deployed.
+- **E2E CI session fix — verified on the latest completed pre-P0-02 run.** Browser CI uses file-backed sessions so Livewire state/CSRF survives separate HTTP requests.
 
 ## P0 — Pilot blockers
 
@@ -20,7 +20,7 @@
 
 - **Design completed:** `docs/OPERATOR_PUBLISHABILITY_DESIGN.md` defines the separate marketplace review state, the operational-state predicate, enforcement points, audit requirements, migration rollout, and acceptance tests.
 - **Evidence:** `TenantStatus` currently models operational/trial/suspension only; it is not an approval signal. Public website/API searches filter cancelled trips but do not positively require a marketplace-approved operator. Website checkout and API booking resolve trip IDs directly; `CreateBookingAction` is the common enforcement point.
-- **Implementation status:** not yet coded. The migration must default existing and newly provisioned operators to `pending_review`; do not auto-approve existing tenants. A platform-admin review UI and explicit existing-operator review are required before public rollout.
+- **Implementation status — partial on draft PR #11:** added `MarketplaceApprovalStatus` and an indexed `marketplace_status` migration defaulting every existing/new tenant to `pending_review`; added the tenant operational + approval predicate; added an explicit platform-admin-only field to `TenantForm`; added a Trip marketplace query scope; enforced the gate in shared `CreateBookingAction` and `CreateHoldAction`; applied the scope to website/API/AI search, seat-map, map-data and checkout paths; booking fixtures now opt into approval explicitly; added focused feature tests. Not yet CI-verified. Remaining before P0-02 closure: immutable actor/reason transition audit, tests for every state and cross-tenant path, route-by-route verification for every public read/action, CI, and explicit human review of any existing operator before live rollout.
 
 ### P0-03 — Define and implement booking confirmation modes
 - **Evidence:** Current checkout offers wallet/pay-later. No separate operator manual accept/decline, response deadline or pending expiry workflow was found.
