@@ -10,4 +10,5 @@ enum OperatorConfirmationStatus: string
     case Accepted = 'accepted';
     case Rejected = 'rejected';
     case Expired = 'expired';
+    case Cancelled = 'cancelled';
 }
