@@ -102,7 +102,6 @@ it('stops a pay-on-boarding passenger until the driver confirms the cash', funct
         ->and($fresh->pay_later_expires_at)->toBeNull();
 });
 
-
 it('does not let the driver bypass operator confirmation by collecting cash', function (): void {
     $fixture = tenantBookingFixture('opwait');
     $trip = $fixture['trip'];
@@ -125,7 +124,6 @@ it('does not let the driver bypass operator confirmation by collecting cash', fu
         ->and($booking->fresh()->paid_amount)->toBe(0)
         ->and($booking->fresh()->qr_code)->toBe('');
 });
-
 
 it('collects operator cash only after acceptance and records one receipt before boarding', function (): void {
     $fixture = tenantBookingFixture('opcash');
