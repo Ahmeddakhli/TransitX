@@ -37,6 +37,7 @@ class BookingPaymentController extends Controller
         $validated = $request->validate([
             'amount' => 'required|integer|min:1',
             'method' => 'required|string|max:50',
+            'idempotency_key' => 'nullable|string|max:64',
         ]);
 
         try {
@@ -46,6 +47,29 @@ class BookingPaymentController extends Controller
                     && $booking->confirmation_mode === 'operator';
 
                 if ($isMarketplaceCash) {
+                    $idempotencyKey = $validated['idempotency_key'] ?? null;
+
+                    if (! is_string($idempotencyKey) || ! Str::isUuid($idempotencyKey)) {
+                        throw new \\DomainException('A UUID idempotency key is required for operator cash collection.');
+                    }
+
+                    $existingInstallment = PaymentInstallment::query()
+                        ->where('idempotency_key', $idempotencyKey)
+                        ->first();
+
+                    if ($existingInstallment !== null) {
+                        if ($existingInstallment->booking_id !== $booking->id
+                            || $existingInstallment->amount !== (int) $validated['amount']
+                            || $existingInstallment->method !== 'cash') {
+                            throw new \\DomainException('This idempotency key was already used for a different payment.');
+                        }
+
+                        return [
+                            'installment' => $existingInstallment,
+                            'booking' => $booking,
+                        ];
+                    }
+
                     if ($validated['method'] !== 'cash') {
                         throw new \DomainException('Marketplace pilot collections must be recorded as cash.');
                     }
@@ -79,6 +103,7 @@ class BookingPaymentController extends Controller
                     'amount' => $amount,
                     'method' => $validated['method'],
                     'received_by' => $user->getKey(),
+                    'idempotency_key' => $validated['idempotency_key'] ?? null,
                 ]);
 
                 $newPaid = $booking->paid_amount + $amount;
