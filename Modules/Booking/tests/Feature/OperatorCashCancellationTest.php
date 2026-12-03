@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Booking\Actions\CancelBookingAction;
 use Modules\Booking\Actions\CreateBookingAction;
@@ -65,3 +66,30 @@ it('does not create a refund obligation for an unpaid operator cash cancellation
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0)
         ->and(DB::table('payments')->where('booking_id', $booking->id)->count())->toBe(0);
 });
+
+it('does not allow a passenger to cancel a booking after the driver boards them', function (): void {
+    $fixture = tenantBookingFixture('boardcancel');
+    $booking = confirmedOperatorCashBooking($fixture);
+    $driverUser = User::query()->create([
+        'name' => 'Boarded Passenger Driver',
+        'email' => 'boarded-driver-' . str()->uuid() . '@test.test',
+        'password' => bcrypt('password'),
+    ]);
+    $fixture['trip']->driver->update(['user_id' => $driverUser->id]);
+
+    $qr = app(\Modules\Booking\Services\BookingQrCredential::class)->issue($booking);
+    $booking->save();
+
+    app(\Modules\Booking\Actions\ScanBoardingPassAction::class)->execute(
+        tripId: $fixture['trip']->id,
+        code: $qr,
+        cashCollected: false,
+        actor: $driverUser,
+    );
+
+    expect(fn () => app(CancelBookingAction::class)->execute($booking->id, 'Passenger cancellation after boarding.'))
+        ->toThrow(\InvalidArgumentException::class)
+        ->and($booking->fresh()->status)->toBe(BookingStatus::Boarded)
+        ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
+});
+
