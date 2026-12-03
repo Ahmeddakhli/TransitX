@@ -19,8 +19,8 @@ use Modules\Operations\Actions\ScheduleTripAction;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
 use Modules\Operations\Models\TripStop;
-use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Actions\ProvisionTenantAction;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Models\Employee;
 
 uses(RefreshDatabase::class);
