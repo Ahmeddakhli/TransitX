@@ -18,6 +18,7 @@ use Modules\Finance\Services\WalletService;
 use Modules\Fleet\Models\Seat;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Operations\Models\Trip;
+use Modules\Organization\Models\Tenant;
 
 class CreateBookingAction
 {
