@@ -141,7 +141,7 @@ it('requires a reason to reject and releases the seat by cancelling the request'
 });
 
 it('does not allow passenger users to decide an operator request', function (): void {
-    $fixture = tenantBookingFixture('operator-forbidden');
+    $fixture = tenantBookingFixture('opforbid');
     $booking = createOperatorCashRequest($fixture);
 
     Sanctum::actingAs($fixture['user']);
@@ -182,7 +182,7 @@ it('records operator cash only after acceptance without changing booking confirm
 
 
 it('closes the operator decision state when the passenger cancels a pending request', function (): void {
-    $fixture = tenantBookingFixture('operator-passenger-cancel');
+    $fixture = tenantBookingFixture('opcancel');
     $booking = createOperatorCashRequest($fixture);
 
     Sanctum::actingAs($fixture['user']);
