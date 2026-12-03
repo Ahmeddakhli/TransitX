@@ -41,6 +41,7 @@ use Modules\Operations\Actions\ScheduleTripAction;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
 use Modules\Organization\Actions\ProvisionTenantAction;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Website\Livewire\Checkout;
 
 beforeEach(function (): void {
@@ -52,6 +53,7 @@ beforeEach(function (): void {
     );
 
     $this->tenant = $this->t['tenant'];
+    $this->tenant->update(['marketplace_status' => MarketplaceApprovalStatus::Approved]);
     $this->branch = $this->t['branch'];
     $this->admin = $this->t['admin'];
 
