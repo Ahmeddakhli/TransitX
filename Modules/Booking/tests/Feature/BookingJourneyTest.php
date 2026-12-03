@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 use Modules\Booking\Models\Passenger;
 use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Seat;
@@ -217,7 +218,7 @@ test('full booking journey via API', function (): void {
         ->postJson("/api/v1/bookings/{$booking['id']}/payments", [
             'amount' => $booking['total_amount'],
             'method' => 'cash',
-            'idempotency_key' => (string) \\Illuminate\\Support\\Str::uuid(),
+            'idempotency_key' => (string) Str::uuid(),
         ]);
 
     $cashResponse->assertCreated()
