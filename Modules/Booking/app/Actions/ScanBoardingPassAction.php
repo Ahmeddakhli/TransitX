@@ -50,6 +50,7 @@ class ScanBoardingPassAction
         }
 
         return DB::transaction(function () use ($tripId, $reference, $cashCollected, $actor): array {
+            /** @var Booking|null $booking */
             $booking = Booking::query()
                 ->withoutGlobalScope(TenantOwnedScope::class)
                 ->where('trip_id', $tripId)
