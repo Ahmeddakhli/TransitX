@@ -53,7 +53,7 @@ class CreateHoldAction
         ): SeatHold {
             // ── Validate seat belongs to trip's vehicle ──────────
             $trip = Trip::query()->marketplacePublishable()
-                ->with(['vehicle', 'tripStops.station'])
+                ->with(['vehicle', 'tripStops.station', 'route.routeStops.station'])
                 ->findOrFail($tripId);
 
             $vehicle = $trip->vehicle;
@@ -71,6 +71,21 @@ class CreateHoldAction
                 || ! $dropoffStop->dropoff_allowed
                 || ! $pickupStop->station?->is_active
                 || ! $dropoffStop->station?->is_active) {
+                throw new InvalidArgumentException('The selected segment is not available for booking.');
+            }
+
+            $route = $trip->route;
+            $pickupRouteStop = $route?->routeStops->firstWhere('sequence_order', $fromStopSequence);
+            $dropoffRouteStop = $route?->routeStops->firstWhere('sequence_order', $toStopSequence);
+
+            if ($pickupRouteStop === null
+                || $dropoffRouteStop === null
+                || $pickupRouteStop->station_id !== $pickupStop->station_id
+                || $dropoffRouteStop->station_id !== $dropoffStop->station_id
+                || ! $pickupRouteStop->pickup_allowed
+                || ! $dropoffRouteStop->dropoff_allowed
+                || ! $pickupRouteStop->station?->is_active
+                || ! $dropoffRouteStop->station?->is_active) {
                 throw new InvalidArgumentException('The selected segment is not available for booking.');
             }
 
