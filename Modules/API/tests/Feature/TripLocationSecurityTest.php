@@ -471,8 +471,7 @@ it('stamps the server clock, not a client-supplied time', function (): void {
 
     $storedAt = strtotime($entry['updated_at']);
 
-    expect($storedAt)->toBeGreaterThanOrEqualTo($before)
-        ->toBeLessThanOrEqualTo($after)
+    expect($storedAt >= $before && $storedAt <= $after)->toBeTrue()
         ->and($entry)->not->toHaveKey('accuracy')
         ->and($entry)->not->toHaveKey('device_timestamp');
 });
