@@ -133,10 +133,13 @@ it('notifies the passenger after an operator reports or disputes a cash refund',
 
     Sanctum::actingAs($staff);
 
-    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
+    $payload = [
         'decision' => 'confirm',
         'operator_reference' => 'REFUND-NOTICE-001',
-    ])->assertOk();
+    ];
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", $payload)->assertOk();
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", $payload)->assertOk();
 
     $passengerNotifications = refundNotificationPayloads($fixture['user']);
     $decisionNotice = collect($passengerNotifications)->firstWhere(
@@ -148,7 +151,11 @@ it('notifies the passenger after an operator reports or disputes a cash refund',
         ->and($decisionNotice['title'])->toContain('operator reported')
         ->and($decisionNotice['body'])->toContain('not independently verified')
         ->and($decisionNotice['action_label'])->toBe('Track refund')
-        ->and($decisionNotice['meta']['status'])->toBe('operator_confirmed');
+        ->and($decisionNotice['meta']['status'])->toBe('operator_confirmed')
+        ->and(collect($passengerNotifications)->where(
+            'type',
+            PassengerOperatorRefundDecisionNotification::notificationType(),
+        )->count())->toBe(1);
 });
 
 it('notifies the passenger when the operator disputes a cash refund', function (): void {
