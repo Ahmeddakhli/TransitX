@@ -159,16 +159,18 @@ it('does not publish a trip when its route is inactive or an endpoint station is
     $inactiveRouteFixture = tenantBookingFixture('routeinactive');
     $inactiveRoute = Route::withoutGlobalScopes()->findOrFail($inactiveRouteFixture['trip']->route_id);
     $inactiveRoute->update(['is_active' => false]);
+    app()->instance('currentTenant', $inactiveRouteFixture['tenant']);
+
+    expect(Trip::withoutGlobalScopes()->marketplacePublishable()->whereKey($inactiveRouteFixture['trip']->id)->exists())
+        ->toBeFalse();
 
     $inactiveStationFixture = tenantBookingFixture('stationinactive');
     $inactiveStationRoute = Route::withoutGlobalScopes()->findOrFail($inactiveStationFixture['trip']->route_id);
     $inactiveStationRoute->originStation->update(['is_active' => false]);
+    app()->instance('currentTenant', $inactiveStationFixture['tenant']);
 
-    $visibleIds = Trip::withoutGlobalScopes()->marketplacePublishable()->pluck('id')->all();
-
-    expect($visibleIds)
-        ->not->toContain($inactiveRouteFixture['trip']->id)
-        ->not->toContain($inactiveStationFixture['trip']->id);
+    expect(Trip::withoutGlobalScopes()->marketplacePublishable()->whereKey($inactiveStationFixture['trip']->id)->exists())
+        ->toBeFalse();
 });
 
 it('rejects direct booking when the route or an endpoint station is inactive', function (): void {
