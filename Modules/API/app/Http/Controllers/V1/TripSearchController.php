@@ -81,7 +81,7 @@ class TripSearchController extends Controller
         // lookup into a single query across all candidate trips, instead
         // of SeatAvailabilityService re-fetching trip/vehicle/seats for
         // each one individually below.
-        $trips = Trip::query()
+        $trips = Trip::query()->marketplacePublishable()
             ->with(['vehicle.vehicleType', 'vehicle.seats:id,vehicle_id', 'tripStops'])
             ->whereIn('route_id', $matchingRouteIds)
             ->whereDate('departure_date', $departureDate)
