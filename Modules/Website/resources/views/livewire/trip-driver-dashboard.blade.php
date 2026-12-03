@@ -252,7 +252,7 @@
                                         @case('confirmed')
                                             @if($passenger['payment_method'] === 'operator_cash' && $passenger['payment_collection_status'] !== 'paid')
                                                 <span class="text-xs font-semibold text-warning-strong">{{ __('To collect') }}: {{ $egp($passenger['amount_due']) }}</span>
-                                                <button type="button" wire:click="scan(@js($passenger['reference_number']), true)"
+                                                <button type="button" wire:click="scan(@js($passenger['reference_number']), true, true)"
                                                         wire:confirm="{{ __('Confirm you received :amount in cash?', ['amount' => $egp($passenger['amount_due'])]) }}"
                                                         class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-warning text-navy">{{ __('Collect & board') }}</button>
                                             @else
