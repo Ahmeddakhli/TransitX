@@ -2,8 +2,12 @@
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- Booking state banner -->
         <div class="{{ $booking['status'] === 'confirmed' ? 'bg-success-soft border-success-soft' : 'bg-brand-soft border-brand' }} border rounded-lg p-6 mb-6 text-center">
-            <svg class="mx-auto h-12 w-12 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            <svg class="mx-auto h-12 w-12 {{ $booking['status'] === 'confirmed' ? 'text-success' : 'text-brand' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                @if($booking['status'] === 'confirmed')
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                @else
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                @endif
             </svg>
             @if($booking['status'] === 'confirmed')
                 <h1 class="mt-4 text-2xl font-bold text-text">{{ __('Booking Confirmed!') }}</h1>
@@ -67,7 +71,7 @@
                         <p class="font-medium">{{ $booking['dropoff_station'] }}</p>
                     </div>
                     <div class="col-span-2">
-                        <p class="text-sm text-text-muted">{{ __('Fare Paid') }}</p>
+                        <p class="text-sm text-text-muted">{{ $booking['paid_amount'] >= $booking['fare_amount'] ? __('Fare Paid') : __('Amount payable to operator') }}</p>
                         <p class="text-xl font-bold text-text">{{ number_format($booking['fare_amount'] / 100, 2) }} EGP</p>
                     </div>
                 </div>
