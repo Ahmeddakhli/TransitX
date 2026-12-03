@@ -11,6 +11,20 @@ use Modules\Website\Livewire\TripDriverDashboard;
 
 function scan(array $fixture, string $code, bool $cash = false, ?User $actor = null, bool $manualReference = false): array
 {
+    if (! $manualReference && preg_match('/^TX-BK-\d{8}-\d{4}$/i', trim($code)) === 1) {
+        $manualReference = true;
+    }
+
+    if ($manualReference && $actor === null) {
+        $actor = User::query()->create([
+            'name' => 'Manual Boarding Driver',
+            'email' => 'manual-driver-'.str()->uuid().'@test.test',
+            'password' => bcrypt('password'),
+        ]);
+        $fixture['trip']->driver->update(['user_id' => $actor->id]);
+        $actor = $actor->fresh();
+    }
+
     return app(ScanBoardingPassAction::class)->execute($fixture['trip']->id, $code, $cash, $actor, $manualReference);
 }
 
