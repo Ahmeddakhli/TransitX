@@ -193,6 +193,9 @@ jobs:
       - name: Tests on PostgreSQL (spatial skips are failures here)
         run: php artisan test
 
+      - name: Race concurrent boarding and operator cash collection
+        run: ./tests/Concurrency/run-boarding-race.sh 12
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
