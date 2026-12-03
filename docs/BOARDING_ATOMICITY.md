@@ -10,7 +10,7 @@
 
 ## Implemented changes
 
-- API boarding now runs in a database transaction and locks the booking row before authorization and state checks. The first request transitions `confirmed → boarded`; subsequent requests see the new state and return 422 without changing `boarded_at`.
+- API boarding now runs in a database transaction and locks the booking row before authorization and state checks. The first request transitions `confirmed → boarded`; subsequent requests return the already-boarded representation (200) without changing `boarded_at`.
 - Scanner intent is explicit: `board` is the default and is idempotent. A second scan returns `already_boarded`; it never means alight.
 - The driver console now uses a separate `alight` action from the passenger row. Only explicit `alight` intent transitions `boarded → completed`.
 - Pay-on-boarding remains supported: the driver confirms cash collection, the booking is paid, and the same transaction boards it.
