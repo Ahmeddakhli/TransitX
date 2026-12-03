@@ -26,6 +26,7 @@ it('approves a pending operator and records the reviewer decision', function ():
     $fixture = tenantBookingFixture('review-approve');
     $fixture['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::PendingReview]);
     $admin = marketplacePlatformAdmin();
+    $this->actingAs($admin);
 
     $updated = app(ReviewMarketplaceOperatorAction::class)->execute(
         tenantId: $fixture['tenant']->id,
@@ -49,6 +50,7 @@ it('approves a pending operator and records the reviewer decision', function ():
 it('requires a reason to reject or suspend an operator', function (): void {
     $fixture = tenantBookingFixture('review-reason');
     $admin = marketplacePlatformAdmin();
+    $this->actingAs($admin);
 
     expect(fn () => app(ReviewMarketplaceOperatorAction::class)->execute(
         tenantId: $fixture['tenant']->id,
@@ -63,6 +65,7 @@ it('requires a reason to reject or suspend an operator', function (): void {
 it('only permits valid marketplace review state transitions', function (): void {
     $fixture = tenantBookingFixture('review-transition');
     $admin = marketplacePlatformAdmin();
+    $this->actingAs($admin);
 
     expect(fn () => app(ReviewMarketplaceOperatorAction::class)->execute(
         tenantId: $fixture['tenant']->id,
