@@ -13,10 +13,10 @@ use Modules\Booking\Models\Booking;
 use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Vehicle;
 use Modules\Operations\Enums\TripStatus;
-use Modules\Organization\Models\Tenant;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 use Modules\Organization\Models\Concerns\HasBranchScope;
+use Modules\Organization\Models\Tenant;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
