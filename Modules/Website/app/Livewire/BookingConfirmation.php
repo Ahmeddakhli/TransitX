@@ -37,8 +37,11 @@ class BookingConfirmation extends Component
         // guest capability authorises this public receipt.
         $bookingModel = Booking::query()->findOrFail($this->bookingId);
 
+        $receiptToken = request()->query('token');
+
         abort_unless(
-            app(BookingReceiptCapability::class)->verify($bookingModel, request()->query('token')),
+            is_string($receiptToken)
+                && app(BookingReceiptCapability::class)->verify($bookingModel, $receiptToken),
             404,
         );
 
