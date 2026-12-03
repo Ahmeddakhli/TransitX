@@ -156,3 +156,42 @@ it('does not allow counter staff from another operator to respond to a refund', 
     expect(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
         ->toBe('requested');
 });
+
+
+it('records a reasoned operator dispute without claiming a refund was paid', function (): void {
+    $fixture = tenantBookingFixture('oprefunddis');
+    $booking = createPaidOperatorCashCancellation($fixture);
+    requestOperatorCashRefund($fixture, $booking);
+    Sanctum::actingAs(operatorRefundCounterStaff($fixture));
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
+        'decision' => 'dispute',
+        'reason' => 'Operator records show the passenger was already refunded at the counter.',
+    ])->assertOk()
+        ->assertJsonPath('data.refund.status', 'disputed');
+
+    expect(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
+        ->toBe('disputed')
+        ->and(DB::table('booking_operator_refund_logs')->where('booking_id', $booking->id)->count())->toBe(2)
+        ->and($booking->fresh()->payment_collection_status)->toBe('refund_disputed');
+});
+
+it('treats an identical operator refund confirmation retry as idempotent', function (): void {
+    $fixture = tenantBookingFixture('oprefundidem');
+    $booking = createPaidOperatorCashCancellation($fixture);
+    requestOperatorCashRefund($fixture, $booking);
+    Sanctum::actingAs(operatorRefundCounterStaff($fixture));
+
+    $payload = [
+        'decision' => 'confirm',
+        'operator_reference' => 'CASH-REFUND-IDEMPOTENT-001',
+        'evidence_note' => 'Refund returned to passenger in cash.',
+    ];
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", $payload)->assertOk();
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", $payload)->assertOk();
+
+    expect(DB::table('booking_operator_refund_logs')->where('booking_id', $booking->id)->count())->toBe(2)
+        ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
+        ->toBe('operator_confirmed');
+});
