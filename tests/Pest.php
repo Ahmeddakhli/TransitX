@@ -177,7 +177,7 @@ function tenantBookingFixture(string $slug): array
     );
     $vehicle = \Modules\Fleet\Models\Vehicle::query()->create([
         'tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'vehicle_type_id' => $type->id,
-        'plate_number' => "FIX-{$slug}", 'status' => 'active',
+        'plate_number' => "FIX-{$stationCodeSuffix}", 'status' => 'active',
     ]);
 
     $seat = \Modules\Fleet\Models\Seat::query()->create([
