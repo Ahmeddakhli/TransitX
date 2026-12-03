@@ -6,9 +6,9 @@ use Illuminate\Support\Facades\Route;
 use Modules\API\Http\Controllers\V1\BoardBookingController;
 use Modules\API\Http\Controllers\V1\BookingController;
 use Modules\API\Http\Controllers\V1\BookingPaymentController;
-use Modules\API\Http\Controllers\V1\OperatorBookingDecisionController;
 use Modules\API\Http\Controllers\V1\BookingRatingController;
 use Modules\API\Http\Controllers\V1\LuggagePolicyController;
+use Modules\API\Http\Controllers\V1\OperatorBookingDecisionController;
 
 Route::middleware(['auth:sanctum', 'tenant.scope', 'tenant.operational'])->group(function (): void {
     Route::get('/luggage-policy', [LuggagePolicyController::class, 'show'])->name('luggage-policy.show');
