@@ -40,6 +40,10 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
 
+
+
+
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
