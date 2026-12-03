@@ -1,59 +1,92 @@
 #!/usr/bin/env bash
-# Exactly one of boarding/cash collection or pay-later expiry may win.
+# Prove both serialization orders and also exercise a genuinely simultaneous race.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-FIXTURE="$(php tests/Concurrency/seed-boarding-race.php pay_later)"
-TRIP_ID="$(echo "$FIXTURE" | sed -n '1p')"
-BOOKING_ID="$(echo "$FIXTURE" | sed -n '2p')"
-QR_CODE="$(echo "$FIXTURE" | sed -n '3p')"
-DRIVER_USER_ID="$(echo "$FIXTURE" | sed -n '4p')"
+run_race() {
+    local scenario="$1"
+    local board_delay="$2"
+    local expiry_delay="$3"
+    local fixture trip_id booking_id qr_code driver_user_id
+    local base board_at expiry_at out result status paid total receipts collection_status
+    local board_outcome expiry_outcome
 
-START_AT="$(php -r 'echo microtime(true) + 3;')"
-export RACE_START_AT="$START_AT"
-OUT="$(mktemp -d)"
-trap 'rm -rf "$OUT"' EXIT
+    fixture="$(php tests/Concurrency/seed-boarding-race.php pay_later)"
+    trip_id="$(echo "$fixture" | sed -n '1p')"
+    booking_id="$(echo "$fixture" | sed -n '2p')"
+    qr_code="$(echo "$fixture" | sed -n '3p')"
+    driver_user_id="$(echo "$fixture" | sed -n '4p')"
 
-php tests/Concurrency/race-board-cancel.php "$TRIP_ID" "$QR_CODE" "$DRIVER_USER_ID" > "$OUT/board.out" 2>&1 &
-BOARD_PID=$!
-php tests/Concurrency/race-expire-paylater.php "$BOOKING_ID" > "$OUT/expiry.out" 2>&1 &
-EXPIRY_PID=$!
-wait "$BOARD_PID" || true
-wait "$EXPIRY_PID" || true
+    base="$(php -r 'echo microtime(true) + 3;')"
+    board_at="$(php -r 'echo (float) $argv[1] + (float) $argv[2];' "$base" "$board_delay")"
+    expiry_at="$(php -r 'echo (float) $argv[1] + (float) $argv[2];' "$base" "$expiry_delay")"
+    out="$(mktemp -d)"
 
-RESULT="$(php tests/Concurrency/count-boarding-result.php "$BOOKING_ID")"
-STATUS="$(echo "$RESULT" | sed -n '1p')"
-PAID="$(echo "$RESULT" | sed -n '2p')"
-TOTAL="$(echo "$RESULT" | sed -n '3p')"
-RECEIPTS="$(echo "$RESULT" | sed -n '4p')"
-COLLECTION_STATUS="$(echo "$RESULT" | sed -n '5p')"
-BOARD_OUTCOME="$(cat "$OUT/board.out")"
-EXPIRY_OUTCOME="$(cat "$OUT/expiry.out")"
+    RACE_START_AT="$board_at" php tests/Concurrency/race-board-cancel.php \
+        "$trip_id" "$qr_code" "$driver_user_id" > "$out/board.out" 2>&1 &
+    local board_pid=$!
+    RACE_START_AT="$expiry_at" php tests/Concurrency/race-expire-paylater.php \
+        "$booking_id" > "$out/expiry.out" 2>&1 &
+    local expiry_pid=$!
 
-echo "board outcome : $BOARD_OUTCOME"
-echo "expiry outcome: $EXPIRY_OUTCOME"
-echo "final status  : $STATUS"
-echo "cash paid     : $PAID/$TOTAL piastres"
-echo "cash receipts : $RECEIPTS"
-echo "collection    : $COLLECTION_STATUS"
+    wait "$board_pid" || true
+    wait "$expiry_pid" || true
 
-if [ "$BOARD_OUTCOME" = "BOARDED" ] && [ "$EXPIRY_OUTCOME" = "SKIPPED" ] \
-    && [ "$STATUS" = "boarded" ] && [ "$PAID" = "$TOTAL" ] && [ "$RECEIPTS" = "1" ] \
-    && [ "$COLLECTION_STATUS" = "paid" ]; then
-    echo "PASSED: boarding won; expiry did not cancel or duplicate cash"
-    exit 0
-fi
+    result="$(php tests/Concurrency/count-boarding-result.php "$booking_id")"
+    status="$(echo "$result" | sed -n '1p')"
+    paid="$(echo "$result" | sed -n '2p')"
+    total="$(echo "$result" | sed -n '3p')"
+    receipts="$(echo "$result" | sed -n '4p')"
+    collection_status="$(echo "$result" | sed -n '5p')"
+    board_outcome="$(cat "$out/board.out")"
+    expiry_outcome="$(cat "$out/expiry.out")"
 
-if [ "$BOARD_OUTCOME" = "SCAN_REJECTED" ] && [ "$EXPIRY_OUTCOME" = "EXPIRED" ] \
-    && [ "$STATUS" = "cancelled" ] && [ "$PAID" = "0" ] && [ "$RECEIPTS" = "0" ] \
-    && [ "$COLLECTION_STATUS" = "due" ]; then
-    echo "PASSED: expiry won; boarding and cash collection were rejected"
-    exit 0
-fi
+    echo
+    echo "scenario      : $scenario"
+    echo "board outcome : $board_outcome"
+    echo "expiry outcome: $expiry_outcome"
+    echo "final status  : $status"
+    echo "cash paid     : $paid/$total piastres"
+    echo "cash receipts : $receipts"
+    echo "collection    : $collection_status"
 
-echo "--- process output ---"
-cat "$OUT"/*.out
-echo "FAILED: boarding/pay-later-expiry race produced an inconsistent state"
-exit 1
+    if [ "$scenario" = "board-first" ] || [ "$scenario" = "simultaneous" ]; then
+        if [ "$board_outcome" = "BOARDED" ] && [ "$expiry_outcome" = "SKIPPED" ] \
+            && [ "$status" = "boarded" ] && [ "$paid" = "$total" ] && [ "$receipts" = "1" ] \
+            && [ "$collection_status" = "paid" ]; then
+            echo "PASSED: boarding won; expiry did not cancel or duplicate cash"
+            rm -rf "$out"
+            return 0
+        fi
+
+        if [ "$scenario" = "simultaneous" ] \
+            && [ "$board_outcome" = "SCAN_REJECTED" ] && [ "$expiry_outcome" = "EXPIRED" ] \
+            && [ "$status" = "cancelled" ] && [ "$paid" = "0" ] && [ "$receipts" = "0" ] \
+            && [ "$collection_status" = "due" ]; then
+            echo "PASSED: expiry won simultaneous race; boarding and cash collection were rejected"
+            rm -rf "$out"
+            return 0
+        fi
+    fi
+
+    if [ "$scenario" = "expiry-first" ] \
+        && [ "$board_outcome" = "SCAN_REJECTED" ] && [ "$expiry_outcome" = "EXPIRED" ] \
+        && [ "$status" = "cancelled" ] && [ "$paid" = "0" ] && [ "$receipts" = "0" ] \
+        && [ "$collection_status" = "due" ]; then
+        echo "PASSED: expiry won; boarding and cash collection were rejected"
+        rm -rf "$out"
+        return 0
+    fi
+
+    echo "--- process output ---"
+    cat "$out"/*.out
+    rm -rf "$out"
+    echo "FAILED: $scenario produced an inconsistent boarding/expiry state"
+    return 1
+}
+
+run_race board-first 0 0.5
+run_race expiry-first 0.5 0
+run_race simultaneous 0 0
