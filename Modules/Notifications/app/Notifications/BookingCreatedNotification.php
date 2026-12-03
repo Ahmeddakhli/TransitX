@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Notifications\Notifications;
 
-use Illuminate\Support\Facades\URL;
 use Modules\Notifications\Enums\NotificationPriority;
 
 /**
@@ -100,15 +99,15 @@ class BookingCreatedNotification extends TransitXNotification
 
     public function actionUrl(mixed $notifiable): ?string
     {
-        return URL::temporarySignedRoute('website.booking.confirmation', now()->addDays(30), [
+        return route('website.ticket.lookup', [
             'locale' => app()->getLocale(),
-            'bookingId' => $this->bookingId,
+            'reference' => $this->referenceNumber,
         ]);
     }
 
     public function actionLabel(mixed $notifiable): ?string
     {
-        return $this->awaitingPayment ? __('Complete Payment') : __('View Booking');
+        return __('Find Ticket');
     }
 
     /**
