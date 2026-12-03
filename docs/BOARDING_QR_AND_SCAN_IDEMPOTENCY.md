@@ -1,97 +1,57 @@
-# Boarding QR trust and scan idempotency design
+# Boarding QR trust and scan idempotency
 
-**Status:** audit and design only; no boarding behavior changed  
+**Status:** implementation in progress; focused tests added, latest CI verification pending  
 **Scope:** P0-05 — prevent forged/ambiguous ticket scans, duplicate boarding, and untraceable cash collection.
 
-## 1. Current implementation observed
+## 1. Implemented behavior
 
-- Booking QR content is Base64-encoded JSON containing the booking reference only. It is not signed and contains no per-ticket secret.
-- ScanBoardingPassAction accepts Base64 JSON, raw JSON, or a bare reference. It normalizes the reference and looks up the booking by both trip ID and reference.
-- The driver dashboard authorizes the assigned driver for the trip before invoking the action. The action removes only TenantOwnedScope because the driver request has no tenant context; it keeps soft-deleted bookings invisible.
-- The scan runs inside a database transaction and locks the booking row with lockForUpdate. This serializes concurrent updates to the same booking on a database that supports row locks.
-- A confirmed booking becomes boarded on the first scan. A boarded booking becomes completed on the next scan. Existing tests deliberately exercise this two-scan behavior.
-- Therefore a duplicate/replayed scan after boarding is indistinguishable from a real alighting scan and can prematurely mark a passenger completed. Row locking alone does not make the current two-purpose scan idempotent.
-- For a pay-later booking, the driver may pass cashCollected=true. The action marks the full amount paid and boards the passenger, but this path does not create a PaymentInstallment record or record the authenticated collector/method as a separate payment event.
+- New bookings outside the operator-managed pending state receive a versioned HMAC-signed QR credential. An operator_cash marketplace booking receives its credential only after an authorized operator accepts it.
+- QR payload includes a booking UUID, booking reference, 256-bit random token and signature. The token hash alone is stored on the booking; raw bearer material is carried only in the QR.
+- The decoder enforces a payload-size limit, strict Base64/JSON structure, UUID/reference/token/signature formats and constant-time signature comparison.
+- The credential is checked against the exact booking, current stored token hash and revocation state at scan time.
+- Newly credentialed bookings reject unsigned legacy QR payloads. A compatibility path remains only for pre-migration rows whose credential hash is null; this must be retired after historical tickets are expired or reissued.
+- Typed reference entry is a distinct Livewire action from camera QR scanning. It requires the authenticated assigned driver and writes a booking_manual_boarding_logs audit row with booking, tenant, trip and actor.
+- The driver dashboard authorizes the assigned driver before loading the passenger manifest. The action layer independently requires the assigned driver for both boarding and alighting, and scopes each lookup to the supplied trip.
+- Boarding and alighting are separate operations. A first valid scan moves confirmed → boarded; replay returns already_boarded. Only the explicit alighting action moves boarded → completed; repeated alighting returns already_completed.
+- Both transitions run in a database transaction and lock the booking row.
+- Cash collected during boarding creates one PaymentInstallment with method, collector and a deterministic per-booking idempotency key. The amount is derived from the remaining balance, never from a client-supplied amount.
 
-## 2. Required behavior change
+## 2. Compatibility and trust boundaries
 
-One QR scan must never mean both “board” and “alight”.
+- Historical unsigned QR acceptance is limited to rows with qr_credential_hash IS NULL. Never permit an unsigned QR to fall back to a reference for a newly credentialed booking.
+- A manual reference is not a QR credential. It is an explicit assigned-driver workflow and must be auditable.
+- A signed QR is copyable. It proves TransitX issued the payload and it was not altered; it does not prove the bearer is the passenger. Current booking state, trip match and assigned-driver authorization remain authoritative.
+- QR credentials are online-only. No offline scan acceptance is in scope.
 
-Separate the operations:
+## 3. Remaining verification
 
-- **Board:** confirmed → boarded. A repeated board scan returns already_boarded and changes nothing.
-- **Alight:** boarded → completed. This is a distinct, explicit driver action in the trip console; it cannot be triggered by replaying the boarding QR.
-- Completed, cancelled, refunded, no-show, and wrong-trip bookings remain non-boardable.
-- A repeated alight request returns already_completed and does not mutate the record.
-- Both operations re-check state under a row lock inside a transaction.
+- Run the focused QR, replay, manual-reference, driver authorization and cash receipt tests on both SQLite and PostgreSQL.
+- Add a real PostgreSQL concurrency test proving two simultaneous board requests produce one transition and one cash receipt.
+- Add a concurrent board-versus-cancel/expiry test and verify one valid terminal outcome.
+- Exercise credential rotation/revocation after ticket reissue and confirm the previous QR is rejected.
+- Define a time-bounded backfill/reissue policy for pre-migration unsigned tickets before production rollout.
+- Confirm no application, proxy, analytics or exception logs contain raw QR bearer credentials.
 
-This removes the ambiguity that a second identical scan is a duplicate or a real passenger exit.
+## 4. Acceptance tests
 
-## 3. QR credential design
-
-The MVP is online-only, so the server can verify every scan against current booking state.
-
-Proposed versioned payload:
-
-- version
-- booking reference or booking UUID
-- high-entropy random per-booking credential
-- issued-at / expiry metadata if required by the ticket policy
-- HMAC signature over the canonical payload
-
-Persist only a hash of the random credential (or an equivalent keyed verifier), never the raw credential. The credential must be revocable and rotated when a ticket is reissued. Use constant-time comparison and strict payload/version/length validation.
-
-Important distinction:
-
-- A QR scan must require the signed credential.
-- Manual reference entry is a separate staff workflow. It must show the matching passenger/seat details and require explicit staff confirmation; it must not silently fall through the QR verifier by accepting unsigned text as a QR.
-- A signed QR is still copyable. The server-side booking state and driver identity checks remain the authority; the signature only proves the QR was issued by TransitX and has not been altered.
-- No offline validation or offline QR acceptance is in scope for MVP.
-
-## 4. Cash collection audit
-
-The current boolean cashCollected flag is not a financial record.
-
-When a driver collects the outstanding pay-later amount:
-
-1. Lock the booking row and verify it is still pending and before its payment cutoff.
-2. Derive the outstanding amount from total_amount minus paid_amount; never trust a client-supplied amount.
-3. Require an authenticated assigned driver with a permission that explicitly allows cash collection.
-4. Create a PaymentInstallment (or a dedicated cash-collection record) with amount, method=cash, received_by, timestamp, booking and tenant.
-5. Update paid_amount in the same transaction.
-6. Confirm/board only when the outstanding amount is fully settled according to the approved payment policy.
-7. Make the action idempotent with a unique request/collection reference so retries cannot record cash twice.
-8. Emit an auditable receipt/notification for passenger and operator.
-
-If the operator's staff, not TransitX, owns the cash collection responsibility, the contract and interface must state that clearly. The platform records the operator's attestation; it does not claim independent proof that physical cash changed hands.
-
-## 5. Authorization and tenant boundaries
-
-- A driver can only board/alight on trips assigned to that driver and tenant.
-- Every booking lookup must constrain both trip_id and booking reference/ID.
-- Removing TenantOwnedScope is allowed only for this authenticated driver operation and must be paired with explicit trip/tenant authorization; do not use withoutGlobalScopes().
-- A passenger cannot invoke board/alight.
-- Platform support override requires a separate permission, mandatory reason, and activity log.
-- Logs must not contain raw QR credentials or bearer tokens.
-
-## 6. Acceptance tests
-
-- A valid signed QR for a booking on the assigned trip boards it once.
-- A repeated identical QR scan returns already_boarded and does not complete the booking.
-- Alighting requires the distinct alight action and succeeds only from boarded.
+- Valid signed QR for a booking on the assigned trip boards it once.
+- Repeated identical QR scan returns already_boarded and does not complete the booking.
+- Alighting requires the distinct action and succeeds only from boarded.
 - Repeated alight returns already_completed.
-- Unsigned/modified/expired/revoked QR credentials are rejected.
-- Manual reference entry follows its own explicit confirmation path.
-- QR for another trip, tenant, passenger, or deleted booking cannot board.
-- Unauthorized or unassigned drivers cannot board/alight or record cash.
+- Unsigned, modified, wrong-booking, wrong-trip and revoked signed QR credentials are rejected.
+- Newly credentialed wallet and operator-cash bookings reject unsigned QR payloads.
+- Historical unsigned QR is accepted only for a legacy row with no credential hash, until the compatibility window is retired.
+- Manual reference entry requires the assigned driver and creates an audit record.
+- QR for another trip, tenant or deleted booking cannot board.
+- Unassigned users cannot invoke board/alight actions directly.
 - Cash collection creates exactly one auditable PaymentInstallment and cannot exceed the outstanding amount.
 - Two concurrent board requests produce one transition and one boarding event.
 - Concurrent board and timeout/cancel requests produce one valid terminal outcome.
-- No scan can move a pending operator-confirmation request to boarded before the P0-03 decision and P0-04 payment rules are satisfied.
+- No scan can move a pending operator-confirmation request to boarded before operator acceptance and payment requirements are satisfied.
 
-## 7. Dependencies and non-goals
+## 5. Dependencies and non-goals
 
-- P0-03 must define operator confirmation before the boarding flow can rely on confirmed status.
-- P0-04 must define direct-to-operator payment evidence and cash responsibility before cash collection is changed.
-- The current database row lock is retained; the work adds semantic idempotency and concurrency tests rather than replacing transaction safety.
-- No offline QR, native driver app, payment gateway, or production migration is authorized by this design.
+- P0-03 operator confirmation is implemented as a separate decision state machine.
+- P0-04 pilot payment direction is direct cash to the operator; TransitX records evidence but does not hold ticket money.
+- Qualified Egyptian legal/accounting review remains required for commercial terms, cash responsibility and refund obligations.
+- No offline QR, native driver app, payment gateway or production migration is authorized by this implementation.
