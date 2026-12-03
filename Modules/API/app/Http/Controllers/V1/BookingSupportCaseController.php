@@ -238,6 +238,7 @@ class BookingSupportCaseController extends Controller
                 'previous_status' => $current,
                 'new_status' => $next,
                 'reason' => $validated['reason'],
+                'created_at' => now(),
             ]);
 
             $locked->status = $next;
