@@ -1,12 +1,23 @@
 <div class="min-h-screen bg-background">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Success Banner -->
-        <div class="bg-success-soft border border-success-soft rounded-lg p-6 mb-6 text-center">
+        <!-- Booking state banner -->
+        <div class="{{ $booking['status'] === 'confirmed' ? 'bg-success-soft border-success-soft' : 'bg-brand-soft border-brand' }} border rounded-lg p-6 mb-6 text-center">
             <svg class="mx-auto h-12 w-12 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            <h1 class="mt-4 text-2xl font-bold text-text">{{ __('Booking Confirmed!') }}</h1>
-            <p class="mt-2 text-text-muted">{{ __('Your booking has been confirmed successfully.') }}</p>
+            @if($booking['status'] === 'confirmed')
+                <h1 class="mt-4 text-2xl font-bold text-text">{{ __('Booking Confirmed!') }}</h1>
+                <p class="mt-2 text-text-muted">{{ __('Your booking has been confirmed successfully.') }}</p>
+            @elseif($booking['operator_confirmation_status'] === 'pending')
+                <h1 class="mt-4 text-2xl font-bold text-text">{{ __('Waiting for operator confirmation') }}</h1>
+                <p class="mt-2 text-text-muted">{{ __('Your request has been sent. The seat is not confirmed until the operator accepts it.') }}</p>
+                @if($booking['operator_confirmation_due_at'])
+                    <p class="mt-1 text-sm text-text-muted">{{ __('Please wait for the operator response before departure.') }}</p>
+                @endif
+            @else
+                <h1 class="mt-4 text-2xl font-bold text-text">{{ ucfirst($booking['status']) }}</h1>
+                <p class="mt-2 text-text-muted">{{ __('Your booking request is not confirmed.') }}</p>
+            @endif
             <p class="mt-1 text-lg font-semibold text-success-strong">Reference: {{ $booking['reference'] }}</p>
         </div>
 
