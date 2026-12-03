@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\API\Http\Controllers\V1\BoardBookingController;
 use Modules\API\Http\Controllers\V1\BookingController;
+use Modules\API\Http\Controllers\V1\BookingSupportCaseController;
 use Modules\API\Http\Controllers\V1\BookingPaymentController;
 use Modules\API\Http\Controllers\V1\BookingRatingController;
 use Modules\API\Http\Controllers\V1\LuggagePolicyController;
@@ -21,6 +22,22 @@ Route::middleware(['auth:sanctum', 'tenant.scope', 'tenant.operational'])->group
     Route::post('/bookings/{id}/rating', [BookingRatingController::class, 'store'])->name('bookings.rating.store');
     Route::post('/bookings/{id}/board', [BoardBookingController::class, 'board'])->name('bookings.board');
     Route::get('/bookings/{id}/invoice', [BookingController::class, 'invoice'])->name('bookings.invoice');
+});
+
+// Support cases remain accessible for existing bookings even if the operator is suspended.
+Route::middleware(['auth:sanctum', 'tenant.scope'])->group(function (): void {
+    Route::get('/bookings/{bookingId}/support-cases', [BookingSupportCaseController::class, 'forBooking'])
+        ->name('bookings.support-cases.index');
+    Route::post('/bookings/{bookingId}/support-cases', [BookingSupportCaseController::class, 'store'])
+        ->name('bookings.support-cases.store');
+    Route::get('/support-cases', [BookingSupportCaseController::class, 'index'])
+        ->name('support-cases.index');
+    Route::get('/support-cases/{id}', [BookingSupportCaseController::class, 'show'])
+        ->name('support-cases.show');
+    Route::post('/support-cases/{id}/messages', [BookingSupportCaseController::class, 'addMessage'])
+        ->name('support-cases.messages.store');
+    Route::post('/support-cases/{id}/status', [BookingSupportCaseController::class, 'updateStatus'])
+        ->name('support-cases.status.update');
 });
 
 // Existing refund obligations must remain actionable even if the operator is suspended.
