@@ -923,5 +923,6 @@
     "Confirm this passenger has got off?": "Confirm this passenger has got off?",
     "To collect": "To collect",
     "Scan the QR code to board. Use the separate alighting action when the passenger gets off.": "Scan the QR code to board. Use the separate alighting action when the passenger gets off.",
-    "This passenger is already on board": "This passenger is already on board"
+    "This passenger is already on board": "This passenger is already on board",
+    "Your booking was cancelled. A refund request has been sent to the operator.": "Your booking was cancelled. A refund request has been sent to the operator."
 }
