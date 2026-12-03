@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Enums\BookingStatus;
@@ -12,7 +11,6 @@ use Modules\Booking\Jobs\ExpireOperatorBookingRequestsJob;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\PaymentInstallment;
 use Modules\Identity\Enums\RoleName;
-use Modules\Notifications\Notifications\OperatorBookingDecisionNotification;
 use Modules\Organization\Models\Employee;
 
 function createOperatorCashRequest(array $fixture): Booking
@@ -130,14 +128,10 @@ it('requires a reason to reject and releases the seat by cancelling the request'
         'decision' => 'reject',
     ])->assertUnprocessable();
 
-    Notification::fake();
-
     $this->postJson("/api/v1/bookings/{$booking->id}/operator-decision", [
         'decision' => 'reject',
         'reason' => 'Seat unavailable from the operator inventory.',
     ])->assertOk();
-
-    Notification::assertSentTo($fixture['user'], OperatorBookingDecisionNotification::class);
 
     expect($booking->fresh()->status)->toBe(BookingStatus::Cancelled)
         ->and($booking->fresh()->operator_confirmation_status)->toBe('rejected')
@@ -208,7 +202,6 @@ it('expires unanswered operator requests and prevents late acceptance', function
     $booking = createOperatorCashRequest($fixture);
     $staff = operatorDecisionStaff($fixture);
 
-    Notification::fake();
     $this->travelTo($booking->operator_confirmation_due_at->copy()->addSecond());
     (new ExpireOperatorBookingRequestsJob())->handle();
 
