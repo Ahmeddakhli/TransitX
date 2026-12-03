@@ -459,26 +459,29 @@ that run completes.
 The run for the browser-session and FAQ fixture changes reached Pint and reported one `ordered_imports` issue in `database/seeders/DemoDataSeeder.php`. No PHPStan or SQLite result is available from that job because the workflow correctly stopped after the style gate. Commit `906ba03342be1df64f796846c80f49d94a2a442d` reorders the FAQ model import to the repository's PSR-12/Pint ordering. Run #46 was triggered by that correction. The browser-session and FAQ fixes remain pending E2E confirmation in run #46.
 
 
+
 ## 19. P0-01 implementation — guest booking confirmation privacy
 
 Draft PR #11 implements the following on `feature/marketplace-p0-hardening`:
 
-- The guest confirmation route now requires Laravel's signed URL middleware.
-- Checkout and both booking notification types generate temporary signed links
-  with a 30-day expiry. Existing booking IDs alone no longer grant access.
-- The route applies private/no-store cache headers; the global security-header
-  middleware uses `Referrer-Policy: no-referrer` for confirmation paths so the
-  signed query is not forwarded as a referrer.
-- Passenger email and phone were removed from both the public Livewire state
-  and the rendered ticket. The passenger name and trip/ticket fields remain.
-- Feature tests cover unsigned, valid, expired capabilities, the absence of
-  contact details in the Livewire snapshot/HTML, and private response headers.
-- The E2E workflow's session driver is file-backed to preserve session and
-  CSRF state across the separate Livewire HTTP requests observed in run #47.
+- A dedicated `BookingReceiptCapability` issues 256-bit random tokens. Only
+  SHA-256 hashes and 30-day expiries are stored on the booking.
+- Reissuing a token rotates it and invalidates the previous one; revocation
+  clears the stored hash and expiry. A booking UUID without a valid token
+  returns 404.
+- Checkout issues the capability after booking creation. Notifications link
+  to the contact-verified ticket lookup, avoiding competing token rotations.
+- The public Livewire state and ticket HTML omit passenger email and phone.
+  Group-ticket details are restricted to bookings for the same passenger.
+- Confirmation responses use private/no-store caching and
+  `Referrer-Policy: no-referrer`. Nginx access logs use `$uri`, not
+  `$request`, so query-string capabilities are not written to access logs.
+- Feature tests cover missing/valid/expired tokens, rotation, revocation,
+  hashed storage, contact-data minimisation and cross-passenger group isolation.
+- Browser CI uses file-backed sessions to preserve state across Livewire HTTP
+  requests.
 
-**Status:** code and tests committed to a draft PR; CI has not yet been observed
-passing for this branch. Not merged or deployed. The capability link remains a
-bearer credential: anyone who receives the full link can view the ticket until
-expiry. Passengers can still recover tickets through the contact-verified
-ticket lookup after the link expires.
+**Status:** committed to draft PR #11; CI has not yet been observed passing for
+this branch. Not merged or deployed. The raw token is shown only in the
+passenger's capability URL; expiry, rotation and revocation bound its use.
 
