@@ -44,24 +44,26 @@
 - **Implementation status:** design only. Confirm Egyptian operator evidence requirements and retention with qualified counsel before collecting real documents. Build the workflow only after P0-02 approval controls are stable.
 
 ### P1-02 — Inventory source and external-sales policy
-- Define whether each operator uses TransitX as the authoritative seat inventory or supplies seats through an external/manual source. Add reconciliation and an explicit no-double-booking operating procedure.
-- Acceptance: no instant confirmation when inventory is not authoritative; seat holds and expiry are tested against concurrent sales and operator updates.
+- **Design completed:** `docs/INVENTORY_AUTHORITY_AND_RECONCILIATION.md` defines per-trip authority, exclusive allocation vs synchronized POS, freshness/health rules, reconciliation and overbooking incident response.
+- **Evidence:** internal seat maps, 10-minute holds and counter sales share the TransitX ledger; external operator POS/website sales are not synchronized in the audited code.
+- **Implementation status:** design only. Default every trip to operator-managed/manual confirmation until an operator contract and external inventory source are demonstrated.
 
 ### P1-03 — Direct-payment cancellation and refund rules
-- Reconcile passenger self-cancellation, operator cancellation, no-show, partial journey and refunds with direct-to-operator payments.
-- Acceptance: each outcome has a responsible party, deadline, evidence trail and passenger notification; wallet refund logic is not silently reused for money TransitX never received.
+- **Design completed:** `docs/DIRECT_OPERATOR_CANCELLATION_REFUND_POLICY.md` defines policy snapshots, responsibility matrix, refund evidence, idempotency and legacy-wallet separation.
+- **Implementation status:** design only; requires P0-04 payment evidence and P1-06 legal approval of deadlines, deductions and passenger wording.
 
 ### P1-04 — Commission receivable and operator statements
-- Keep the existing per-booking fee snapshot/report; design a receivable ledger, operator statement, invoice/collection status, reconciliation and dispute handling.
-- Acceptance: commission is recorded only under an approved operator agreement and completed journey; reports distinguish accrued from collected amounts.
+- **Design completed:** `docs/COMMISSION_RECEIVABLE_AND_OPERATOR_STATEMENTS.md` separates ticket funds, operator collection, TransitX commission receivable and commission collection; defines accrual, reversal, statement and reconciliation invariants.
+- **Implementation status:** design only; requires signed operator commission terms and accounting/legal decisions on tax basis, accrual event, invoicing and collection.
 
 ### P1-05 — Booking-linked support and dispute lifecycle
-- Add booking-linked cases with category, evidence, responsible party, operator response deadline, escalation, resolution and audit history.
-- Acceptance: passengers can track case status; operators only access their cases; TransitX staff can resolve/escalate; no support case exposes another tenant's booking.
+- **Design completed:** `docs/BOOKING_LINKED_SUPPORT_AND_DISPUTES.md` defines case states, tenant-scoped access, private evidence, responsibility, SLA/escalation and links to cancellation/refund, commission and boarding incidents.
+- **Current gap:** generic contact/inquiry form only; no booking-linked case lifecycle.
+- **Implementation status:** design only; build after P0-03/P0-04 and P1-03 rules are approved.
 
 ### P1-06 — Legal, privacy and operator readiness review
-- Obtain qualified Egyptian legal review of transport marketplace role, operator permits, consumer terms, cancellation/refund obligations, personal-data handling and retention.
-- Acceptance: documented approval and signed operator terms before commercial pilot; no assumption that platform software alone establishes compliance.
+- **Checklist completed:** `docs/LEGAL_PRIVACY_AND_OPERATOR_READINESS_CHECKLIST.md` covers platform role, operator obligations, passenger terms, personal data, payments/tax, required artifacts and pilot go/no-go.
+- **Implementation status:** external dependency. Qualified Egyptian legal/accounting review and signed operator terms are required before commercial pilot; this checklist is not legal advice.
 
 ## P2 — Verification and operational hardening
 
