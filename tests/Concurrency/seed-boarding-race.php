@@ -8,6 +8,13 @@ require __DIR__ . '/../../vendor/autoload.php';
 $app = require __DIR__ . '/../../bootstrap/app.php';
 $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
+$paymentMethod = $argv[1] ?? 'operator_cash';
+
+if (! in_array($paymentMethod, ['operator_cash', 'pay_later'], true)) {
+    fwrite(STDERR, "unsupported race fixture payment method\n");
+    exit(2);
+}
+
 $provisioned = (new \Modules\Organization\Actions\ProvisionTenantAction())->execute(
     companyName: 'Boarding Race Co ' . uniqid(),
     adminName: 'Boarding Race Admin',
