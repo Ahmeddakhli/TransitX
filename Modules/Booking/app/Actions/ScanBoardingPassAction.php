@@ -36,6 +36,8 @@ class ScanBoardingPassAction
 
     public const PAYMENT_DUE = 'payment_due';
 
+    public const OPERATOR_CONFIRMATION_PENDING = 'operator_confirmation_pending';
+
     public const NOT_FOUND = 'not_found';
 
     public const ALREADY_COMPLETED = 'already_completed';
@@ -72,6 +74,13 @@ class ScanBoardingPassAction
 
             switch ($booking->status) {
                 case BookingStatus::Pending:
+                    // A marketplace request must be accepted by the operator
+                    // before a driver can collect cash or board the passenger.
+                    if ($booking->confirmation_mode === 'operator'
+                        && $booking->operator_confirmation_status !== 'accepted') {
+                        return ['outcome' => self::OPERATOR_CONFIRMATION_PENDING, 'booking' => $booking];
+                    }
+
                     if (! $cashCollected) {
                         return ['outcome' => self::PAYMENT_DUE, 'booking' => $booking];
                     }
