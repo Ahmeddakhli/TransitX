@@ -995,7 +995,7 @@ test('trip result filters apply vehicle, fare and time constraints and expose di
     expect($component->instance()->getVehicleTypesProperty())->toBe(['Coach', 'Mini Bus']);
 
     $component->set('filterVehicleType', 'Coach')
-        ->set('filterMaxFare', 100)
+        ->set('filterMaxFare', 150)
         ->set('filterTimeOfDay', 'morning')
         ->set('sortBy', 'price_desc');
 
