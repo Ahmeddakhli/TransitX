@@ -78,6 +78,9 @@ class Tenant extends BaseModel
 
     /**
      * Limit tenant queries to explicitly approved, operational operators.
+     *
+     * @param Builder<Tenant> $query
+     * @return Builder<Tenant>
      */
     public function scopeMarketplacePublishable(Builder $query): Builder
     {
