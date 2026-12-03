@@ -52,6 +52,7 @@ class BookingConfirmation extends Component
             $this->relatedBookings = Booking::query()
                 ->with(['trip.route', 'seat'])
                 ->where('group_reference', $bookingModel->group_reference)
+                ->where('tenant_id', $bookingModel->tenant_id)
                 ->where('passenger_id', $bookingModel->passenger_id)
                 ->where('id', '!=', $bookingModel->id)
                 ->get()
