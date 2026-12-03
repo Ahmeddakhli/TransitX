@@ -35,6 +35,7 @@ class ExpireOperatorBookingRequestsJob implements ShouldQueue
             ->chunkById(100, function ($bookings): void {
                 foreach ($bookings as $candidate) {
                     DB::transaction(function () use ($candidate): void {
+                        /** @var Booking|null $booking */
                         $booking = Booking::withoutGlobalScopes()
                             ->lockForUpdate()
                             ->find($candidate->getKey());
