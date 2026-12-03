@@ -110,8 +110,8 @@ it('notifies the passenger and only the owning operator counter staff when a cas
     );
 
     expect($passengerNotice)->not->toBeNull()
-        ->and($passengerNotice['body'])->toContain('did not collect this cash')
-        ->and($passengerNotice['action_label'])->toBe('Track refund')
+        ->and($passengerNotice['body'])->toContain('لم تتسلم TransitX هذه الأموال')
+        ->and($passengerNotice['action_label'])->toBe('متابعة طلب الاسترداد')
         ->and($operatorNotice)->not->toBeNull()
         ->and($operatorNotice['body'])->toContain($booking->reference_number)
         ->and($operatorNotice['action_url'])->toContain('/company/bookings')
@@ -150,9 +150,9 @@ it('notifies the passenger after an operator reports or disputes a cash refund',
     );
 
     expect($decisionNotice)->not->toBeNull()
-        ->and($decisionNotice['title'])->toContain('operator reported')
-        ->and($decisionNotice['body'])->toContain('not independently verified')
-        ->and($decisionNotice['action_label'])->toBe('Track refund')
+        ->and($decisionNotice['title'])->toContain('أفادت شركة النقل بأنها ردّت')
+        ->and($decisionNotice['body'])->toContain('لم تتحقق TransitX بصورة مستقلة')
+        ->and($decisionNotice['action_label'])->toBe('متابعة طلب الاسترداد')
         ->and($decisionNotice['meta']['status'])->toBe('operator_confirmed')
         ->and(collect($passengerNotifications)->where(
             'type',
@@ -185,7 +185,7 @@ it('notifies the passenger when the operator disputes a cash refund', function (
     );
 
     expect($decisionNotice)->not->toBeNull()
-        ->and($decisionNotice['title'])->toContain('disputed')
-        ->and($decisionNotice['body'])->toContain('Contact support')
+        ->and($decisionNotice['title'])->toContain('اعترضت شركة النقل على طلب استرداد')
+        ->and($decisionNotice['body'])->toContain('تواصل مع الدعم')
         ->and($decisionNotice['meta']['status'])->toBe('disputed');
 });
