@@ -47,7 +47,7 @@ final class DemoDataSeeder extends Seeder
 
         if (app()->environment(['local', 'testing'])) {
             $this->tenant->update([
-                'marketplace_status' => \\Modules\\Organization\\Enums\\MarketplaceApprovalStatus::Approved,
+                'marketplace_status' => \Modules\Organization\Enums\MarketplaceApprovalStatus::Approved,
             ]);
         }
 
