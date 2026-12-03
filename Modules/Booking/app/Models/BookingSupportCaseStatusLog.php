@@ -21,6 +21,8 @@ class BookingSupportCaseStatusLog extends BaseModel
 {
     use BelongsToTenant;
 
+    public $timestamps = false;
+
     protected $fillable = [
         'tenant_id',
         'support_case_id',
