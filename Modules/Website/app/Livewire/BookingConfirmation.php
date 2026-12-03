@@ -8,6 +8,7 @@ use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Services\BookingReceiptCapability;
 
 #[Layout('website::layouts.public')]
 class BookingConfirmation extends Component
@@ -32,15 +33,23 @@ class BookingConfirmation extends Component
     {
         $this->bookingId = $bookingId;
 
-        $bookingModel = Booking::query()
-            ->with(['passenger.user', 'trip.route', 'seat', 'pickupStop.station', 'dropoffStop.station'])
-            ->findOrFail($this->bookingId);
+        // The booking UUID identifies a row; only the separate 256-bit
+        // guest capability authorises this public receipt.
+        $bookingModel = Booking::query()->findOrFail($this->bookingId);
+
+        abort_unless(
+            app(BookingReceiptCapability::class)->verify($bookingModel, request()->query('token')),
+            404,
+        );
+
+        $bookingModel->load(['passenger.user', 'trip.route', 'seat', 'pickupStop.station', 'dropoffStop.station']);
 
         // Sibling bookings in the same group (round-trip return leg / group seats).
         if ($bookingModel->group_reference !== null && $bookingModel->group_reference !== '') {
             $this->relatedBookings = Booking::query()
                 ->with(['trip.route', 'seat'])
                 ->where('group_reference', $bookingModel->group_reference)
+                ->where('passenger_id', $bookingModel->passenger_id)
                 ->where('id', '!=', $bookingModel->id)
                 ->get()
                 ->map(fn (Booking $b): array => [
