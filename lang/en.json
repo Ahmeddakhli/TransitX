@@ -920,5 +920,9 @@
     "Booking request rejected": "Booking request rejected",
     "Could not reject booking request": "Could not reject booking request",
     "Awaiting operator confirmation": "Awaiting operator confirmation",
-    "The operator has not accepted this booking yet.": "The operator has not accepted this booking yet."
+    "The operator has not accepted this booking yet.": "The operator has not accepted this booking yet.",
+    "Confirm this passenger has got off?": "Confirm this passenger has got off?",
+    "To collect": "To collect",
+    "Scan the QR code to board. Use the separate alighting action when the passenger gets off.": "Scan the QR code to board. Use the separate alighting action when the passenger gets off.",
+    "This passenger is already on board": "This passenger is already on board"
 }
