@@ -20,6 +20,8 @@ it('does not expose stations or route defaults for operators awaiting marketplac
     $approvedRoute = Route::withoutGlobalScopes()->findOrFail($approved['trip']->route_id);
     $pendingRoute = Route::withoutGlobalScopes()->findOrFail($pending['trip']->route_id);
 
+    app()->instance('currentTenant', null);
+
     $component = Livewire::test(BookingSearch::class);
     $stationIds = collect($component->get('stations'))->pluck('id')->all();
     $routeDefaults = $component->get('routeDefaults');
@@ -99,6 +101,8 @@ it('limits homepage station pickers to active routes of approved operators', fun
     $approvedRoute->originStation->update(['name' => 'Approved Public Station']);
     $pendingRoute->originStation->update(['name' => 'Unapproved Private Station']);
 
+    app()->instance('currentTenant', null);
+
     Livewire::test(HomePage::class)
         ->assertSee('Approved Public Station')
         ->assertDontSee('Unapproved Private Station');
@@ -124,7 +128,7 @@ it('does not allow checkout stop IDs taken from another trip', function (): void
     $fixture = tenantBookingFixture('checkout-own-trip');
     $foreign = tenantBookingFixture('checkout-foreign-trip');
 
-    app()->instance('currentTenant', $fixture['tenant']);
+    app()->instance('currentTenant', null);
 
     $checkoutUrl = route('website.booking.checkout', [
         'locale' => 'en',
@@ -135,6 +139,8 @@ it('does not allow checkout stop IDs taken from another trip', function (): void
         'from' => 1,
         'to' => 2,
     ]);
+
+    app()->instance('currentTenant', null);
 
     $this->get($checkoutUrl)->assertRedirect(route('website.booking.seats', [
         'locale' => 'en',
@@ -170,6 +176,8 @@ it('does not list a disabled route or endpoint on the public homepage', function
     $route = Route::withoutGlobalScopes()->findOrFail($fixture['trip']->route_id);
     $route->destinationStation->update(['is_active' => false]);
 
+    app()->instance('currentTenant', null);
+
     $component = Livewire::test(HomePage::class);
     $stationIds = collect($component->viewData('stations'))->pluck('id')->all();
     $routeIds = collect($component->viewData('popularRoutes'))->pluck('id')->all();
@@ -184,7 +192,7 @@ it('rejects a round-trip checkout whose return stops belong to another trip', fu
     $outbound = tenantBookingFixture('roundtrip-outbound');
     $return = tenantBookingFixture('roundtrip-return');
 
-    app()->instance('currentTenant', $outbound['tenant']);
+    app()->instance('currentTenant', null);
 
     $url = route('website.booking.checkout', [
         'locale' => 'en',
@@ -201,6 +209,8 @@ it('rejects a round-trip checkout whose return stops belong to another trip', fu
         'r_from' => 1,
         'r_to' => 2,
     ]);
+
+    app()->instance('currentTenant', null);
 
     $this->get($url)->assertNotFound();
 
