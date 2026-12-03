@@ -30,7 +30,7 @@ function confirmedOperatorCashBooking(array $fixture, bool $paid = true): \Modul
 }
 
 it('creates an operator refund request instead of calling a payment gateway for paid cash', function (): void {
-    $fixture = tenantBookingFixture('cash-cancel-refund');
+    $fixture = tenantBookingFixture('ccrefund');
     $booking = confirmedOperatorCashBooking($fixture);
 
     $cancelled = app(CancelBookingAction::class)->execute(
@@ -52,7 +52,7 @@ it('creates an operator refund request instead of calling a payment gateway for 
 });
 
 it('does not create a refund obligation for an unpaid operator cash cancellation', function (): void {
-    $fixture = tenantBookingFixture('cash-cancel-unpaid');
+    $fixture = tenantBookingFixture('ccunpaid');
     $booking = confirmedOperatorCashBooking($fixture, paid: false);
 
     $cancelled = app(CancelBookingAction::class)->execute(
