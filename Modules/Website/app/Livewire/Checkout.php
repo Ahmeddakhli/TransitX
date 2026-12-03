@@ -198,13 +198,40 @@ class Checkout extends Component
             'scheduled_arrival' => $tripModel->scheduled_arrival->format('Y-m-d H:i'),
         ];
 
-        $this->pickupStop = TripStop::with('station')
-            ->find($this->pickupStopId)
-            ?->toArray() ?? [];
+        // Query-string stop IDs are untrusted. Bind both stops to this trip,
+        // require active stations and enforce each stop's boarding role before
+        // showing a quote or placing holds.
+        $pickupStopModel = TripStop::query()
+            ->where('trip_id', $tripModel->id)
+            ->whereKey($this->pickupStopId)
+            ->where('sequence_order', $this->fromSequence)
+            ->where('pickup_allowed', true)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
+            ->with('station')
+            ->first();
 
-        $this->dropoffStop = TripStop::with('station')
-            ->find($this->dropoffStopId)
-            ?->toArray() ?? [];
+        $dropoffStopModel = TripStop::query()
+            ->where('trip_id', $tripModel->id)
+            ->whereKey($this->dropoffStopId)
+            ->where('sequence_order', $this->toSequence)
+            ->where('dropoff_allowed', true)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
+            ->with('station')
+            ->first();
+
+        if ($pickupStopModel === null
+            || $dropoffStopModel === null
+            || $this->toSequence <= $this->fromSequence) {
+            $this->redirect(route('website.booking.seats', [
+                'locale' => app()->getLocale(),
+                'trip' => $this->tripId,
+            ]));
+
+            return;
+        }
+
+        $this->pickupStop = $pickupStopModel->toArray();
+        $this->dropoffStop = $dropoffStopModel->toArray();
 
         // Load all selected seats
         $this->seats = [];
