@@ -106,6 +106,9 @@ it('records marketplace approval transitions and their review reason in the acti
     expect($review->previous_status)->toBe(MarketplaceApprovalStatus::Approved->value)
         ->and($review->new_status)->toBe(MarketplaceApprovalStatus::Rejected->value)
         ->and($review->reason)->toBe('Operator documents require re-verification.');
+
+    expect(fn () => $review->update(['reason' => 'tampered']))
+        ->toThrow(LogicException::class, 'append-only');
 });
 
 
