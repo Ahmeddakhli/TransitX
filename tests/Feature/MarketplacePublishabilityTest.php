@@ -142,13 +142,13 @@ it('blocks a direct seat hold for an operator that is not marketplace-approved',
         'marketplace_status' => MarketplaceApprovalStatus::PendingReview,
     ]);
 
-    expect(fn () => app(\\Modules\\Booking\\Actions\\CreateHoldAction::class)->execute(
+    expect(fn () => app(\Modules\Booking\Actions\CreateHoldAction::class)->execute(
         tripId: $fixture['trip']->id,
         seatId: $fixture['seat']->id,
         fromStopSequence: 1,
         toStopSequence: 2,
         heldBy: 'session:unapproved',
-    ))->toThrow(\\Illuminate\\Database\\Eloquent\\ModelNotFoundException::class);
+    ))->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
 
     expect(SeatHold::query()->count())->toBe(0);
 });
