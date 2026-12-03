@@ -9,8 +9,8 @@
 - CancelBookingAction no longer routes physical cash methods (cash, pay_later, operator_cash) through a payment gateway refund. Wallet refunds remain on the wallet ledger; card/provider refunds remain on their provider path.
 - When a physical-cash booking has a recorded paid_amount, cancellation creates one booking_operator_refunds request and an append-only booking_operator_refund_logs entry. The booking payment_collection_status becomes refund_requested.
 - Passenger/operator cancellation through CancelBookingAction is limited to pending or confirmed bookings. Once boarded, the passenger must use the alighting/incident workflow; a boarded ticket cannot be cancelled through the ordinary booking cancellation action.
-- Authorized counter staff can respond through POST /api/v1/bookings/{id}/operator-refund-decision and through the company Filament bookings table. The existing table's refund-status filter is the actionable operator queue; confirm/dispute actions require the appropriate evidence or reason. Confirmation requires an operator reference or evidence note; disputes require a reason.
-- Passengers can track `refund_requested`, `operator_refund_reported` and `refund_disputed` in authenticated booking history and on a capability-protected guest booking receipt. The wording distinguishes an operator-reported refund from independently verified settlement.
+- Authorized counter staff can respond through POST /api/v1/bookings/{id}/operator-refund-decision and through the company Filament bookings table. The existing table's refund-status filter is the actionable operator queue; confirm/dispute actions require the appropriate evidence or reason. Confirmation requires an operator reference or evidence note; disputes require a reason. Exact repeated decisions are idempotent and do not append duplicate audit entries.
+- Passengers can track `refund_requested`, `operator_refund_reported` and `refund_disputed` in authenticated booking history and on a capability-protected guest booking receipt. The wording distinguishes an operator-reported refund from independently verified settlement. In-app notifications are sent to the passenger and eligible operator counter staff after a paid cash refund is requested; passengers are notified after an operator response. Arabic translations are included.
 - operator_confirmed is an operator assertion, not independently verified provider settlement. The platform must not tell the passenger that a refund is independently verified solely from this status.
 - The operator response is tenant-scoped and audited. The endpoint remains available to authorized staff for existing refund obligations even while the operator is suspended; it does not reopen booking/sales routes, move money or credit a TransitX wallet.
 
@@ -96,10 +96,10 @@ A refund marked confirmed requires trusted evidence, not a checkbox without acto
 ## 8. Remaining implementation
 
 - Agreed response deadlines and escalation policy, including the expected response deadline shown to passengers.
-- Operator refund queue/Filament view, attachment/evidence retention and dispute escalation.
+- Evidence attachment retention and dispute escalation. The existing company Bookings table filter/actions serve as the actionable refund queue.
 - Cancellation policy snapshots and scenario-specific amounts/deadlines.
-- Notification to passenger and operator on request, response and missed deadline.
-- Concurrency/idempotency tests for cancellation racing with boarding and duplicate refund decisions.
+- Missed-deadline notification/escalation after the operator response SLA is legally and contractually agreed; request and decision notifications are implemented.
+- Refund-specific concurrent cancellation/decision tests; duplicate cancellation and repeated operator-decision idempotency tests are implemented. Boarding-vs-cancellation races already run in the PostgreSQL gate.
 - Independent evidence verification where an operator payment provider supports it.
 
 ## 9. Dependencies
