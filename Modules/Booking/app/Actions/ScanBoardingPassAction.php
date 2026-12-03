@@ -90,7 +90,7 @@ class ScanBoardingPassAction
                     'booking_id' => $booking->id,
                     'tenant_id' => $booking->tenant_id,
                     'trip_id' => $booking->trip_id,
-                    'actor_user_id' => $actor?->getKey(),
+                    'actor_user_id' => $actor->getKey(),
                     'reason' => 'Assigned driver manually entered and confirmed the booking reference.',
                     'created_at' => now(),
                 ]);
