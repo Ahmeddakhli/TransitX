@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Modules\Booking\Actions\CancelBookingAction;
 use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Enums\BookingStatus;
+use Modules\Finance\Enums\PaymentStatus;
+use Modules\Finance\Models\Payment;
 
 function confirmedOperatorCashBooking(array $fixture, bool $paid = true): \Modules\Booking\Models\Booking
 {
