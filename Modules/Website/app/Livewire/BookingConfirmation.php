@@ -69,6 +69,8 @@ class BookingConfirmation extends Component
             'id' => $bookingModel->id,
             'reference' => $bookingModel->reference_number ?? $bookingModel->id,
             'status' => $bookingModel->status->value,
+            'operator_confirmation_status' => $bookingModel->operator_confirmation_status,
+            'operator_confirmation_due_at' => $bookingModel->operator_confirmation_due_at?->format('Y-m-d H:i'),
             'fare_amount' => $bookingModel->fare_amount,
             'passenger_name' => $bookingModel->passenger?->user->name ?? 'N/A',
             'trip_route' => $bookingModel->trip?->route->name ?? 'N/A',
@@ -80,13 +82,18 @@ class BookingConfirmation extends Component
             'created_at' => $bookingModel->created_at?->format('Y-m-d H:i') ?? 'N/A',
         ];
 
-        // Build an inline QR code (SVG) for the e-ticket so it prints/exports
-        // without any external request. Encodes the stored QR payload.
-        $qrPayload = (string) ($bookingModel->qr_code ?: $bookingModel->reference_number ?: $bookingModel->id);
+        // A provisional operator request is not a ticket. Do not manufacture
+        // a QR from its public reference: QR issuance begins only after an
+        // authorized operator acceptance has committed.
+        if ($bookingModel->status->value !== 'confirmed' || $bookingModel->qr_code === '') {
+            $this->qrDataUri = '';
 
-        // QrCode::generate() for the 'svg' format returns a stringable HtmlString.
-        // Its vendor return-type stub references a phantom class, so the (string)
-        // cast is safe at runtime but PHPStan cannot verify it.
+            return;
+        }
+
+        $qrPayload = $bookingModel->qr_code;
+
+        // QrCode::generate() returns a stringable HtmlString; see PHPStan note.
         $svg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
             ->size(180)
             ->margin(0)
