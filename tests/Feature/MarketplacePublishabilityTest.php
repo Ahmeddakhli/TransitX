@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\SeatHold;
+use Modules\Operations\Models\Route;
 use Modules\Operations\Models\Trip;
+use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Organization\Actions\ProvisionTenantAction;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
@@ -149,6 +151,84 @@ it('blocks a direct seat hold for an operator that is not marketplace-approved',
         toStopSequence: 2,
         heldBy: 'session:unapproved',
     ))->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+    expect(SeatHold::query()->count())->toBe(0);
+});
+
+it('does not publish a trip when its route is inactive or an endpoint station is inactive', function (): void {
+    $inactiveRouteFixture = tenantBookingFixture('routeinactive');
+    $inactiveRoute = Route::withoutGlobalScopes()->findOrFail($inactiveRouteFixture['trip']->route_id);
+    $inactiveRoute->update(['is_active' => false]);
+
+    $inactiveStationFixture = tenantBookingFixture('stationinactive');
+    $inactiveStationRoute = Route::withoutGlobalScopes()->findOrFail($inactiveStationFixture['trip']->route_id);
+    $inactiveStationRoute->originStation->update(['is_active' => false]);
+
+    $visibleIds = Trip::withoutGlobalScopes()->marketplacePublishable()->pluck('id')->all();
+
+    expect($visibleIds)
+        ->not->toContain($inactiveRouteFixture['trip']->id)
+        ->not->toContain($inactiveStationFixture['trip']->id);
+});
+
+it('rejects direct booking when the route or an endpoint station is inactive', function (): void {
+    $inactiveRouteFixture = tenantBookingFixture('bookrouteinactive');
+    $route = Route::withoutGlobalScopes()->findOrFail($inactiveRouteFixture['trip']->route_id);
+    $route->update(['is_active' => false]);
+
+    expect(fn () => bookFixtureSeat($inactiveRouteFixture))
+        ->toThrow(InvalidArgumentException::class, 'route is not currently available');
+
+    $inactiveStationFixture = tenantBookingFixture('bookstationinactive');
+    $stationRoute = Route::withoutGlobalScopes()->findOrFail($inactiveStationFixture['trip']->route_id);
+    $stationRoute->originStation->update(['is_active' => false]);
+
+    expect(fn () => bookFixtureSeat($inactiveStationFixture))
+        ->toThrow(InvalidArgumentException::class, 'route is not currently available');
+});
+
+it('rejects mismatched pickup and dropoff stop IDs even when the supplied sequence looks valid', function (): void {
+    $fixture = tenantBookingFixture('forgedsegment');
+    $trip = $fixture['trip'];
+    $stops = $trip->tripStops->sortBy('sequence_order')->values();
+
+    expect(fn () => app(CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $stops[1]->id,
+        dropoffStopId: $stops[0]->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+    ))->toThrow(InvalidArgumentException::class, 'must match their selected route segment');
+
+    expect(Booking::query()->withoutGlobalScopes()->count())->toBe(0);
+});
+
+it('rejects seat holds for inactive stations and invalid stop segments', function (): void {
+    $fixture = tenantBookingFixture('holdinactive');
+    $trip = $fixture['trip'];
+    $route = Route::withoutGlobalScopes()->findOrFail($trip->route_id);
+    $route->destinationStation->update(['is_active' => false]);
+
+    expect(fn () => app(\Modules\Booking\Actions\CreateHoldAction::class)->execute(
+        tripId: $trip->id,
+        seatId: $fixture['seat']->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        heldBy: 'session:inactive',
+    ))->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+    $route->destinationStation->update(['is_active' => true]);
+    $trip->tripStops->firstWhere('sequence_order', 1)->update(['pickup_allowed' => false]);
+
+    expect(fn () => app(\Modules\Booking\Actions\CreateHoldAction::class)->execute(
+        tripId: $trip->id,
+        seatId: $fixture['seat']->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        heldBy: 'session:invalid-stop',
+    ))->toThrow(InvalidArgumentException::class, 'segment is not available');
 
     expect(SeatHold::query()->count())->toBe(0);
 });
