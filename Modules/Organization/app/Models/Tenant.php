@@ -15,7 +15,7 @@ use Modules\Organization\Enums\TenantStatus;
  * @property string $plan
  * @property string $platform_fee_type
  * @property int $platform_fee_value
- * @property TenantStatus $status
+ * @property TenantStatus $status\n * @property MarketplaceApprovalStatus $marketplace_status
  * @property Carbon|null $trial_ends_at
  */
 class Tenant extends BaseModel
@@ -37,7 +37,7 @@ class Tenant extends BaseModel
     protected function casts(): array
     {
         return [
-            'status' => TenantStatus::class,
+            'status' => TenantStatus::class,\n            'marketplace_status' => MarketplaceApprovalStatus::class,
             'trial_ends_at' => 'date',
             'platform_fee_value' => 'integer',
         ];
@@ -46,7 +46,7 @@ class Tenant extends BaseModel
     public function isOperational(): bool
     {
         if ($this->status === TenantStatus::Trial) {
-            return $this->trial_ends_at === null || $this->trial_ends_at->isFuture();
+            return $this->trial_ends_at === null || $this->trial_ends_at->isToday() || $this->trial_ends_at->isFuture();
         }
 
         return $this->status->isOperational();
