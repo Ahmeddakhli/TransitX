@@ -53,10 +53,26 @@ class CreateHoldAction
         ): SeatHold {
             // ── Validate seat belongs to trip's vehicle ──────────
             $trip = Trip::query()->marketplacePublishable()
-                ->with('vehicle')
+                ->with(['vehicle', 'tripStops.station'])
                 ->findOrFail($tripId);
 
             $vehicle = $trip->vehicle;
+
+            if ($fromStopSequence < 1 || $toStopSequence <= $fromStopSequence) {
+                throw new InvalidArgumentException('A valid pickup and dropoff segment is required.');
+            }
+
+            $pickupStop = $trip->tripStops->firstWhere('sequence_order', $fromStopSequence);
+            $dropoffStop = $trip->tripStops->firstWhere('sequence_order', $toStopSequence);
+
+            if ($pickupStop === null
+                || $dropoffStop === null
+                || ! $pickupStop->pickup_allowed
+                || ! $dropoffStop->dropoff_allowed
+                || ! $pickupStop->station?->is_active
+                || ! $dropoffStop->station?->is_active) {
+                throw new InvalidArgumentException('The selected segment is not available for booking.');
+            }
 
             if ($vehicle === null) {
                 throw new InvalidArgumentException('Trip has no vehicle.');
