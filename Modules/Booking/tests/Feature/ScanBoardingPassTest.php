@@ -251,8 +251,9 @@ it('rejects unsigned operator cash QR payloads and accepts only the signed booki
     $signedQr = $credential->issue($booking);
     $booking->save();
 
-    $last = substr($signedQr, -1);
-    $tampered = substr($signedQr, 0, -1).($last === 'A' ? 'B' : 'A');
+    $position = intdiv(strlen($signedQr), 2);
+    $replacement = $signedQr[$position] === 'A' ? 'B' : 'A';
+    $tampered = substr($signedQr, 0, $position).$replacement.substr($signedQr, $position + 1);
 
     expect(scan($fixture, $tampered)['outcome'])->toBe(ScanBoardingPassAction::NOT_FOUND)
         ->and($booking->fresh()->status->value)->toBe('confirmed');
