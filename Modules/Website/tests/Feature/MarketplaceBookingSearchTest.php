@@ -8,6 +8,7 @@ use Modules\Operations\Models\Route;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
 use Modules\Website\Livewire\BookingSearch;
+use Modules\Website\Livewire\HomePage;
 
 it('does not expose stations or route defaults for operators awaiting marketplace review', function (): void {
     $approved = tenantBookingFixture('srchok');
@@ -84,4 +85,21 @@ it('keeps route coordinates available to existing passengers after an operator i
         ->toHaveCount(2)
         ->and($coordinates[0]['latitude'])->toBe(30.0444)
         ->and($coordinates[1]['longitude'])->toBe(29.9187);
+});
+
+it('limits homepage station pickers to active routes of approved operators', function (): void {
+    $approved = tenantBookingFixture('homeapproved');
+    $pending = tenantBookingFixture('homeunapproved');
+    $pending['tenant']->update([
+        'marketplace_status' => MarketplaceApprovalStatus::PendingReview,
+    ]);
+
+    $approvedRoute = Route::withoutGlobalScopes()->findOrFail($approved['trip']->route_id);
+    $pendingRoute = Route::withoutGlobalScopes()->findOrFail($pending['trip']->route_id);
+    $approvedRoute->originStation->update(['name' => 'Approved Public Station']);
+    $pendingRoute->originStation->update(['name' => 'Unapproved Private Station']);
+
+    Livewire::test(HomePage::class)
+        ->assertSee('Approved Public Station')
+        ->assertDontSee('Unapproved Private Station');
 });
