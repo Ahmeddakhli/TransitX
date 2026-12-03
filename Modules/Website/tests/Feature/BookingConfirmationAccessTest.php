@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
+use Modules\Website\Livewire\BookingConfirmation;
 
 it('refuses a booking confirmation URL without a valid signature', function (): void {
     $bookingId = (string) Str::uuid();
