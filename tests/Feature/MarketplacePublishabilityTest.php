@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Models\SeatHold;
 use Modules\Operations\Models\Trip;
 use Modules\Organization\Actions\ProvisionTenantAction;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
@@ -111,4 +112,29 @@ it('records marketplace approval transitions and their review reason in the acti
         ->toBe('Operator documents require re-verification.')
         ->and($activity->properties->get('old')['marketplace_status'])
         ->toBe(MarketplaceApprovalStatus::Approved->value);
+});
+
+
+it('hides unapproved trips from seat selection and checkout before any seat hold is placed', function (): void {
+    $fixture = tenantBookingFixture('checkout-pending');
+    $fixture['tenant']->update([
+        'marketplace_status' => MarketplaceApprovalStatus::PendingReview,
+    ]);
+
+    $this->get(route('website.booking.seats', [
+        'locale' => 'en',
+        'trip' => $fixture['trip']->id,
+    ]))->assertNotFound();
+
+    $this->get(route('website.booking.checkout', [
+        'locale' => 'en',
+        'trip' => $fixture['trip']->id,
+        'seat' => $fixture['seat']->id,
+        'pickup' => $fixture['trip']->tripStops->firstWhere('sequence_order', 1)->id,
+        'dropoff' => $fixture['trip']->tripStops->firstWhere('sequence_order', 2)->id,
+        'from' => 1,
+        'to' => 2,
+    ]))->assertNotFound();
+
+    expect(SeatHold::query()->count())->toBe(0);
 });
