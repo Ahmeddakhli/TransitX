@@ -353,25 +353,15 @@ bearer token for other people's whereabouts.
 
 **Affected code:** `Modules/Website/app/Livewire/BookingConfirmation.php`
 
-`/{locale}/booking/confirmation/{bookingId}` is outside the `auth` group and
-performs no ownership check. It renders the passenger's name, **email**,
-**phone** and the QR boarding payload.
+The public route `/{locale}/booking/confirmation/{bookingId}` is outside the
+authenticated route group. It now requires a separate 256-bit guest receipt
+capability; the booking UUID alone returns 404. Only the SHA-256 token hash and
+30-day expiry are stored on the booking. Reissuing rotates the token and
+revocation clears it. The public Livewire state and page omit passenger
+email/phone, and group receipts are limited to the same tenant and passenger.
+Responses are private/no-store and no-referrer; Nginx access logs omit query
+strings. The remaining bearer-token risk is bounded by expiry and revocation.
 
-**Mitigating control:** ids are UUIDv7 (74 random bits), so this is a capability
-URL rather than an enumerable one — unlike SEC-001, which it otherwise resembles.
-Guest checkout requires the page to stay publicly reachable, so adding an
-ownership check would break booking without an account.
-
-**Not changed**, because doing so would remove a working product capability to
-close a surface that is not practically enumerable. Recorded for decision:
-**should a confirmation link expire, and should it show email and phone at all?**
-
-Note that SEC-001 previously supplied booking ids in its response payload, which
-chained the two: enumerate a reference, read the id, open the confirmation page,
-harvest full PII. **That chain is now broken** — the lookup requires proof of
-identity before returning anything.
-
----
 
 ## Audited and found sound
 
