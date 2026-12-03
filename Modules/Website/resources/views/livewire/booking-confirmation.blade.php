@@ -71,7 +71,7 @@
                         <p class="font-medium">{{ $booking['dropoff_station'] }}</p>
                     </div>
                     <div class="col-span-2">
-                        <p class="text-sm text-text-muted">{{ $booking['paid_amount'] >= $booking['fare_amount'] ? __('Fare Paid') : __('Amount payable to operator') }}</p>
+                        <p class="text-sm text-text-muted">{{ $booking['paid_amount'] >= $booking['total_amount'] ? __('Fare Paid') : __('Amount payable to operator') }}</p>
                         <p class="text-xl font-bold text-text">{{ number_format($booking['fare_amount'] / 100, 2) }} EGP</p>
                     </div>
                 </div>
