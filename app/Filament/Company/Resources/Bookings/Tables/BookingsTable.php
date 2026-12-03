@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Company\Resources\Bookings\Tables;
 
+use App\Models\User;
 use App\Support\Money;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -19,7 +20,6 @@ use Modules\Booking\Actions\CancelBookingAction;
 use Modules\Booking\Actions\RespondToBookingRequestAction;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
-use App\Models\User;
 use Modules\Identity\Enums\RoleName;
 
 class BookingsTable
