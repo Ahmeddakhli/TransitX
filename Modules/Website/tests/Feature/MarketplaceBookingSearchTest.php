@@ -103,3 +103,19 @@ it('limits homepage station pickers to active routes of approved operators', fun
         ->assertSee('Approved Public Station')
         ->assertDontSee('Unapproved Private Station');
 });
+
+it('does not expose inactive stops as public station choices or route defaults', function (): void {
+    $fixture = tenantBookingFixture('inactivepublicstop');
+    $route = Route::withoutGlobalScopes()->findOrFail($fixture['trip']->route_id);
+    $inactiveStation = $route->originStation;
+    $inactiveStation->update(['is_active' => false, 'name' => 'Inactive Public Stop']);
+
+    $component = Livewire::test(BookingSearch::class);
+    $stationIds = collect($component->get('stations'))->pluck('id')->all();
+    $routeDefaults = $component->get('routeDefaults');
+
+    expect($stationIds)
+        ->not->toContain($inactiveStation->id)
+        ->and($routeDefaults)
+        ->not->toHaveKey($route->id);
+});
