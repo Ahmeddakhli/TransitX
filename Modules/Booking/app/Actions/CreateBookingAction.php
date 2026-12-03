@@ -34,8 +34,9 @@ class CreateBookingAction
     /**
      * Create a booking for a seat on a trip segment.
      *
-     * Validates seat availability, calculates fare, debits wallet,
-     * applies coupon discount, and creates the booking record atomically.
+     * Validates seat availability, calculates fare, applies coupon discounts,
+     * and creates the booking record atomically. Wallet settlement remains
+     * for legacy/internal paths; marketplace operator_cash requests do not debit it.
      *
      * @param string      $tripId
      * @param string      $passengerId
