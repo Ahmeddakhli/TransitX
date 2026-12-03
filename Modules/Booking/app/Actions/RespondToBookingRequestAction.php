@@ -75,6 +75,7 @@ class RespondToBookingRequestAction
                 $booking->transitionStatus(BookingStatus::Cancelled, 'Operator response deadline elapsed.');
                 $booking->cancelled_at = now();
                 $booking->save();
+                $this->notifyPassengerAfterCommit($booking, 'expired', 'Operator response deadline elapsed.');
 
                 return $booking->fresh() ?? $booking;
             }
@@ -117,9 +118,30 @@ class RespondToBookingRequestAction
                 $booking->transitionStatus(BookingStatus::Cancelled, $reason);
                 $booking->cancelled_at = now();
                 $booking->save();
+                $this->notifyPassengerAfterCommit($booking, 'rejected', $reason);
             }
 
             return $booking->fresh() ?? $booking;
+        });
+    }
+
+
+    private function notifyPassengerAfterCommit(Booking $booking, string $decision, ?string $reason): void
+    {
+        DB::afterCommit(function () use ($booking, $decision, $reason): void {
+            $passengerUser = $booking->passenger()->with('user')->first()?->user;
+
+            if ($passengerUser === null) {
+                return;
+            }
+
+            Notification::send($passengerUser, new OperatorBookingDecisionNotification(
+                bookingId: $booking->id,
+                referenceNumber: $booking->reference_number,
+                decision: $decision,
+                reason: $reason,
+                tenant: (string) $booking->tenant_id,
+            ));
         });
     }
 
