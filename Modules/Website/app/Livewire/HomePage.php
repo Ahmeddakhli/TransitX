@@ -35,6 +35,8 @@ class HomePage extends Component
         $publishableRouteIds = Route::query()
             ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
             ->where('is_active', true)
+            ->whereHas('originStation', fn ($query) => $query->where('is_active', true))
+            ->whereHas('destinationStation', fn ($query) => $query->where('is_active', true))
             ->select('id');
 
         // The public homepage's station pickers are marketplace inventory,
@@ -52,6 +54,8 @@ class HomePage extends Component
             ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
             ->with(['originStation', 'destinationStation'])
             ->where('is_active', true)
+            ->whereHas('originStation', fn ($query) => $query->where('is_active', true))
+            ->whereHas('destinationStation', fn ($query) => $query->where('is_active', true))
             ->limit(8)
             ->get();
 
@@ -60,6 +64,8 @@ class HomePage extends Component
         $totalRoutes = Route::query()
             ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
             ->where('is_active', true)
+            ->whereHas('originStation', fn ($query) => $query->where('is_active', true))
+            ->whereHas('destinationStation', fn ($query) => $query->where('is_active', true))
             ->count();
         $totalBookings = \Modules\Booking\Models\Booking::query()
             ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
