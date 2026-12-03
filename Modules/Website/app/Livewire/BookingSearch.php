@@ -99,6 +99,7 @@ class BookingSearch extends Component
 
         $this->stations = RouteStop::query()
             ->whereIn('route_id', $publishableRouteIds)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->with('station:id,name,name_ar')
             ->get()
             ->pluck('station')
@@ -119,7 +120,12 @@ class BookingSearch extends Component
             $stops = $route->routeStops;
             $first = $stops->first();
             $last = $stops->last();
-            if ($first && $last && $first->pickup_allowed && $last->dropoff_allowed) {
+            if ($first
+                && $last
+                && $first->station?->is_active
+                && $last->station?->is_active
+                && $first->pickup_allowed
+                && $last->dropoff_allowed) {
                 $this->routeDefaults[$route->id] = [
                     'origin' => $first->station !== null ? $first->station->display_name : '',
                     'destination' => $last->station !== null ? $last->station->display_name : '',
