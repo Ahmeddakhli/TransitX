@@ -15,6 +15,9 @@ if ($tripId === null || $qrCode === null || $driverUserId === null) {
     exit(2);
 }
 
+$trip = \Modules\Operations\Models\Trip::query()->withoutGlobalScopes()->findOrFail($tripId);
+$tenant = \Modules\Organization\Models\Tenant::query()->findOrFail($trip->tenant_id);
+app()->instance('currentTenant', $tenant);
 $actor = \App\Models\User::query()->findOrFail($driverUserId);
 $startAt = (float) (getenv('RACE_START_AT') ?: microtime(true));
 $now = microtime(true);
