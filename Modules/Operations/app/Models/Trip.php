@@ -13,6 +13,7 @@ use Modules\Booking\Models\Booking;
 use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Vehicle;
 use Modules\Operations\Enums\TripStatus;
+use Modules\Organization\Models\Tenant;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 use Modules\Organization\Models\Concerns\HasBranchScope;
@@ -64,7 +65,7 @@ class Trip extends BaseModel
      */
     public function scopeMarketplacePublishable(Builder $query): Builder
     {
-        return $query->whereHas('tenant', fn (Builder $tenantQuery): Builder => $tenantQuery->marketplacePublishable());
+        return $query->whereIn('tenant_id', Tenant::marketplacePublishableQuery()->select('id'));
     }
 
     protected $fillable = [
