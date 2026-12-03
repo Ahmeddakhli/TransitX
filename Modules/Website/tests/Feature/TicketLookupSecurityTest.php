@@ -214,7 +214,7 @@ it('still reports an unknown reference as not found', function (): void {
 });
 
 it('prefills the reference when a booking notification links to ticket lookup', function (): void {
-    $fixture = tenantBookingFixture('notification-ticket-link');
+    $fixture = tenantBookingFixture('tktlink');
     $booking = bookFixtureSeat($fixture);
 
     $this->get(route('website.ticket.lookup', [
