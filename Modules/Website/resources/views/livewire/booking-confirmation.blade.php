@@ -25,6 +25,20 @@
             <p class="mt-1 text-lg font-semibold text-success-strong">Reference: {{ $booking['reference'] }}</p>
         </div>
 
+        @if($booking['payment_collection_status'] === 'refund_requested')
+            <div class="rounded-lg border border-warning-soft bg-warning-soft px-4 py-3 mb-6 text-sm text-warning-strong" role="status">
+                {{ __('Your operator refund request is awaiting the operator.') }}
+            </div>
+        @elseif($booking['payment_collection_status'] === 'operator_refund_reported')
+            <div class="rounded-lg border border-brand bg-brand-soft px-4 py-3 mb-6 text-sm text-brand-text" role="status">
+                {{ __('The operator reported that the refund was issued. If you have not received it, contact support.') }}
+            </div>
+        @elseif($booking['payment_collection_status'] === 'refund_disputed')
+            <div class="rounded-lg border border-danger-soft bg-danger-soft px-4 py-3 mb-6 text-sm text-danger-strong" role="status">
+                {{ __('The operator disputed this refund request. Contact support.') }}
+            </div>
+        @endif
+
         <!-- E-Ticket -->
         <div id="ticket-printable" class="bg-surface rounded-lg shadow-sm p-6 mb-6">
             <h2 class="text-lg font-semibold text-text mb-4">{{ __('E-Ticket') }}</h2>
