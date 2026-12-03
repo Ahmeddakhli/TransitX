@@ -74,7 +74,7 @@ it('boards on the first scan and records the drop-off on the second', function (
         ->and($booking->fresh()->status->value)->toBe('completed')
         ->and($booking->fresh()->completed_at)->not->toBeNull();
 
-    expect(app(ScanBoardingPassAction::class)->alight($fixture['trip']->id, $booking->id)['outcome'])
+    expect(app(ScanBoardingPassAction::class)->alight($fixture['trip']->id, $booking->id, driverForFixture($fixture))['outcome'])
         ->toBe(ScanBoardingPassAction::ALREADY_COMPLETED);
 });
 
@@ -219,7 +219,7 @@ it('lets the assigned driver scan from the console and shows the money', functio
         ->assertSet('scanResult.outcome', 'alighted')
         ->assertSet('summary.alighted', 1);
 
-    $component->call('scan', $owed->reference_number, true)
+    $component->call('scan', $owed->reference_number, true, true)
         ->assertSet('scanResult.outcome', 'boarded')
         ->assertSet('summary.due_count', 0)
         ->assertSet('summary.collected_amount', $owed->total_amount);
