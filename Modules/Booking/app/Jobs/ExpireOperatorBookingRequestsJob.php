@@ -7,9 +7,11 @@ namespace Modules\Booking\Jobs;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Enums\OperatorConfirmationStatus;
 use Modules\Booking\Models\Booking;
+use Modules\Notifications\Notifications\OperatorBookingDecisionNotification;
 
 class ExpireOperatorBookingRequestsJob implements ShouldQueue
 {
@@ -30,7 +32,6 @@ class ExpireOperatorBookingRequestsJob implements ShouldQueue
             ->where('operator_confirmation_status', OperatorConfirmationStatus::Pending->value)
             ->whereNotNull('operator_confirmation_due_at')
             ->where('operator_confirmation_due_at', '<=', now())
-            ->orderBy('id')
             ->chunkById(100, function ($bookings): void {
                 foreach ($bookings as $candidate) {
                     DB::transaction(function () use ($candidate): void {
@@ -47,6 +48,8 @@ class ExpireOperatorBookingRequestsJob implements ShouldQueue
                             return;
                         }
 
+                        $reason = 'Operator response deadline elapsed.';
+
                         DB::table('booking_operator_decision_logs')->insert([
                             'id' => (string) str()->uuid(),
                             'booking_id' => $booking->id,
@@ -54,16 +57,16 @@ class ExpireOperatorBookingRequestsJob implements ShouldQueue
                             'actor_user_id' => null,
                             'previous_status' => OperatorConfirmationStatus::Pending->value,
                             'new_status' => OperatorConfirmationStatus::Expired->value,
-                            'reason' => 'Operator response deadline elapsed.',
+                            'reason' => $reason,
                             'created_at' => now(),
                         ]);
 
                         $booking->operator_confirmation_status = OperatorConfirmationStatus::Expired->value;
-                        $booking->transitionStatus(BookingStatus::Cancelled, 'Operator response deadline elapsed.');
+                        $booking->transitionStatus(BookingStatus::Cancelled, $reason);
                         $booking->cancelled_at = now();
                         $booking->save();
 
-                        DB::afterCommit(function () use ($booking): void {
+                        DB::afterCommit(function () use ($booking, $reason): void {
                             $passengerUser = $booking->passenger()->with('user')->first()?->user;
 
                             if ($passengerUser !== null) {
@@ -71,7 +74,7 @@ class ExpireOperatorBookingRequestsJob implements ShouldQueue
                                     bookingId: $booking->id,
                                     referenceNumber: $booking->reference_number,
                                     decision: 'expired',
-                                    reason: 'Operator response deadline elapsed.',
+                                    reason: $reason,
                                     tenant: (string) $booking->tenant_id,
                                 ));
                             }
