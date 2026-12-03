@@ -71,7 +71,11 @@ class GenerateSeatMapAction
      */
     private function determinePosition(int $col, int $maxCol): string
     {
-        if ($col === 0 || $col === $maxCol) {
+        if ($col === 0) {
+            return Seat::POSITION_WINDOW;
+        }
+
+        if ($maxCol >= 3 && $col === $maxCol) {
             return Seat::POSITION_WINDOW;
         }
 
