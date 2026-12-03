@@ -109,14 +109,16 @@ class RespondToBookingRequestAction
                 $booking->transitionStatus(BookingStatus::Confirmed);
                 $booking->save();
 
-                BookingConfirmed::dispatch(
-                    bookingId: $booking->id,
-                    tenantId: $booking->tenant_id,
-                    tripId: $booking->trip_id,
-                    passengerId: $booking->passenger_id,
-                    seatId: $booking->seat_id,
-                    referenceNumber: $booking->reference_number,
-                );
+                DB::afterCommit(function () use ($booking): void {
+                    BookingConfirmed::dispatch(
+                        bookingId: $booking->id,
+                        tenantId: $booking->tenant_id,
+                        tripId: $booking->trip_id,
+                        passengerId: $booking->passenger_id,
+                        seatId: $booking->seat_id,
+                        referenceNumber: $booking->reference_number,
+                    );
+                });
             } else {
                 $booking->transitionStatus(BookingStatus::Cancelled, $reason);
                 $booking->cancelled_at = now();
