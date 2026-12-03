@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Notifications\Listeners;
 
 use App\Models\User;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Support\Facades\Notification;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingCreated;
@@ -16,7 +16,7 @@ use Modules\Notifications\Notifications\OperatorBookingRequestNotification;
 use Modules\Organization\Models\Employee;
 use Spatie\Permission\PermissionRegistrar;
 
-class SendBookingCreatedListener implements ShouldQueue
+class SendBookingCreatedListener implements ShouldQueueAfterCommit
 {
     public ?string $queue = 'notifications';
 
