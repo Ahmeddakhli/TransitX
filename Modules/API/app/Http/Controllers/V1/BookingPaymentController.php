@@ -47,7 +47,7 @@ class BookingPaymentController extends Controller
 
                 if ($isMarketplaceCash) {
                     if ($validated['method'] !== 'cash') {
-                        throw new \\DomainException('Marketplace pilot collections must be recorded as cash.');
+                        throw new \DomainException('Marketplace pilot collections must be recorded as cash.');
                     }
 
                     if ($booking->operator_confirmation_status !== 'accepted'
