@@ -1,6 +1,6 @@
 # Operator marketplace publishability
 
-**Status:** implemented on draft PR #19; CI and review pending; not deployed  
+**Status:** implemented on draft PR #21; CI and review pending; not deployed  
 **Scope:** P0-02 — one authoritative rule for whether an operator's supply may be discovered and booked in the public marketplace.
 
 ## Problem observed
