@@ -43,7 +43,7 @@ it('creates an operator refund request instead of calling a payment gateway for 
     expect($cancelled->status)->toBe(BookingStatus::Cancelled)
         ->and($cancelled->payment_collection_status)->toBe('refund_requested')
         ->and($refund)->not->toBeNull()
-        ->and($refund->requested_amount)->toBe($booking->total_amount)
+        ->and((int) $refund->requested_amount)->toBe($booking->total_amount)
         ->and($refund->currency)->toBe($booking->currency)
         ->and($refund->status)->toBe('requested')
         ->and($refund->reason)->toBe('Passenger cancelled before departure.')
