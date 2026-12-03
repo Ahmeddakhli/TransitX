@@ -131,6 +131,8 @@ it is never modified, and its implementation is not copied without judging it
 first.
 
 
+
+- [Marketplace Current-State Audit](docs/MARKETPLACE_CURRENT_STATE_AUDIT.md) — repository-based readiness and gap assessment (2026-12-03).
 ## Marketplace product foundation
 
 The marketplace product direction is documented separately from the engineering constitution:
