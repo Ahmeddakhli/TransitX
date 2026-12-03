@@ -175,6 +175,12 @@ it('records operator cash only after acceptance without changing booking confirm
     ])->assertOk();
 
     $this->postJson("/api/v1/bookings/{$booking->id}/payments", [
+        'amount' => 1,
+        'method' => 'cash',
+        'idempotency_key' => (string) Str::uuid(),
+    ])->assertStatus(409);
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/payments", [
         'amount' => $booking->total_amount,
         'method' => 'cash',
         'idempotency_key' => $idempotencyKey,
