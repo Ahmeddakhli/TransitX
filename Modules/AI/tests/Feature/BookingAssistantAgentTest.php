@@ -342,7 +342,7 @@ test('chat endpoint returns faked AI response when text gateway is swapped', fun
 test('AI trip discovery and seat availability hide operators awaiting marketplace review', function (): void {
     $fixture = tenantBookingFixture('ai-pending');
     $fixture['tenant']->update([
-        'marketplace_status' => \\Modules\\Organization\\Enums\\MarketplaceApprovalStatus::PendingReview,
+        'marketplace_status' => \Modules\Organization\Enums\MarketplaceApprovalStatus::PendingReview,
     ]);
     $route = Route::withoutGlobalScopes()->findOrFail($fixture['trip']->route_id);
     $departureDate = Carbon::parse($fixture['trip']->departure_date)->toDateString();
