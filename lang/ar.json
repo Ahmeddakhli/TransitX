@@ -903,5 +903,7 @@
     "Your booking request is not confirmed.": "طلب الحجز الخاص بك غير مؤكد.",
     "Your request is awaiting confirmation from the transport operator.": "طلبك في انتظار تأكيد شركة النقل.",
     "Pay the operator at the station or on boarding": "ادفع لشركة النقل في المحطة أو عند الصعود",
-    "Your request must be accepted by the operator first. TransitX does not collect ticket money.": "يجب أن توافق شركة النقل على طلبك أولًا. منصة TransitX لا تحصّل قيمة التذكرة."
+    "Your request must be accepted by the operator first. TransitX does not collect ticket money.": "يجب أن توافق شركة النقل على طلبك أولًا. منصة TransitX لا تحصّل قيمة التذكرة.",
+    "Operator response": "رد شركة النقل",
+    "Amount payable to operator": "المبلغ المستحق لشركة النقل"
 }
