@@ -20,8 +20,8 @@ use Modules\Finance\Services\WalletService;
 class CancelBookingAction
 {
     /**
-     * Default minimum hours before departure that a confirmed/boarded booking
-     * may be cancelled. Configurable per call.
+     * Default minimum hours before departure that a confirmed booking may be
+     * cancelled. Boarded passengers cannot cancel through this action.
      */
     private const int DEFAULT_POLICY_HOURS = 2;
 
@@ -34,8 +34,8 @@ class CancelBookingAction
     /**
      * Cancel a booking and process automatic wallet refund.
      *
-     * Policy window: confirmed/boarded bookings may be cancelled only if the
-     * pickup stop's scheduled departure is at least $policyHours away.
+     * Policy window: confirmed bookings may be cancelled only if the pickup
+     * stop's scheduled departure is at least $policyHours away.
      * Pending bookings (pay-later, not yet captured) can be cancelled
      * regardless of time.
      *
@@ -74,7 +74,6 @@ class CancelBookingAction
             $cancellableStatuses = [
                 BookingStatus::Pending,
                 BookingStatus::Confirmed,
-                BookingStatus::Boarded,
             ];
 
             if (! in_array($currentStatus, $cancellableStatuses, true)) {
@@ -84,10 +83,7 @@ class CancelBookingAction
             }
 
             // ── Policy window check for confirmed/boarded bookings ───
-            if (
-                $currentStatus === BookingStatus::Confirmed
-                || $currentStatus === BookingStatus::Boarded
-            ) {
+            if ($currentStatus === BookingStatus::Confirmed) {
                 $pickupStop = $booking->pickupStop;
 
                 if ($pickupStop === null) {
