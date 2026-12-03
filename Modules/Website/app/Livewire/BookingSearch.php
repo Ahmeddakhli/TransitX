@@ -138,7 +138,7 @@ class BookingSearch extends Component
 
         $seatAvailability = app(SeatAvailabilityService::class);
 
-        $trips = Trip::query()
+        $trips = Trip::query()->marketplacePublishable()
             ->whereDate('scheduled_departure', $this->departureDate)
             ->where('status', '!=', 'cancelled')
             ->with([
@@ -272,7 +272,7 @@ class BookingSearch extends Component
 
         $seatAvailability = app(SeatAvailabilityService::class);
 
-        $trips = Trip::query()
+        $trips = Trip::query()->marketplacePublishable()
             ->whereIn('route_id', $matchingRouteIds)
             ->whereDate('scheduled_departure', $date)
             ->where('status', '!=', 'cancelled')
