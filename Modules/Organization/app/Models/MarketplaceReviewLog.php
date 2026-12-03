@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
-use LogicException;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 
 /**
@@ -23,35 +22,8 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
 class MarketplaceReviewLog extends Model
 {
     use BelongsToTenant;
-    protected static function booted(): void
-    {
-        static::updating(static function (): never {
-            throw new LogicException('Marketplace review logs are append-only.');
-        });
-
-        static::deleting(static function (): never {
-            throw new LogicException('Marketplace review logs are append-only.');
-        });
-    }
 
     protected $table = 'marketplace_review_logs';
-
-    protected static function booted(): void
-    {
-        static::updating(static function (): never {
-            throw new LogicException('Marketplace review history is append-only.');
-        });
-
-        static::deleting(static function (): never {
-            throw new LogicException('Marketplace review history is append-only.');
-        });
-    }
-
-    /** @return BelongsTo<User, $this> */
-    public function reviewer(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'reviewed_by');
-    }
 
     public $timestamps = false;
 
@@ -69,5 +41,22 @@ class MarketplaceReviewLog extends Model
         return [
             'created_at' => 'immutable_datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw new LogicException('Marketplace review history is append-only.');
+        });
+
+        static::deleting(static function (): never {
+            throw new LogicException('Marketplace review history is append-only.');
+        });
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }
