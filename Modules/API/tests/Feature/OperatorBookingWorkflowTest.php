@@ -154,6 +154,23 @@ it('records operator cash only after acceptance without changing booking confirm
         ->and(PaymentInstallment::query()->where('booking_id', $booking->id)->count())->toBe(1);
 });
 
+
+it('closes the operator decision state when the passenger cancels a pending request', function (): void {
+    $fixture = tenantBookingFixture('operator-passenger-cancel');
+    $booking = createOperatorCashRequest($fixture);
+
+    Sanctum::actingAs($fixture['user']);
+
+    $this->deleteJson("/api/v1/bookings/{$booking->id}", [
+        'reason' => 'Passenger changed plans.',
+    ])->assertOk();
+
+    expect($booking->fresh()->status)->toBe(BookingStatus::Cancelled)
+        ->and($booking->fresh()->operator_confirmation_status)->toBe('cancelled')
+        ->and(DB::table('booking_operator_decision_logs')->where('booking_id', $booking->id)->value('new_status'))
+        ->toBe('cancelled');
+});
+
 it('expires unanswered operator requests and prevents late acceptance', function (): void {
     $fixture = tenantBookingFixture('operator-expiry');
     $booking = createOperatorCashRequest($fixture);
