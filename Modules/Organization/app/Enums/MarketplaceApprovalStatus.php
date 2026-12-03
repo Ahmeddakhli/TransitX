@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\\Organization\\Enums;
+namespace Modules\Organization\Enums;
 
-use Filament\\Support\\Contracts\\HasLabel;
+use Filament\Support\Contracts\HasLabel;
 
 enum MarketplaceApprovalStatus: string implements HasLabel
 {
