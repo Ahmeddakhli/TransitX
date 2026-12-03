@@ -47,7 +47,7 @@ class CreateBookingAction
      * @param string      $dropoffStopId
      * @param int         $fromStopSequence
      * @param int         $toStopSequence
-     * @param string      $paymentMethod  One of: wallet, cash, card, fawry_code, pay_later
+     * @param string      $paymentMethod  One of: wallet, cash, card, fawry_code, pay_later, operator_cash
      * @param string      $currency       Defaults to 'EGP'
      * @param string|null $groupReference Optional group reference for group bookings (FR-026)
      * @param string|null $couponCode     Optional coupon code to apply discount (FR-030)
