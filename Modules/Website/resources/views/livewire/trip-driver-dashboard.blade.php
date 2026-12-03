@@ -66,6 +66,9 @@
                 <p class="text-xs text-text-muted">{{ __('On board') }}</p>
                 <p class="text-2xl font-bold text-success-strong" data-testid="summary-boarded">{{ $sum['boarded'] ?? 0 }}</p>
                 <p class="text-xs text-text-muted mt-1">{{ __('Waiting') }}: {{ $sum['waiting'] ?? 0 }} · {{ __('Got off') }}: {{ $sum['alighted'] ?? 0 }}</p>
+            @if(($sum['operator_pending_count'] ?? 0) > 0)
+                <p class="text-xs text-warning-strong mt-1">{{ __('Awaiting operator confirmation') }}: {{ $sum['operator_pending_count'] }}</p>
+            @endif
             </div>
             <div class="bg-surface rounded-xl border border-border p-4">
                 <p class="text-xs text-text-muted">{{ __('Paid online') }}</p>
@@ -118,13 +121,14 @@
             @php
                 $tone = match ($scanResult['outcome']) {
                     'boarded', 'alighted' => 'bg-success-soft border-success-soft text-success-strong',
-                    'payment_due' => 'bg-warning-soft border-warning-soft text-warning-strong',
+                    'payment_due', 'operator_confirmation_pending' => 'bg-warning-soft border-warning-soft text-warning-strong',
                     default => 'bg-danger-soft border-danger-soft text-danger',
                 };
                 $message = match ($scanResult['outcome']) {
                     'boarded' => __('Boarded'),
                     'alighted' => __('Got off — trip completed for this passenger'),
                     'payment_due' => __('Not paid yet — collect :amount before boarding', ['amount' => $egp($scanResult['amount_due'])]),
+                    'operator_confirmation_pending' => __('The operator has not accepted this booking yet.'),
                     'already_completed' => __('This passenger has already got off'),
                     'not_travelling' => __('This ticket is cancelled or refunded'),
                     default => __('No ticket with this code on this trip'),
@@ -236,10 +240,14 @@
                                 <div class="mt-2 flex items-center justify-between gap-2">
                                     @switch($passenger['status'])
                                         @case('pending')
-                                            <span class="text-xs font-semibold text-warning-strong">{{ __('To pay') }}: {{ $egp($passenger['amount_due']) }}</span>
-                                            <button type="button" wire:click="scan(@js($passenger['reference_number']), true)"
-                                                    wire:confirm="{{ __('Confirm you received :amount in cash?', ['amount' => $egp($passenger['amount_due'])]) }}"
-                                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-warning text-navy">{{ __('Collect & board') }}</button>
+                                            @if($passenger['payment_method'] === 'operator_cash' && $passenger['operator_confirmation_status'] === 'pending')
+                                                <span class="text-xs font-semibold text-warning-strong">{{ __('Awaiting operator confirmation') }}</span>
+                                            @else
+                                                <span class="text-xs font-semibold text-warning-strong">{{ __('To pay') }}: {{ $egp($passenger['amount_due']) }}</span>
+                                                <button type="button" wire:click="scan(@js($passenger['reference_number']), true)"
+                                                        wire:confirm="{{ __('Confirm you received :amount in cash?', ['amount' => $egp($passenger['amount_due'])]) }}"
+                                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-warning text-navy">{{ __('Collect & board') }}</button>
+                                            @endif
                                             @break
                                         @case('confirmed')
                                             <span class="text-xs text-text-muted">{{ __('Paid · waiting') }}</span>
