@@ -28,14 +28,14 @@ class SearchTripsTool implements Tool
         $destinationStationId = (string) ($request['destination_station_id'] ?? '');
         $departureDate = (string) ($request['departure_date'] ?? '');
 
-        $parsedDate = \\DateTimeImmutable::createFromFormat('!Y-m-d', $departureDate);
+        $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $departureDate);
         if (! Str::isUuid($originStationId)
             || ! Str::isUuid($destinationStationId)
             || $originStationId === $destinationStationId
             || $parsedDate === false
             || $parsedDate->format('Y-m-d') !== $departureDate) {
             return json_encode(['trips' => [], 'message' => 'Provide valid, distinct stations and a departure date in YYYY-MM-DD format.'])
-                ?: throw new \\RuntimeException('JSON encoding failed');
+                ?: throw new \RuntimeException('JSON encoding failed');
         }
 
         // Find matching routes where origin stop is before destination stop
