@@ -7,6 +7,8 @@ use Modules\Operations\Models\Trip;
 use Modules\Organization\Actions\ProvisionTenantAction;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
+use Modules\Organization\Models\Tenant;
+use Spatie\Activitylog\Models\Activity;
 
 it('provisions new operators as pending marketplace review by default', function (): void {
     $result = app(ProvisionTenantAction::class)->execute(
@@ -79,4 +81,28 @@ it('keeps approved operators with a valid trial operational through the trial en
     ]);
 
     expect($fixture['tenant']->fresh()->isMarketplacePublishable())->toBeTrue();
+});
+
+
+it('records marketplace approval transitions and their review reason in the activity log', function (): void {
+    $fixture = tenantBookingFixture('review-audit');
+
+    $fixture['tenant']->update([
+        'marketplace_status' => MarketplaceApprovalStatus::Rejected,
+        'marketplace_review_reason' => 'Operator documents require re-verification.',
+    ]);
+
+    $activity = Activity::query()
+        ->where('log_name', 'operator_marketplace_review')
+        ->where('subject_type', Tenant::class)
+        ->where('subject_id', $fixture['tenant']->id)
+        ->latest('id')
+        ->firstOrFail();
+
+    expect($activity->properties->get('attributes')['marketplace_status'])
+        ->toBe(MarketplaceApprovalStatus::Rejected->value)
+        ->and($activity->properties->get('attributes')['marketplace_review_reason'])
+        ->toBe('Operator documents require re-verification.')
+        ->and($activity->properties->get('old')['marketplace_status'])
+        ->toBe(MarketplaceApprovalStatus::Approved->value);
 });
