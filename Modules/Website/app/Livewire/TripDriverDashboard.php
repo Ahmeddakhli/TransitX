@@ -330,7 +330,13 @@ class TripDriverDashboard extends Component
     {
         $this->authorizeDriver();
 
-        $result = app(ScanBoardingPassAction::class)->alight($this->tripId, $bookingId);
+        $actor = auth()->user();
+
+        if (! $actor instanceof User) {
+            abort(403);
+        }
+
+        $result = app(ScanBoardingPassAction::class)->alight($this->tripId, $bookingId, $actor);
         $booking = $result['booking'];
 
         $this->scanResult = [
