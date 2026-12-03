@@ -93,6 +93,16 @@ class CreateBookingAction
                 ->findOrFail($tripId);
 
             $tenantId = $trip->tenant_id;
+            $tenant = $trip->tenant;
+
+            // The shared booking action is the final enforcement point for API,
+            // website, group and counter entry points. Subscription status alone
+            // is never evidence of marketplace approval.
+            if ($tenant === null || ! $tenant->isMarketplacePublishable()) {
+                throw new InvalidArgumentException(
+                    'This operator is not approved for marketplace bookings.',
+                );
+            }
 
             // ── Refuse trips that are no longer on sale ─────────────
             // Nothing else checked this. TripSearchController lists only
