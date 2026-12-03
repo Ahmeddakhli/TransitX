@@ -9,9 +9,9 @@ use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\PaymentInstallment;
 use Modules\Website\Livewire\TripDriverDashboard;
 
-function scan(array $fixture, string $code, bool $cash = false, ?User $actor = null): array
+function scan(array $fixture, string $code, bool $cash = false, ?User $actor = null, bool $manualReference = false): array
 {
-    return app(ScanBoardingPassAction::class)->execute($fixture['trip']->id, $code, $cash, $actor);
+    return app(ScanBoardingPassAction::class)->execute($fixture['trip']->id, $code, $cash, $actor, $manualReference);
 }
 
 function payLaterBooking(array $fixture): Booking
