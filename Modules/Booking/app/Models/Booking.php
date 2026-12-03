@@ -110,6 +110,7 @@ class Booking extends BaseModel
             'refunded_amount' => 'integer',
             'status' => BookingStatus::class,
             'pay_later_expires_at' => 'datetime',
+            'receipt_token_expires_at' => 'datetime',
             'boarded_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
