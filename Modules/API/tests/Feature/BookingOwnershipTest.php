@@ -170,7 +170,7 @@ it('lets the booking owner board their own booking', function (): void {
     // changing the boarded timestamp or advancing the state again.
     $this->actingAs($this->ownerUser, 'sanctum')
         ->postJson("/api/v1/bookings/{$this->booking->id}/board")
-        ->assertStatus(422);
+        ->assertOk();
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Boarded)
         ->and($this->booking->fresh()->boarded_at->equalTo($boardedAt))->toBeTrue();
