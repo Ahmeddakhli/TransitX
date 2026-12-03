@@ -19,6 +19,11 @@ Schedule::job(new HoldExpiryJob())
     ->everyMinute()
     ->withoutOverlapping();
 
+// Expire marketplace requests that the operator did not decide before the stored deadline.
+Schedule::job(new ExpireOperatorBookingRequestsJob())
+    ->everyMinute()
+    ->withoutOverlapping();
+
 // Cancel unpaid pay-later bookings past their cutoff and return the seat to
 // sale (SC-016). Without this the booking keeps its non-cancelled status and
 // SeatAvailabilityService counts it as sold forever.
