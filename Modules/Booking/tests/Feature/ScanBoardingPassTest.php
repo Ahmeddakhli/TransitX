@@ -11,21 +11,32 @@ use Modules\Booking\Models\PaymentInstallment;
 use Modules\Booking\Services\BookingQrCredential;
 use Modules\Website\Livewire\TripDriverDashboard;
 
+function driverForFixture(array $fixture): User
+{
+    $driver = $fixture['trip']->driver;
+
+    if (is_string($driver->user_id) && $driver->user_id !== '') {
+        return User::query()->findOrFail($driver->user_id);
+    }
+
+    $actor = User::query()->create([
+        'name' => 'Assigned Boarding Driver',
+        'email' => 'assigned-driver-'.str()->uuid().'@test.test',
+        'password' => bcrypt('password'),
+    ]);
+
+    $driver->update(['user_id' => $actor->id]);
+
+    return $actor;
+}
+
 function scan(array $fixture, string $code, bool $cash = false, ?User $actor = null, bool $manualReference = false): array
 {
     if (! $manualReference && preg_match('/^TX-BK-\d{8}-\d{4}$/i', trim($code)) === 1) {
         $manualReference = true;
     }
 
-    if ($manualReference && $actor === null) {
-        $actor = User::query()->create([
-            'name' => 'Manual Boarding Driver',
-            'email' => 'manual-driver-'.str()->uuid().'@test.test',
-            'password' => bcrypt('password'),
-        ]);
-        $fixture['trip']->driver->update(['user_id' => $actor->id]);
-        $actor = $actor->fresh();
-    }
+    $actor ??= driverForFixture($fixture);
 
     return app(ScanBoardingPassAction::class)->execute($fixture['trip']->id, $code, $cash, $actor, $manualReference);
 }
@@ -58,7 +69,7 @@ it('boards on the first scan and records the drop-off on the second', function (
     expect(scan($fixture, $booking->qr_code)['outcome'])->toBe(ScanBoardingPassAction::ALREADY_BOARDED)
         ->and($booking->fresh()->status->value)->toBe('boarded');
 
-    expect(app(ScanBoardingPassAction::class)->alight($fixture['trip']->id, $booking->id)['outcome'])
+    expect(app(ScanBoardingPassAction::class)->alight($fixture['trip']->id, $booking->id, driverForFixture($fixture))['outcome'])
         ->toBe(ScanBoardingPassAction::ALIGHTED)
         ->and($booking->fresh()->status->value)->toBe('completed')
         ->and($booking->fresh()->completed_at)->not->toBeNull();
