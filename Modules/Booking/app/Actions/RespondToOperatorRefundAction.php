@@ -172,7 +172,7 @@ class RespondToOperatorRefundAction
                                     tenant: (string) $booking->tenant_id,
                                 ));
                             }
-                        } catch (\\Throwable $exception) {
+                        } catch (\Throwable $exception) {
                             Log::error('Failed to notify passenger about operator refund decision', [
                                 'booking_id' => $booking->getKey(),
                                 'tenant_id' => $booking->tenant_id,
