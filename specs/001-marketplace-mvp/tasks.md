@@ -33,9 +33,11 @@
 - **Deferred:** operator-owned online checkout links, gateway callbacks, refund workflow, commission receivable and tax/accounting rules remain separate workstreams. Qualified Egyptian legal/accounting review is still required before commercial use.
 
 ### P0-05 — Make boarding idempotent and define QR trust
-- **Design completed:** `docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md` separates board and alight actions, proposes signed online QR credentials, explicit manual-reference confirmation, and auditable cash collection.
-- **Evidence:** ScanBoardingPassAction already uses a transaction and booking row lock. The semantic defect is that a second identical scan changes boarded to completed, so a duplicate can look like alighting. The pay-later cash flag updates paid_amount without a PaymentInstallment/collector record.
-- **Implementation status:** design only; blocked on P0-03 confirmation and P0-04 direct-payment/cash responsibility. Add PostgreSQL concurrency and replay tests before pilot. Offline QR remains out of MVP.
+- **Implementation in progress:** new wallet/pay-later bookings receive signed HMAC QR credentials; operator_cash bookings receive them only after acceptance. Only a SHA-256 token hash is stored. QR decode validates payload size, UUID/reference/token/signature shape, HMAC and booking binding.
+- **Scan security:** newly credentialed bookings reject unsigned QR payloads; typed references use a separate explicit manual path, require the assigned driver and create an audit row. Historical unsigned QR remains temporarily compatible only for rows with no credential hash.
+- **Boarding:** board and alight are distinct row-locked actions; replaying a QR cannot complete a journey. The action layer independently verifies assigned-driver identity for both actions.
+- **Cash evidence:** boarding cash creates one PaymentInstallment with collector and deterministic idempotency key; operator API cash records use UUID idempotency keys and tenant counter-staff authorization.
+- **Verification pending:** signed/unsigned/tampered/revoked QR, manual-entry audit, assigned-driver authorization and cash tests have been added. Await current CI; PostgreSQL simultaneous-board and board-vs-cancel/expiry race tests remain to be added. See docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md. Offline QR remains out of MVP.
 
 ## P1 — Required for a reliable pilot
 
