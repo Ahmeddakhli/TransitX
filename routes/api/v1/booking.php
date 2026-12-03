@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\API\Http\Controllers\V1\BoardBookingController;
 use Modules\API\Http\Controllers\V1\BookingController;
 use Modules\API\Http\Controllers\V1\BookingPaymentController;
+use Modules\API\Http\Controllers\V1\OperatorBookingDecisionController;
 use Modules\API\Http\Controllers\V1\BookingRatingController;
 use Modules\API\Http\Controllers\V1\LuggagePolicyController;
 
