@@ -7,6 +7,15 @@ namespace Modules\Organization\Models;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
+/**
+ * @property int $id
+ * @property string $tenant_id
+ * @property string|null $previous_status
+ * @property string $new_status
+ * @property string|null $reason
+ * @property string|null $reviewed_by
+ * @property \Illuminate\Support\Carbon $created_at
+ */
 class MarketplaceReviewLog extends Model
 {
     protected static function booted(): void
