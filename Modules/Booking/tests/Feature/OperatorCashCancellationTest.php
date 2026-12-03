@@ -97,7 +97,7 @@ it('does not allow a passenger to cancel a booking after the driver boards them'
 });
 
 it('never refunds another booking payment when the cancelled booking has no linked gateway payment', function (): void {
-    $fixture = tenantBookingFixture('provider-refund-scope');
+    $fixture = tenantBookingFixture('prscope');
     $trip = $fixture['trip'];
 
     $booking = app(CreateBookingAction::class)->execute(
