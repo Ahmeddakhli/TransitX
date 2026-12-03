@@ -905,5 +905,7 @@
     "Pay the operator at the station or on boarding": "Pay the operator at the station or on boarding",
     "Your request must be accepted by the operator first. TransitX does not collect ticket money.": "Your request must be accepted by the operator first. TransitX does not collect ticket money.",
     "Operator response": "Operator response",
-    "Amount payable to operator": "Amount payable to operator"
+    "Amount payable to operator": "Amount payable to operator",
+    "New booking request needs your decision": "New booking request needs your decision",
+    "Booking :ref for :route, seat :seat, is waiting for your response by :deadline.": "Booking :ref for :route, seat :seat, is waiting for your response by :deadline."
 }
