@@ -115,7 +115,7 @@ class BookingSupportCaseController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $this->authenticatedUser($request);
-        /** @var \\Modules\\Organization\\Models\\Tenant $tenant */
+        /** @var \Modules\Organization\Models\Tenant $tenant */
         $tenant = app('currentTenant');
 
         abort_unless($this->isOperatorStaff($user, (string) $tenant->getKey()), 403);
@@ -244,7 +244,9 @@ class BookingSupportCaseController extends Controller
             $locked->status = $next;
             $locked->save();
 
-            return $locked->fresh() ?? $locked;
+            $locked->refresh();
+
+            return $locked;
         });
 
         return $this->respondSuccess([
