@@ -30,6 +30,16 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      - name: Prepare Laravel application key
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Prepare Laravel application key
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
