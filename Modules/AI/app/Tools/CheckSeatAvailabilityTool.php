@@ -44,10 +44,17 @@ class CheckSeatAvailabilityTool implements Tool
             return json_encode(['error' => 'Trip not found.']) ?: throw new \RuntimeException('JSON encoding failed');
         }
 
+        $route = $trip->route;
+
+        if ($route === null) {
+            return json_encode(['error' => 'Trip route not found.'])
+                ?: throw new \\RuntimeException('JSON encoding failed');
+        }
+
         $pickupStop = $trip->tripStops->firstWhere('sequence_order', $fromStopSequence);
         $dropoffStop = $trip->tripStops->firstWhere('sequence_order', $toStopSequence);
-        $pickupRouteStop = $trip->route->routeStops->firstWhere('sequence_order', $fromStopSequence);
-        $dropoffRouteStop = $trip->route?->routeStops->firstWhere('sequence_order', $toStopSequence);
+        $pickupRouteStop = $route->routeStops->firstWhere('sequence_order', $fromStopSequence);
+        $dropoffRouteStop = $route->routeStops->firstWhere('sequence_order', $toStopSequence);
 
         if ($pickupStop === null
             || $dropoffStop === null
@@ -84,7 +91,7 @@ class CheckSeatAvailabilityTool implements Tool
 
         return json_encode([
             'trip_id' => $tripId,
-            'route_name' => $trip->route?->name,
+            'route_name' => $route->name,
             'from_stop_sequence' => $fromStopSequence,
             'to_stop_sequence' => $toStopSequence,
             'available_seats_count' => $count,
