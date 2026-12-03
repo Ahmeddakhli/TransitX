@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * @property string $id
@@ -23,6 +25,7 @@ use Modules\Organization\Enums\TenantStatus;
  */
 class Tenant extends BaseModel
 {
+    use LogsActivity;
     public const FEE_PERCENT = 'percent';
 
     public const FEE_FIXED = 'fixed';
@@ -35,6 +38,7 @@ class Tenant extends BaseModel
         'platform_fee_value',
         'status',
         'marketplace_status',
+        'marketplace_review_reason',
         'trial_ends_at',
     ];
 
@@ -46,6 +50,15 @@ class Tenant extends BaseModel
             'trial_ends_at' => 'date',
             'platform_fee_value' => 'integer',
         ];
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('operator_marketplace_review')
+            ->logOnly(['marketplace_status', 'marketplace_review_reason'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
     }
 
     public function isOperational(): bool
