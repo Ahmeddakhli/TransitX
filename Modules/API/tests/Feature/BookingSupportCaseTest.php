@@ -23,24 +23,52 @@ function bookingSupportCounterStaff(array $fixture): \App\Models\User
     return $staff;
 }
 
-function openBookingSupportCase(array $fixture, \Modules\Booking\Models\Booking $booking): string
-{
+function createBookingSupportCaseFixture(
+    array $fixture,
+    \Modules\Booking\Models\Booking $booking,
+): \Modules\Booking\Models\BookingSupportCase {
+    $case = \Modules\Booking\Models\BookingSupportCase::query()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'booking_id' => $booking->id,
+        'opened_by_user_id' => $fixture['user']->id,
+        'category' => 'refund',
+        'subject' => 'Refund status needs clarification',
+        'status' => 'open',
+        'priority' => 'normal',
+    ]);
+
+    $case->messages()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'author_user_id' => $fixture['user']->id,
+        'audience' => 'passenger',
+        'body' => 'Please explain the status of the operator refund.',
+    ]);
+
+    $case->statusLogs()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'actor_user_id' => $fixture['user']->id,
+        'previous_status' => null,
+        'new_status' => 'open',
+        'reason' => 'Passenger opened the support case.',
+    ]);
+
+    return $case;
+}
+
+it('opens and lists a tenant-scoped support case for the booking passenger', function (): void {
+    $fixture = tenantBookingFixture('support-open');
+    $booking = bookFixtureSeat($fixture);
+
     \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
 
-    $response = test()->postJson("/api/v1/bookings/{$booking->id}/support-cases", [
+    $response = $this->postJson("/api/v1/bookings/{$booking->id}/support-cases", [
         'category' => 'refund',
         'subject' => 'Refund status needs clarification',
         'description' => 'Please explain the status of the operator refund.',
     ])->assertCreated()
         ->assertJsonPath('data.case.status', 'open');
 
-    return (string) $response->json('data.case.id');
-}
-
-it('opens and lists a tenant-scoped support case for the booking passenger', function (): void {
-    $fixture = tenantBookingFixture('support-open');
-    $booking = bookFixtureSeat($fixture);
-    $caseId = openBookingSupportCase($fixture, $booking);
+    $caseId = (string) $response->json('data.case.id');
 
     $this->getJson("/api/v1/bookings/{$booking->id}/support-cases")
         ->assertOk()
@@ -55,7 +83,8 @@ it('opens and lists a tenant-scoped support case for the booking passenger', fun
 it('does not expose another tenant support case by guessing its UUID', function (): void {
     $owner = tenantBookingFixture('support-owner');
     $booking = bookFixtureSeat($owner);
-    $caseId = openBookingSupportCase($owner, $booking);
+    $case = createBookingSupportCaseFixture($owner, $booking);
+    $caseId = (string) $case->getKey();
 
     $foreign = tenantBookingFixture('support-foreign');
     \Laravel\Sanctum\Sanctum::actingAs($foreign['user']);
@@ -70,7 +99,8 @@ it('does not expose another tenant support case by guessing its UUID', function 
 it('allows authorized operator staff to reply while hiding internal notes from passengers', function (): void {
     $fixture = tenantBookingFixture('support-messages');
     $booking = bookFixtureSeat($fixture);
-    $caseId = openBookingSupportCase($fixture, $booking);
+    $case = createBookingSupportCaseFixture($fixture, $booking);
+    $caseId = (string) $case->getKey();
     $staff = bookingSupportCounterStaff($fixture);
 
     \Laravel\Sanctum\Sanctum::actingAs($staff);
