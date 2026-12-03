@@ -7,6 +7,7 @@ namespace Modules\Website\Livewire;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -163,6 +164,8 @@ class Checkout extends Component
 
     public function mount(string $trip, Request $request): void
     {
+        abort_unless(Str::isUuid($trip), 404);
+
         $this->tripId = $trip;
         $this->pickupStopId = $request->query('pickup', '');
         $this->dropoffStopId = $request->query('dropoff', '');
@@ -198,9 +201,21 @@ class Checkout extends Component
             'scheduled_arrival' => $tripModel->scheduled_arrival->format('Y-m-d H:i'),
         ];
 
-        // Query-string stop IDs are untrusted. Bind both stops to this trip,
-        // require active stations and enforce each stop's boarding role before
-        // showing a quote or placing holds.
+        // Query-string stop IDs are untrusted. Reject malformed UUIDs before
+        // they reach PostgreSQL's UUID columns, then bind both stops to this trip.
+        if (! Str::isUuid($this->pickupStopId)
+            || ! Str::isUuid($this->dropoffStopId)
+            || $this->fromSequence < 1
+            || $this->toSequence <= $this->fromSequence) {
+            $this->redirect(route('website.booking.seats', [
+                'locale' => app()->getLocale(),
+                'trip' => $this->tripId,
+            ]));
+
+            return;
+        }
+
+        // Require active stations and enforce each stop's boarding role.
         $pickupStopModel = TripStop::query()
             ->where('trip_id', $tripModel->id)
             ->whereKey($this->pickupStopId)
@@ -390,6 +405,8 @@ class Checkout extends Component
      */
     private function loadReturnLeg(Request $request, string $returnTripId): void
     {
+        abort_unless(Str::isUuid($returnTripId), 404);
+
         $this->returnTripId = $returnTripId;
         $this->returnPickupStopId = (string) $request->query('r_pickup', '');
         $this->returnDropoffStopId = (string) $request->query('r_dropoff', '');
