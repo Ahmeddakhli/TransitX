@@ -44,6 +44,7 @@ class BookingCreatedNotification extends TransitXNotification
         public string $seatLabel,
         public int $totalAmount,
         public bool $awaitingPayment = true,
+        public bool $awaitingOperatorConfirmation = false,
         public ?string $tenant = null,
     ) {
         parent::__construct();
@@ -66,7 +67,9 @@ class BookingCreatedNotification extends TransitXNotification
             'time' => $this->departureTime,
         ]);
 
-        if ($this->awaitingPayment) {
+        if ($this->awaitingOperatorConfirmation) {
+            $body .= ' ' . __('Your request is awaiting confirmation from the transport operator.');
+        } elseif ($this->awaitingPayment) {
             $body .= ' ' . __('Your seat is not secured until payment is completed.');
         }
 
