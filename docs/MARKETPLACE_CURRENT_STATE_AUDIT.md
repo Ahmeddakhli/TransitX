@@ -23,6 +23,8 @@ The most important mismatch is financial: the current booking implementation is 
 | Direct trip booking | Booking funnel, seat selection, checkout and booking action exist. | Implemented; compatibility with MVP inventory model unverified |
 | Seat concurrency | Booking action uses transaction/row locking and segment overlap checks; historical audit reports concurrency tests. | Implemented; latest code not freshly executed |
 | Seat holds | Checkout invokes CreateHoldAction and stores hold IDs/expiry; historical audit describes wiring the previously unused hold flow. | Implemented; operational expiry worker must be checked in deployment |
+| Inventory authority | Internal seat map, seat holds and operator counter sales exist; no per-operator external inventory source or reconciliation/sync contract was found. | Partial; safe only when TransitX is the operator's authoritative inventory or manual confirmation is used |
+| Manual operator confirmation | Checkout exposes `wallet,pay_later`; no separate operator accept/decline queue, pending-manual state, response deadline or expiry path was found. | Missing for the approved hybrid inventory model |
 | Passenger registration | Public registration/login and passenger identity flows are present in the feature inventory. | Implemented; production SMS/OTP infrastructure required |
 | Operator self-onboarding | Existing product specification describes platform-admin tenant provisioning and company setup. No evidence yet of a complete public operator application → document review → approval workflow. | Partial / unverified |
 | Operator verification | Marketplace decision requires TransitX review before publishing. No verified implementation evidence found in inspected files. | Missing / unverified |
@@ -36,9 +38,9 @@ The most important mismatch is financial: the current booking implementation is 
 | Support / disputes | General contact/inquiry form and inquiry records exist; no booking-linked support case, dispute lifecycle, evidence trail or operator/TransitX escalation workflow was found. | Missing for marketplace operations; business process missing |
 | Ratings | `BookingRatingController` and website `RateBooking` require the booking owner and `completed` status; unique booking constraint prevents duplicate ratings. | Implemented in current code |
 | Tenant isolation | Global tenant scope, resource query restrictions and policies are documented; historic regression work exists. | Implemented historically; must be revalidated on current head |
-| CI | GitHub Actions workflow includes Pint, PHPStan, SQLite tests, PostgreSQL/PostGIS, frontend build, E2E and accessibility checks. | Implemented; current run status not verified |
-| Coverage gate | Workflow describes 80% target but coverage job is `continue-on-error: true`; 2026-09-19 audit reported coverage gap. | Partial / non-blocking |
-| Production infrastructure | 2026-09-19 readiness audit reports missing PostGIS in production image, missing Reverb container, demo map/geocoding/routing servers, and empty Horizon allow-list. | Blocking per historical audit; current deployment unverified |
+| CI | Run #29: frontend build, Pint, PHPStan, SQLite job and PostgreSQL/PostGIS job passed; browser E2E still running at audit update. | Partially verified; final run pending |
+| Coverage gate | Run #29 reports 20.9% against 80%; job remains `continue-on-error: true`. SQLite output also reports 885 warnings, so diagnosis is required before interpreting coverage. | Failing target / non-blocking |
+| Production infrastructure | Current compose defines PostGIS, Reverb, Redis, Horizon worker, scheduler and backup; production docs require real map endpoints and credentials. Live deployment, TLS proxy, provider credentials and restore drill remain unverified. | Config implemented; live readiness unverified |
 | Legal / permits / operator agreements | No evidence of completed Egyptian legal review, permits, signed operator terms or verified operator supply. | Missing evidence; business launch blocker |
 
 ## 3. Critical mismatches with the approved marketplace MVP
