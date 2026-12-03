@@ -140,14 +140,20 @@ $booking = app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
     dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
     fromStopSequence: 1,
     toStopSequence: 2,
-    paymentMethod: 'operator_cash',
+    paymentMethod: $paymentMethod,
 );
-$booking->operator_confirmation_status = 'accepted';
-$booking->payment_collection_status = 'due';
-$booking->operator_responded_at = now();
-$booking->operator_responded_by = $provisioned['admin']->id;
-$booking->transitionStatus(\Modules\Booking\Enums\BookingStatus::Confirmed);
-app(\Modules\Booking\Services\BookingQrCredential::class)->issue($booking);
+if ($paymentMethod === 'operator_cash') {
+    $booking->operator_confirmation_status = 'accepted';
+    $booking->payment_collection_status = 'due';
+    $booking->operator_responded_at = now();
+    $booking->operator_responded_by = $provisioned['admin']->id;
+    $booking->transitionStatus(\Modules\Booking\Enums\BookingStatus::Confirmed);
+    app(\Modules\Booking\Services\BookingQrCredential::class)->issue($booking);
+} else {
+    $booking->payment_collection_status = 'due';
+    $booking->pay_later_expires_at = now()->subMinute();
+}
+
 $booking->save();
 
 echo $trip->id, PHP_EOL;
