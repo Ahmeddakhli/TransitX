@@ -62,6 +62,20 @@ class ExpireOperatorBookingRequestsJob implements ShouldQueue
                         $booking->transitionStatus(BookingStatus::Cancelled, 'Operator response deadline elapsed.');
                         $booking->cancelled_at = now();
                         $booking->save();
+
+                        DB::afterCommit(function () use ($booking): void {
+                            $passengerUser = $booking->passenger()->with('user')->first()?->user;
+
+                            if ($passengerUser !== null) {
+                                Notification::send($passengerUser, new OperatorBookingDecisionNotification(
+                                    bookingId: $booking->id,
+                                    referenceNumber: $booking->reference_number,
+                                    decision: 'expired',
+                                    reason: 'Operator response deadline elapsed.',
+                                    tenant: (string) $booking->tenant_id,
+                                ));
+                            }
+                        });
                     });
                 }
             });
