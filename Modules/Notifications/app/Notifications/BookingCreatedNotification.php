@@ -44,6 +44,7 @@ class BookingCreatedNotification extends TransitXNotification
         public string $seatLabel,
         public int $totalAmount,
         public bool $awaitingPayment = true,
+        public bool $awaitingOperatorConfirmation = false,
         public ?string $tenant = null,
     ) {
         parent::__construct();
@@ -51,6 +52,10 @@ class BookingCreatedNotification extends TransitXNotification
 
     public function title(mixed $notifiable): string
     {
+        if ($this->awaitingOperatorConfirmation) {
+            return __('Booking request sent to operator');
+        }
+
         return $this->awaitingPayment
             ? __('Booking Created — Payment Pending')
             : __('Booking Created');
@@ -66,7 +71,9 @@ class BookingCreatedNotification extends TransitXNotification
             'time' => $this->departureTime,
         ]);
 
-        if ($this->awaitingPayment) {
+        if ($this->awaitingOperatorConfirmation) {
+            $body .= ' ' . __('Your request is awaiting confirmation from the transport operator.');
+        } elseif ($this->awaitingPayment) {
             $body .= ' ' . __('Your seat is not secured until payment is completed.');
         }
 
@@ -99,15 +106,15 @@ class BookingCreatedNotification extends TransitXNotification
 
     public function actionUrl(mixed $notifiable): ?string
     {
-        return route('website.booking.confirmation', [
+        return route('website.ticket.lookup', [
             'locale' => app()->getLocale(),
-            'bookingId' => $this->bookingId,
+            'reference' => $this->referenceNumber,
         ]);
     }
 
     public function actionLabel(mixed $notifiable): ?string
     {
-        return $this->awaitingPayment ? __('Complete Payment') : __('View Booking');
+        return __('Find Ticket');
     }
 
     /**

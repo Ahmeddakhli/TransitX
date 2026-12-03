@@ -1,67 +1,86 @@
 # TransitX Marketplace MVP — Execution Backlog
 
 **Source:** `docs/MARKETPLACE_CURRENT_STATE_AUDIT.md`  
-**Status:** Proposed implementation tasks; no application-code changes are implied by this backlog.  
+**Status:** Active implementation backlog on draft PR #11; code changes are branch-only until reviewed and verified.  
 **Rule:** Preserve the existing tenant operations platform. Implement narrow, reversible changes behind tests. Do not deploy, collect passenger funds, sign operator agreements, or change production data without explicit owner approval.
+
+## Implementation status
+
+- **P0-01 — Implemented in branch; CI verification pending.** Guest checkout issues a random 256-bit receipt token; only its SHA-256 hash and 30-day expiry are stored. Rotation invalidates the previous token; revocation clears it. Booking UUID alone returns 404. Notifications link to contact-verified ticket lookup rather than minting competing capabilities. Passenger email/phone are absent from public Livewire state and ticket HTML; confirmation responses are private/no-store and no-referrer; Nginx access logs record `$uri`, not query strings. Tests cover token absence, validity, expiry, rotation, revocation, PII minimization and group-ticket isolation. Latest completed CI run #47112772792 passed frontend build, Pint, PHPStan, SQLite tests, PostgreSQL 16/PostGIS tests (954 passed, 1 skipped), browser E2E, and the boarding/cancellation/expiry race jobs. Coverage was 72.0% against the unchanged 80% target; no waiver or threshold reduction. Commits added after that run are awaiting fresh CI. Draft PR #11; not merged or deployed.
+- **E2E CI session fix — verified on the latest completed pre-P0-02 run.** Browser CI uses file-backed sessions so Livewire state/CSRF survives separate HTTP requests.
 
 ## P0 — Pilot blockers
 
 ### P0-01 — Protect booking confirmation passenger data
-- **Evidence:** Public `/{locale}/booking/confirmation/{bookingId}` loads passenger name, email and phone without authentication or contact proof.
-- **Plan:** Design a guest receipt capability token with high entropy, expiry/rotation and minimal displayed data, or require authenticated booking ownership. Keep guest checkout usable if it remains in scope.
-- **Acceptance:** Booking ID alone cannot reveal passenger contact details; token is scoped to one booking, expires/revokes safely, is not logged, and is rate-limited; tests cover guessed IDs, leaked/expired token and legitimate guest receipt.
+- **Implementation status — implemented on draft PR #11; CI/review pending:** 256-bit guest receipt capability, SHA-256 hash-only storage, 30-day expiry, rotation/revocation, booking-ID-only 404, passenger PII minimization, tenant/passenger-scoped sibling tickets, private/no-store and no-referrer response headers, query-string-free Nginx access logs, and notification links routed to contact-verified ticket lookup.
+- **Verification:** feature tests cover absent/valid/expired/rotated/revoked tokens, hash-only storage, PII minimization and group isolation. The latest completed pre-P0-02 CI run passed the relevant app tests; final combined branch CI remains pending. Draft PR #11; not merged or deployed.
 
 ### P0-02 — Enforce operator publishability on every supply path
-- **Evidence:** Public search spans tenants and filters cancelled trips, but does not positively require approved/publishable and operational tenants. The shared booking action lacks the API's tenant-operational guard.
-- **Plan:** Add a marketplace operator state separate from subscription/billing status (draft, pending_review, approved, rejected, suspended). Centralize a publishability policy and invoke it from public search, checkout, API booking and the shared booking action.
-- **Acceptance:** Unapproved, rejected, suspended and non-operational tenants never appear in public results and cannot be booked through any entry point; active approved supply remains visible; tenant isolation tests cover cross-tenant requests.
+
+- **Design completed:** `docs/OPERATOR_PUBLISHABILITY_DESIGN.md` defines the separate marketplace review state, the operational-state predicate, enforcement points, audit requirements, migration rollout, and acceptance tests.
+- **Evidence:** `TenantStatus` models operational/trial/suspension only; it is not an approval signal. Public website/API searches and direct trip-ID entry points needed positive marketplace-approval enforcement.
+- **Implementation status — partial on draft PR #11:** added `MarketplaceApprovalStatus` and an indexed `marketplace_status` migration defaulting existing/new tenants to `pending_review`; added the operational + approval predicate; added Trip/Tenant query scopes; gated public website/API/AI discovery, public seat maps, map data, checkout, seat holds and direct API booking; rechecked inside `CreateBookingAction`. The default booking channel is Marketplace; explicit server-side `BookingChannel::OperatorCounter` preserves authenticated counter sales for operational operators without public approval. Existing passenger trip tracking remains accessible after suspension. Added a platform-admin-only `ReviewMarketplaceOperatorAction` with locked, validated state transitions (draft → pending, pending → approved/rejected, rejected → pending, approved → suspended, suspended → approved/rejected), mandatory rejection/suspension reasons, and append-only reviewer audit history. Removed direct marketplace-status editing from the generic tenant form; the Tenants table now exposes the dedicated review action and status filter. Added action authorization/transition/audit tests. **Additional hardening:** public `BookingSearch` station choices and route/fare defaults are now sourced only from approved, operational operators; the related search and map discovery paths are tested against an unapproved second tenant. Direct seat-hold requests are also tested against an unapproved operator. **Verification:** route-level review completed across public website, API operations/booking, AI discovery/availability, map data, checkout, seat holds and direct booking. Added an API regression test covering unapproved-operator search, seat maps and direct booking; latest combined CI is pending. The repository-wide 80% coverage gate is unchanged. Before rollout, existing operator records still require evidence-based review/backfill; production data has not been inspected.
 
 ### P0-03 — Define and implement booking confirmation modes
-- **Evidence:** Current checkout offers wallet/pay-later. No separate operator manual accept/decline, response deadline or pending expiry workflow was found.
-- **Plan:** Model inventory authority per operator/trip. Instant confirmation is allowed only for TransitX-authoritative inventory; external/unverified inventory uses a pending operator decision with explicit expiry and passenger notification.
-- **Acceptance:** State transitions are documented and enforced; pending bookings do not issue confirmed tickets; accept/reject/timeout paths release seats correctly; retries and duplicate callbacks are idempotent.
+- **Design:** `docs/BOOKING_CONFIRMATION_STATE_MACHINE.md` separates booking lifecycle, operator inventory decision and payment settlement.
+- **Implemented on branch; verification pending on latest commits:** new marketplace requests use separate `operator_confirmation_status`, a stored response deadline and an append-only decision log. Authorized company staff receive an in-app notification and can accept/reject; rejection requires a reason; expiry runs every minute; duplicate decisions are idempotent. QR is issued only after acceptance.
+- **Default safety:** all marketplace trips remain operator-managed; no instant confirmation is enabled without a verified exclusive/synchronized inventory allocation.
+- **Verification:** focused feature tests added for pending request, acceptance, rejection, staff authorization, cash collection and expiry. Await CI and security review before pilot.
 
 ### P0-04 — Resolve MVP payment direction before changing finance code
-- **Evidence:** Existing booking flow debits passenger wallet; approved MVP requires passenger-to-operator payment with TransitX outside ticket-fund custody.
-- **Plan:** Map all wallet, payment gateway, pay-later, refund, tax, commission and webhook paths. Produce a migration/compatibility design and legal/accounting review before coding.
-- **Acceptance:** A sequence diagram and ledger reconciliation demonstrate that TransitX never holds passenger ticket funds in MVP; existing tenant wallet/finance functionality remains intact for non-MVP use; no production payment flow changes without explicit approval.
+- **Decision approved:** passenger pays the operator in cash at the station or on boarding; TransitX does not hold ticket funds. See `docs/PAYMENT_FLOW_MIGRATION_DESIGN.md`.
+- **Pilot implementation completed:** website single/group checkout, API and AI marketplace booking use `operator_cash`; no TransitX wallet debit. Operator cash is recorded only after acceptance, with a locked booking, immutable `PaymentInstallment` evidence, a unique UUID idempotency key and full-remaining-balance settlement (no partial pilot collection). Assigned drivers can also record one full cash receipt at boarding. Existing `pay_later` installments and tenant wallet functionality remain separate.
+- **Deferred:** operator-owned online checkout links, gateway callbacks, refund workflow, commission receivable and tax/accounting rules remain separate workstreams. Qualified Egyptian legal/accounting review is still required before commercial use.
 
 ### P0-05 — Make boarding idempotent and define QR trust
-- **Evidence:** Driver scanner decodes unsigned QR to a booking reference and matches it against the loaded manifest; API authorizes the driver and requires confirmed status. Sequential replay is rejected, but controller check/transition lacks a transaction/row lock.
-- **Plan:** Add atomic state transition/row lock; define whether driver visually verifies passenger/seat or QR becomes a signed booking-bound token. Keep online verification; offline QR is out of MVP.
-- **Acceptance:** Wrong-trip, forged reference, unauthorized driver, duplicate scan and concurrent double-scan tests; at most one successful boarding transition/event is recorded.
+- **Implemented on branch; final security review pending:** new wallet/pay-later bookings receive signed HMAC QR credentials; operator_cash bookings receive them only after acceptance. Only a SHA-256 token hash is stored. QR decode validates payload size, UUID/reference/token/signature shape, HMAC and booking binding.
+- **Scan security:** newly credentialed bookings reject unsigned QR payloads; typed references use a separate explicit manual path, require the assigned driver and create an audit row. Historical unsigned QR remains temporarily compatible only for rows with no credential hash.
+- **Boarding:** board and alight are distinct row-locked actions; replaying a QR cannot complete a journey. The action layer independently verifies assigned-driver identity for both actions.
+- **Cash evidence:** boarding cash creates one PaymentInstallment with collector and deterministic idempotency key; operator API cash records use UUID idempotency keys and tenant counter-staff authorization.
+- **Verification:** **PostgreSQL run #47112772792 passed:** 954 passed, 1 skipped (2,638 assertions); 12 simultaneous scans produced exactly 1 boarding and 1 cash receipt. Board-versus-cancel and board-versus-pay-later-expiry race jobs passed. Focused QR, manual-entry, assigned-driver and cash tests are included. Newer commits still need fresh CI. See docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md. Offline QR remains out of MVP.
 
 ## P1 — Required for a reliable pilot
 
 ### P1-01 — Operator application and verification workflow
-- Public company application, document upload, review queue, approve/reject reason, resubmission, audit trail and operator notifications.
-- Acceptance: only platform-authorized reviewers can change approval; every decision is auditable; no applicant can publish supply before approval.
+- **Design completed:** `docs/OPERATOR_APPLICATION_AND_VERIFICATION.md` separates pre-tenant applications from provisioned tenants; defines applicant verification, private evidence storage, revisioned review, approval transaction, idempotent provisioning and audit trail.
+- **Current gap:** no public application/document workflow exists; ProvisionTenantAction is internal and currently marks the admin email verified during provisioning.
+- **Implementation status:** design only. Confirm Egyptian operator evidence requirements and retention with qualified counsel before collecting real documents. Build the workflow only after P0-02 approval controls are stable.
 
 ### P1-02 — Inventory source and external-sales policy
-- Define whether each operator uses TransitX as the authoritative seat inventory or supplies seats through an external/manual source. Add reconciliation and an explicit no-double-booking operating procedure.
-- Acceptance: no instant confirmation when inventory is not authoritative; seat holds and expiry are tested against concurrent sales and operator updates.
+- **Design completed:** `docs/INVENTORY_AUTHORITY_AND_RECONCILIATION.md` defines per-trip authority, exclusive allocation vs synchronized POS, freshness/health rules, reconciliation and overbooking incident response.
+- **Evidence:** internal seat maps, 10-minute holds and counter sales share the TransitX ledger; external operator POS/website sales are not synchronized in the audited code.
+- **Implementation status:** design only. Default every trip to operator-managed/manual confirmation until an operator contract and external inventory source are demonstrated.
 
 ### P1-03 — Direct-payment cancellation and refund rules
-- Reconcile passenger self-cancellation, operator cancellation, no-show, partial journey and refunds with direct-to-operator payments.
-- Acceptance: each outcome has a responsible party, deadline, evidence trail and passenger notification; wallet refund logic is not silently reused for money TransitX never received.
+- **Design:** docs/DIRECT_OPERATOR_CANCELLATION_REFUND_POLICY.md defines policy snapshots, responsibility matrix, refund evidence, idempotency and legacy-wallet separation.
+- **Implemented in branch; CI verification pending:** physical cash methods (cash, pay_later, operator_cash) no longer call a provider refund. Paid physical-cash cancellations create a tenant-scoped booking_operator_refunds request plus append-only status log. Authorized counter staff can record operator confirmation with reference/evidence or dispute the request through both the API and company Filament bookings table. Passengers see the refund state in authenticated booking history and on the capability-protected guest receipt; copy clearly identifies an operator report as unverified by TransitX. Passenger and counter-staff in-app notifications now fire after commit on request; passengers are also notified after operator confirmation/dispute. Arabic notification translations are included.
+- **Safety semantics:** operator_confirmed means the operator asserts the refund was made; it is not independently verified settlement. No TransitX wallet credit or money movement occurs.
+- **Queue:** the company Bookings table already serves as the operator work queue through its refund-status filter and role-gated confirm/dispute actions; a separate duplicate page is not required for the pilot.
+- **Remaining:** agreed response deadlines/escalation, policy snapshots, evidence attachment retention, and refund-specific concurrent cancellation/decision tests. Duplicate cancellation and decision retries are covered. Qualified Egyptian legal/accounting review and signed operator refund terms remain required; no legal deadline or refund deduction is assumed.
 
 ### P1-04 — Commission receivable and operator statements
-- Keep the existing per-booking fee snapshot/report; design a receivable ledger, operator statement, invoice/collection status, reconciliation and dispute handling.
-- Acceptance: commission is recorded only under an approved operator agreement and completed journey; reports distinguish accrued from collected amounts.
+- **Design completed:** `docs/COMMISSION_RECEIVABLE_AND_OPERATOR_STATEMENTS.md` separates ticket funds, operator collection, TransitX commission receivable and commission collection; defines accrual, reversal, statement and reconciliation invariants.
+- **Implementation status:** design only; requires signed operator commission terms and accounting/legal decisions on tax basis, accrual event, invoicing and collection.
 
 ### P1-05 — Booking-linked support and dispute lifecycle
-- Add booking-linked cases with category, evidence, responsible party, operator response deadline, escalation, resolution and audit history.
-- Acceptance: passengers can track case status; operators only access their cases; TransitX staff can resolve/escalate; no support case exposes another tenant's booking.
+- **Design:** `docs/BOOKING_LINKED_SUPPORT_AND_DISPUTES.md` defines the lifecycle, tenant-scoped access, private evidence, responsibility, SLA/escalation and links to refund, commission and boarding incidents.
+- **Partial implementation on this branch:** tenant-scoped case/message/status-log tables; passenger-owned booking case creation and viewing; operator counter-staff queue and replies; operator-only internal notes hidden from passengers; row-locked status transitions requiring reasons; append-only status history. Authenticated support routes remain accessible for existing bookings while an operator is suspended.
+- **Tests added; latest CI pending:** passenger ownership, cross-tenant UUID guessing, internal-note visibility, reasoned transitions, suspended-operator access and append-only status history.
+- **Remaining:** private attachments/scanning, responsibility and assignment workflow, response deadlines and automated escalation/notifications, explicitly permissioned cross-tenant TransitX support, passenger/company UI, and localized end-to-end journeys. No SLA or retention period is invented; legal/privacy approval and signed support terms are prerequisites for attachments and escalation.
 
 ### P1-06 — Legal, privacy and operator readiness review
-- Obtain qualified Egyptian legal review of transport marketplace role, operator permits, consumer terms, cancellation/refund obligations, personal-data handling and retention.
-- Acceptance: documented approval and signed operator terms before commercial pilot; no assumption that platform software alone establishes compliance.
+- **Checklist completed:** `docs/LEGAL_PRIVACY_AND_OPERATOR_READINESS_CHECKLIST.md` covers platform role, operator obligations, passenger terms, personal data, payments/tax, required artifacts and pilot go/no-go.
+- **Implementation status:** external dependency. Qualified Egyptian legal/accounting review and signed operator terms are required before commercial pilot; this checklist is not legal advice.
 
 ## P2 — Verification and operational hardening
 
 ### P2-01 — CI verification
-- Confirm the CI environment fixes: deterministic test-only key, Scout collection driver, built Vite assets, persistent browser sessions and seeded FAQ fixtures.
-- Acceptance: latest workflow has passing frontend, Pint, PHPStan, SQLite, PostgreSQL/PostGIS, Playwright and accessibility jobs; investigate the 20.9% coverage result and 885 SQLite warnings without lowering the 80% target.
+- **Functional baseline:** run #47112772792 passed frontend, Pint, PHPStan, SQLite, PostgreSQL 16/PostGIS (954 passed, 1 skipped), browser E2E and race jobs.
+- **Coverage:** run #47126581008 completed 992 tests with 10 skipped (2,843 assertions); measured coverage was 75.1%, below the unchanged 80% requirement. No production files were excluded and the threshold was not lowered.
+- **PostgreSQL:** the same run had 20 failures caused by overlong station codes generated by the shared tenant fixture. The fixture now derives deterministic 12-character hashes for station codes. A tenant-safe support migration and cross-tenant constraint tests were also added after that run.
+- **Static analysis:** the earlier run reported support-controller PHPDoc/relation typing issues; affected annotations, query typing and model attributes were corrected after that run.
+- CI now exports a Clover report artifact so the remaining coverage deficit can be addressed from actual uncovered files. The latest branch still requires a fresh full run; do not lower the target or exclude application code.
+- Keep adding meaningful coverage to production code; do not lower the threshold or exclude untested application code to manufacture a pass.
 
 ### P2-02 — Production-like deployment drill
 - Verify PostGIS, Reverb/WSS reverse proxy, map provider endpoints, queue worker, scheduler, backup/restore and health checks in a staging-like environment.

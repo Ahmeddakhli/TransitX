@@ -25,6 +25,15 @@ return [
     'seat_hold_ttl_minutes' => env('SEAT_HOLD_TTL_MINUTES', 10),
 
     /*
+    | Operator response window for manual marketplace booking requests.
+    | The pilot operator agreement must approve this value before activation.
+    */
+    'operator_confirmation_minutes' => env('OPERATOR_CONFIRMATION_MINUTES', 15),
+
+    // Dedicated QR signing secret; APP_KEY is a safe fallback for local/dev.
+    'qr_signing_key' => env('BOOKING_QR_SIGNING_KEY', env('APP_KEY')),
+
+    /*
     |--------------------------------------------------------------------------
     | Google Maps API Key
     |--------------------------------------------------------------------------

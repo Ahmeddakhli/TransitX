@@ -44,6 +44,7 @@ class TripSearchController extends Controller
         // the destination station (with dropoff) in sequence order.
         $originRouteStops = RouteStop::query()
             ->where('station_id', $originStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('pickup_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin', 'child_fare_from_origin', 'special_fare_from_origin')
             ->get()
@@ -51,6 +52,7 @@ class TripSearchController extends Controller
 
         $destinationRouteStops = RouteStop::query()
             ->where('station_id', $destinationStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('dropoff_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin')
             ->get()
@@ -81,7 +83,7 @@ class TripSearchController extends Controller
         // lookup into a single query across all candidate trips, instead
         // of SeatAvailabilityService re-fetching trip/vehicle/seats for
         // each one individually below.
-        $trips = Trip::query()
+        $trips = Trip::query()->marketplacePublishable()
             ->with(['vehicle.vehicleType', 'vehicle.seats:id,vehicle_id', 'tripStops'])
             ->whereIn('route_id', $matchingRouteIds)
             ->whereDate('departure_date', $departureDate)

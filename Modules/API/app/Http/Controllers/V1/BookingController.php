@@ -69,11 +69,9 @@ class BookingController extends Controller
             'seat_id' => 'required|string|uuid',
             'pickup_stop_id' => 'required|string|uuid',
             'dropoff_stop_id' => 'required|string|uuid',
-            // Self-service booking may only use methods this endpoint can settle.
-            // cash / card / fawry_code are counter-sale methods: staff collect the
-            // money and CreateCounterSaleAction confirms the booking. Accepting
-            // them here handed passengers an unpaid booking.
-            'payment_method' => 'nullable|string|in:wallet,pay_later',
+            // Marketplace self-service creates a provisional request. The
+            // operator accepts it, then collects cash directly from the passenger.
+            'payment_method' => 'nullable|string|in:operator_cash',
             'currency' => 'nullable|string|size:3',
             'coupon_code' => 'nullable|string|max:50',
         ]);
@@ -85,7 +83,7 @@ class BookingController extends Controller
         }
 
         /** @var Trip $trip */
-        $trip = Trip::query()->with('tripStops')->findOrFail($validated['trip_id']);
+        $trip = Trip::query()->marketplacePublishable()->with('tripStops')->findOrFail($validated['trip_id']);
 
         // Resolve from/to sequence orders from the trip stops.
         $pickupStop = $trip->tripStops->firstWhere('id', $validated['pickup_stop_id']);
@@ -108,7 +106,7 @@ class BookingController extends Controller
                 dropoffStopId: $validated['dropoff_stop_id'],
                 fromStopSequence: $pickupStop->sequence_order,
                 toStopSequence: $dropoffStop->sequence_order,
-                paymentMethod: $validated['payment_method'] ?? 'wallet',
+                paymentMethod: $validated['payment_method'] ?? 'operator_cash',
                 currency: $validated['currency'] ?? 'EGP',
                 couponCode: $validated['coupon_code'] ?? null,
             );
@@ -117,7 +115,7 @@ class BookingController extends Controller
         }
 
         $booking->load('seat');
-        $qrDataUri = 'data:image/png;base64,' . $booking->qr_code;
+        $qrDataUri = $booking->qr_code !== '' ? $booking->qr_code : null;
 
         return $this->respondSuccess([
             'booking' => [
@@ -131,8 +129,13 @@ class BookingController extends Controller
                 'total_amount' => $booking->total_amount,
                 'currency' => $booking->currency,
                 'qr_code' => $qrDataUri,
+                'qr_code_payload' => $qrDataUri,
+                'operator_confirmation_status' => $booking->operator_confirmation_status,
+                'operator_confirmation_due_at' => $booking->operator_confirmation_due_at,
             ],
-        ], 'Booking confirmed successfully', 201);
+        ], $booking->operator_confirmation_status === 'pending'
+            ? 'Booking request sent to the operator; your seat is not confirmed yet.'
+            : 'Booking confirmed successfully', 201);
     }
 
     /**

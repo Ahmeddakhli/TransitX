@@ -6,6 +6,7 @@ namespace Modules\Finance\Services;
 
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\Passenger;
+use Illuminate\Support\Facades\DB;
 use Modules\Finance\Models\LoyaltyPoint;
 use Modules\Finance\Models\LoyaltyReward;
 
@@ -151,37 +152,69 @@ class LoyaltyService
      */
     public function redeemReward(Passenger $passenger, LoyaltyReward $reward): array
     {
-        $available = $this->getAvailablePoints($passenger);
+        return DB::transaction(function () use ($passenger, $reward): array {
+            // Serialize redemption attempts for the same passenger so two
+            // concurrent requests cannot spend the same points twice.
+            $lockedPassenger = Passenger::query()
+                ->lockForUpdate()
+                ->findOrFail($passenger->getKey());
 
-        if ($available < $reward->points_required) {
+            // Re-read the reward under a row lock. Never trust the Livewire
+            // model instance: it may be stale or may represent an inactive
+            // reward that is no longer eligible for redemption.
+            $lockedReward = LoyaltyReward::query()
+                ->lockForUpdate()
+                ->find($reward->getKey());
+
+            if ($lockedReward === null || ! $lockedReward->is_active) {
+                return [
+                    'success' => false,
+                    'message' => 'This reward is not currently available.',
+                ];
+            }
+
+            $now = now();
+
+            if (($lockedReward->starts_at !== null && $lockedReward->starts_at->isAfter($now))
+                || ($lockedReward->ends_at !== null && $lockedReward->ends_at->isBefore($now))) {
+                return [
+                    'success' => false,
+                    'message' => 'This reward is not currently available.',
+                ];
+            }
+
+            if ($lockedReward->stock !== null && $lockedReward->claimed_count >= $lockedReward->stock) {
+                return [
+                    'success' => false,
+                    'message' => 'This reward is currently out of stock.',
+                ];
+            }
+
+            $available = $this->getAvailablePoints($lockedPassenger);
+
+            if ($available < $lockedReward->points_required) {
+                return [
+                    'success' => false,
+                    'message' => "Insufficient points. You need {$lockedReward->points_required} but have {$available}.",
+                ];
+            }
+
+            LoyaltyPoint::query()->create([
+                'passenger_id' => $lockedPassenger->id,
+                'type' => 'redeemed',
+                'points' => -$lockedReward->points_required,
+                'description' => "Redeemed: {$lockedReward->name}",
+                'reference_type' => 'reward',
+                'reference_id' => (string) $lockedReward->id,
+            ]);
+
+            $lockedReward->increment('claimed_count');
+
             return [
-                'success' => false,
-                'message' => "Insufficient points. You need {$reward->points_required} but have {$available}.",
+                'success' => true,
+                'message' => "Successfully redeemed {$lockedReward->name}!",
             ];
-        }
-
-        if ($reward->stock !== null && $reward->claimed_count >= $reward->stock) {
-            return [
-                'success' => false,
-                'message' => 'This reward is currently out of stock.',
-            ];
-        }
-
-        LoyaltyPoint::query()->create([
-            'passenger_id' => $passenger->id,
-            'type' => 'redeemed',
-            'points' => -$reward->points_required,
-            'description' => "Redeemed: {$reward->name}",
-            'reference_type' => 'reward',
-            'reference_id' => (string) $reward->id,
-        ]);
-
-        $reward->increment('claimed_count');
-
-        return [
-            'success' => true,
-            'message' => "Successfully redeemed {$reward->name}!",
-        ];
+        });
     }
 
     /**

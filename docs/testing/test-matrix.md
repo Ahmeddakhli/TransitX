@@ -118,7 +118,7 @@ definitions — not assumed from the brief.
 | **Lookup on PostgreSQL** | anonymous | same | No `uuid` type error on a text reference | Playwright against live PostgreSQL | **High** | VERIFIED **← fixed this pass** |
 | Lookup rate limit | anonymous | same | 10 attempts / IP / 15 min | `TicketLookupSecurityTest` | High | VERIFIED |
 | PII in wire snapshot | anonymous | same | Email/phone never serialised to the browser | `TicketLookupSecurityTest` | High | VERIFIED **← fixed this pass** |
-| Booking confirmation | anonymous | `/booking/confirmation/{id}` | Capability URL (UUIDv7) | `PublicWebTest` | Med | **BUSINESS DECISION REQUIRED** |
+| Booking confirmation | anonymous | `/booking/confirmation/{id}?token=...` | 256-bit hashed, 30-day receipt capability; rotation/revocation; no UUID-only access | `BookingConfirmationAccessTest` | High | IMPLEMENTED IN DRAFT PR #11; CI pending |
 | Booking search | anonymous | `/booking` | Only sellable trips listed | `PublicWebTest`, Playwright | Med | VERIFIED |
 | CMS / FAQ tenant scope | anonymous | `/faq`, CMS | Another tenant's entries never shown | `PublicWebTest` | Med | VERIFIED |
 | Contact / newsletter | anonymous | `/contact` | Validated, stored | `PublicWebTest` | Low | VERIFIED |

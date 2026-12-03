@@ -32,6 +32,8 @@ pest()->extend(TestCase::class)
  */
 function holdFixture(string $tenantId, string $branchId): array
 {
+    // Fixtures that create a sellable trip model an operator already reviewed.
+    \Modules\Organization\Models\Tenant::query()->whereKey($tenantId)->update(['marketplace_status' => 'approved']);
     $country = \Modules\Geography\Models\Country::query()->firstOrCreate(
         ['iso2' => 'EG'],
         ['name' => 'Egypt', 'iso3' => 'EGY', 'is_active' => true],
@@ -125,6 +127,8 @@ function tenantBookingFixture(string $slug): array
     );
 
     $tenant = $provisioned['tenant'];
+    // Fixtures represent operators already approved for public-marketplace tests.
+    $tenant->update(['marketplace_status' => 'approved']);
     $branch = $provisioned['branch'];
 
     $country = \Modules\Geography\Models\Country::query()->firstOrCreate(
@@ -140,12 +144,14 @@ function tenantBookingFixture(string $slug): array
         ['is_active' => true, 'sort_order' => 1],
     );
 
+    $stationCodeSuffix = substr(hash('sha256', $slug), 0, 12);
+
     $origin = \Modules\Geography\Models\Station::query()->create([
-        'city_id' => $city->id, 'name' => "Origin {$slug}", 'code' => "ORG-{$slug}",
+        'city_id' => $city->id, 'name' => "Origin {$slug}", 'code' => "ORG-{$stationCodeSuffix}",
         'type' => 'terminal', 'is_active' => true, 'sort_order' => 1,
     ]);
     $dest = \Modules\Geography\Models\Station::query()->create([
-        'city_id' => $city->id, 'name' => "Dest {$slug}", 'code' => "DST-{$slug}",
+        'city_id' => $city->id, 'name' => "Dest {$slug}", 'code' => "DST-{$stationCodeSuffix}",
         'type' => 'terminal', 'is_active' => true, 'sort_order' => 2,
     ]);
 
@@ -171,7 +177,7 @@ function tenantBookingFixture(string $slug): array
     );
     $vehicle = \Modules\Fleet\Models\Vehicle::query()->create([
         'tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'vehicle_type_id' => $type->id,
-        'plate_number' => "FIX-{$slug}", 'status' => 'active',
+        'plate_number' => "FIX-{$stationCodeSuffix}", 'status' => 'active',
     ]);
 
     $seat = \Modules\Fleet\Models\Seat::query()->create([

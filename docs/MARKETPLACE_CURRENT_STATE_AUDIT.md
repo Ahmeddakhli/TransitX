@@ -457,3 +457,48 @@ that run completes.
 ## 18. CI run #45 — follow-up style correction
 
 The run for the browser-session and FAQ fixture changes reached Pint and reported one `ordered_imports` issue in `database/seeders/DemoDataSeeder.php`. No PHPStan or SQLite result is available from that job because the workflow correctly stopped after the style gate. Commit `906ba03342be1df64f796846c80f49d94a2a442d` reorders the FAQ model import to the repository's PSR-12/Pint ordering. Run #46 was triggered by that correction. The browser-session and FAQ fixes remain pending E2E confirmation in run #46.
+
+
+
+## 19. P0-01 implementation — guest booking confirmation privacy
+
+Draft PR #11 implements the following on `feature/marketplace-p0-hardening`:
+
+- A dedicated `BookingReceiptCapability` issues 256-bit random tokens. Only
+  SHA-256 hashes and 30-day expiries are stored on the booking.
+- Reissuing a token rotates it and invalidates the previous one; revocation
+  clears the stored hash and expiry. A booking UUID without a valid token
+  returns 404.
+- Checkout issues the capability after booking creation. Notifications link
+  to the contact-verified ticket lookup, avoiding competing token rotations.
+- The public Livewire state and ticket HTML omit passenger email and phone.
+  Group-ticket details are restricted to bookings for the same passenger.
+- Confirmation responses use private/no-store caching and
+  `Referrer-Policy: no-referrer`. Nginx access logs use `$uri`, not
+  `$request`, so query-string capabilities are not written to access logs.
+- Feature tests cover missing/valid/expired tokens, rotation, revocation,
+  hashed storage, contact-data minimisation and cross-passenger group isolation.
+- Browser CI uses file-backed sessions to preserve state across Livewire HTTP
+  requests.
+
+**Status:** draft PR #11. CI run #93 passed frontend build, Pint, PHPStan,
+SQLite tests, PostgreSQL 16/PostGIS tests, and browser E2E. The separate 80%
+coverage gate remains at 20.9% and fails. Not merged or deployed. The raw token
+is shown only in the passenger's capability URL; expiry, rotation and
+revocation bound its use.
+
+---
+
+## Post-audit implementation delta — 2026-12-03
+
+This section records changes made after the baseline audit above. It does not replace the baseline findings and remains subject to current CI and human review.
+
+- **P0-01:** guest confirmation now requires a high-entropy receipt capability; only its hash is stored. Public ticket state excludes passenger email/phone and group sibling access is tenant/passenger constrained.
+- **P0-02:** marketplace approval is separate from subscription/operational state and is enforced at public discovery and booking entry points. New tenants default to pending review.
+- **P0-03:** marketplace bookings use a hybrid operator decision state machine with a response deadline, explicit accept/reject, audit history and expiry. Operator acceptance issues the passenger's QR.
+- **P0-04:** public website/API/group/AI marketplace checkout paths use direct operator cash for the pilot. Full remaining fare settlement is required; TransitX does not collect ticket money or credit its wallet. Authorized operator staff/assigned driver record cash evidence as installments.
+- **P0-05:** newly created tickets use signed HMAC QR credentials with hash-only token storage, rotation/revocation and assigned-driver checks. Boarding and alighting are distinct row-locked actions; manual references are explicitly audited.
+- **P1-03:** physical cash cancellation no longer calls a payment gateway. Paid physical-cash cancellations create a tenant-scoped operator refund request and append-only log; authorized counter staff can report a refund with evidence or dispute it. This is partial implementation; passenger status, SLA, attachments and independent evidence verification remain.
+- **Verification:** focused tests and a PostgreSQL real-process race harness have been added. Do not treat the changes as complete until the latest workflow finishes, including duplicate-board and board-vs-cancel race checks.
+- **Safety:** no production migration, production data change, PR merge or deployment has been performed.
+

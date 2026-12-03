@@ -77,7 +77,11 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
     Route::get('/booking/checkout/{trip}', \Modules\Website\Livewire\Checkout::class)
         ->middleware('throttle:booking-funnel')
         ->name('website.booking.checkout');
-    Route::get('/booking/confirmation/{bookingId}', \Modules\Website\Livewire\BookingConfirmation::class)->name('website.booking.confirmation');
+    // The booking UUID is not an access credential. The component verifies
+    // a separate high-entropy, expiring guest receipt capability.
+    Route::get('/booking/confirmation/{bookingId}', \Modules\Website\Livewire\BookingConfirmation::class)
+        ->middleware(['throttle:booking-funnel', 'cache.headers:private;no_store'])
+        ->name('website.booking.confirmation');
     Route::get('/ticket/lookup', \Modules\Website\Livewire\TicketLookup::class)->name('website.ticket.lookup');
     Route::get('/contact', \Modules\Website\Livewire\ContactForm::class)->name('website.contact');
     // Geocoding and routing, proxied so the browser never calls Nominatim or

@@ -34,7 +34,8 @@ function referencedTranslationStrings(): array
         }
 
         foreach (File::allFiles($root) as $file) {
-            if (! in_array($file->getExtension(), ['php'], true)) {
+            if (! in_array($file->getExtension(), ['php'], true)
+                && ! str_ends_with($file->getFilename(), '.blade.php')) {
                 continue;
             }
 

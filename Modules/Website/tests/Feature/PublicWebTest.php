@@ -36,6 +36,8 @@ beforeEach(function (): void {
     );
 
     $this->tenant = $this->t['tenant'];
+    // Public website fixtures model an operator that has passed platform review.
+    $this->tenant->update(['marketplace_status' => 'approved']);
     $this->branch = $this->t['branch'];
     $this->admin = $this->t['admin'];
 
@@ -145,7 +147,7 @@ beforeEach(function (): void {
         'discount_amount' => 0,
         'tax_amount' => 0,
         'total_amount' => 10000,
-        'payment_method' => 'wallet',
+        'payment_method' => 'operator_cash',
         'currency' => 'EGP',
     ]);
 
@@ -428,7 +430,7 @@ function checkoutReadyToSubmit(\Modules\Operations\Models\Trip $trip, string $se
     $checkout->lastName = 'User';
     $checkout->email = $email;
     $checkout->phone = '01000000999';
-    $checkout->paymentMethod = 'pay_later';
+    $checkout->paymentMethod = 'operator_cash';
 
     return $checkout;
 }
@@ -482,7 +484,7 @@ test('checkout does not require an email for a signed-in passenger, and books un
     // Not the first seat: beforeEach already books that one for trackingPassenger.
     $seat = Seat::query()->where('vehicle_id', $this->vehicle->id)->where('label', '2B')->first();
     $checkout = checkoutReadyToSubmit($this->trip, $seat->id, email: '');
-    $checkout->paymentMethod = 'wallet';
+    $checkout->paymentMethod = 'operator_cash';
 
     // Passes the same rules() the real component runs under submit().
     $checkout->validate();
@@ -515,7 +517,7 @@ test('checkout only accepts payment methods that are actually settled', function
     $rules = (new ReflectionMethod(\Modules\Website\Livewire\Checkout::class, 'rules'))
         ->invoke(new \Modules\Website\Livewire\Checkout());
 
-    expect($rules['paymentMethod'])->toContain('in:wallet,pay_later');
+    expect($rules['paymentMethod'])->toContain('in:operator_cash');
 });
 
 test('the API rejects self-service bookings with uncharged payment methods', function (): void {
@@ -534,7 +536,7 @@ test('the API rejects self-service bookings with uncharged payment methods', fun
         'phone' => '01000000123',
     ]);
 
-    foreach (['card', 'cash', 'fawry_code'] as $method) {
+    foreach (['wallet', 'pay_later', 'card', 'cash', 'fawry_code'] as $method) {
         $this->actingAs($passengerUser, 'sanctum')
             ->postJson('/api/v1/bookings', [
                 'trip_id' => $this->trip->id,

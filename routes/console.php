@@ -6,6 +6,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Modules\Booking\Jobs\CancelExpiredPayLaterJob;
+use Modules\Booking\Jobs\ExpireOperatorBookingRequestsJob;
 use Modules\Booking\Jobs\HoldExpiryJob;
 
 Artisan::command('inspire', function () {
@@ -16,6 +17,11 @@ Artisan::command('inspire', function () {
 // Availability queries already ignore expired holds, so this is the cleanup
 // that stops seat_holds growing without bound.
 Schedule::job(new HoldExpiryJob())
+    ->everyMinute()
+    ->withoutOverlapping();
+
+// Expire marketplace requests that the operator did not decide before the stored deadline.
+Schedule::job(new ExpireOperatorBookingRequestsJob())
     ->everyMinute()
     ->withoutOverlapping();
 

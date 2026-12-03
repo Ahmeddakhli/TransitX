@@ -30,6 +30,16 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      - name: Prepare Laravel test environment
+        run: cp .env.example .env
+
+
+
+
+
+
+
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -70,9 +80,14 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, gd, intl, redis
           coverage: pcov
+          ini-values: pcov.directory=.
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
+
+
+      - name: Prepare Laravel test environment
+        run: cp .env.example .env
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -86,7 +101,16 @@ jobs:
           npm run build
 
       - name: Tests with coverage gate (Constitution V)
-        run: php artisan test --coverage --min=80
+        run: vendor/bin/pest --coverage --coverage-clover=coverage.xml --min=80 --display-warnings
+
+      - name: Upload Clover coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-coverage-clover
+          path: coverage.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   postgres:
     name: Migrations + tests on PostgreSQL 16
@@ -193,6 +217,15 @@ jobs:
       - name: Tests on PostgreSQL (spatial skips are failures here)
         run: php artisan test
 
+      - name: Race concurrent boarding and operator cash collection
+        run: bash tests/Concurrency/run-boarding-race.sh 12
+
+      - name: Race concurrent boarding against passenger cancellation
+        run: bash tests/Concurrency/run-board-cancel-race.sh
+
+      - name: Race concurrent boarding against pay-later expiry
+        run: bash tests/Concurrency/run-paylater-expiry-race.sh
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
@@ -235,7 +268,9 @@ jobs:
       DB_CONNECTION: sqlite
       DB_DATABASE: database/database.sqlite
       CACHE_STORE: array
-      SESSION_DRIVER: array
+      # Livewire submits span separate HTTP requests; the array driver loses
+      # the session (including CSRF state) between those requests.
+      SESSION_DRIVER: file
       QUEUE_CONNECTION: sync
 
     # These exist because two production defects here were invisible to the PHP
