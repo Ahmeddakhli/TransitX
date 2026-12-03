@@ -871,3 +871,136 @@ it('renders the wallet page for a passenger with transactions', function (): voi
         ->get('/ar/wallet')
         ->assertOk();
 });
+
+
+// ---------------------------------------------------------------------------
+//  Marketplace search, map selection and filters
+// ---------------------------------------------------------------------------
+
+test('booking search returns only publishable trips and calculates segment availability', function (): void {
+    $origin = Station::query()->where('code', 'CAIRO-T')->firstOrFail();
+    $destination = Station::query()->where('code', 'ALEX-T')->firstOrFail();
+
+    $component = Livewire::test(\Modules\Website\Livewire\BookingSearch::class)
+        ->set('originStationId', $origin->id)
+        ->set('destinationStationId', $destination->id)
+        ->set('departureDate', Carbon::tomorrow()->toDateString())
+        ->call('search')
+        ->assertSet('searched', true);
+
+    $trips = $component->get('trips');
+
+    expect($trips)->toHaveCount(1)
+        ->and($trips[0]['id'])->toBe($this->trip->id)
+        ->and($trips[0]['fare_amount'])->toBe(10000)
+        ->and($trips[0]['available_seats_count'])->toBe(3)
+        ->and($trips[0]['vehicle_type'])->toBe('Coach');
+});
+
+test('booking search rejects same stations and returns no trip for a reversed route', function (): void {
+    $origin = Station::query()->where('code', 'CAIRO-T')->firstOrFail();
+    $destination = Station::query()->where('code', 'ALEX-T')->firstOrFail();
+
+    Livewire::test(\Modules\Website\Livewire\BookingSearch::class)
+        ->set('originStationId', $origin->id)
+        ->set('destinationStationId', $origin->id)
+        ->set('departureDate', Carbon::tomorrow()->toDateString())
+        ->call('search')
+        ->assertHasErrors(['destinationStationId']);
+
+    $component = Livewire::test(\Modules\Website\Livewire\BookingSearch::class)
+        ->set('originStationId', $destination->id)
+        ->set('destinationStationId', $origin->id)
+        ->set('departureDate', Carbon::tomorrow()->toDateString())
+        ->call('search');
+
+    expect($component->get('trips'))->toBe([]);
+});
+
+test('round-trip search stores both selected legs and builds the combined seat-selection route', function (): void {
+    $component = Livewire::test(\Modules\Website\Livewire\BookingSearch::class)
+        ->set('roundTrip', true)
+        ->call('pickTrip', $this->trip->id, 1, 2, 'outbound')
+        ->assertSet('selectedOutbound', ['trip' => $this->trip->id, 'from' => 1, 'to' => 2])
+        ->call('pickTrip', $this->trip->id, 1, 2, 'return')
+        ->assertSet('selectedReturn', ['trip' => $this->trip->id, 'from' => 1, 'to' => 2]);
+
+    $component->call('startRoundTrip')->assertRedirect(route('website.booking.seats', [
+        'locale' => app()->getLocale(),
+        'trip' => $this->trip->id,
+        'from' => 1,
+        'to' => 2,
+        'r_trip' => $this->trip->id,
+        'r_from' => 1,
+        'r_to' => 2,
+    ]));
+});
+
+test('map selection, directions and filter reset keep search state consistent', function (): void {
+    $origin = Station::query()->where('code', 'CAIRO-T')->firstOrFail();
+    $tripData = [
+        'station' => ['id' => $origin->id, 'name' => 'Cairo Terminal'],
+        'trips' => [['id' => $this->trip->id]],
+    ];
+
+    $component = Livewire::test(\Modules\Website\Livewire\BookingSearch::class)
+        ->set('mapTripData', [$origin->id => $tripData])
+        ->call('selectStationOnMap', $origin->id)
+        ->assertSet('selectedStationId', $origin->id)
+        ->assertSet('selectedStationInfo', $tripData['station'])
+        ->assertSet('selectedStationTrips', $tripData['trips'])
+        ->call('clearStationSelection')
+        ->assertSet('selectedStationId', null)
+        ->assertSet('selectedStationInfo', [])
+        ->assertSet('selectedStationTrips', [])
+        ->set('viewMode', 'map')
+        ->call('setOriginFromMap', $origin->id)
+        ->assertSet('originStationId', $origin->id)
+        ->assertSet('viewMode', 'list')
+        ->set('viewMode', 'map')
+        ->call('setDestinationFromMap', $origin->id)
+        ->assertSet('destinationStationId', $origin->id)
+        ->assertSet('viewMode', 'list')
+        ->call('setMapFrom', 30.0444, 31.2357, 'Cairo')
+        ->call('setMapTo', 31.2001, 29.9187, 'Alexandria')
+        ->assertSet('mapFromLat', 30.0444)
+        ->assertSet('mapToLat', 31.2001)
+        ->call('clearMapRoute')
+        ->assertSet('mapFromLat', null)
+        ->assertSet('mapFromLng', null)
+        ->assertSet('mapFromAddress', '')
+        ->assertSet('mapToLat', null)
+        ->assertSet('mapToLng', null)
+        ->assertSet('mapToAddress', '');
+
+    $component->set('filterVehicleType', 'Coach')
+        ->set('filterTimeOfDay', 'morning')
+        ->set('filterMaxFare', 150)
+        ->set('sortBy', 'price_desc')
+        ->call('resetFilters')
+        ->assertSet('filterVehicleType', '')
+        ->assertSet('filterTimeOfDay', '')
+        ->assertSet('filterMaxFare', null)
+        ->assertSet('sortBy', 'departure');
+});
+
+test('trip result filters apply vehicle, fare and time constraints and expose distinct vehicle types', function (): void {
+    $component = Livewire::test(\Modules\Website\Livewire\BookingSearch::class)
+        ->set('trips', [
+            ['id' => 'a', 'vehicle_type' => 'Coach', 'fare_amount' => 12000, 'scheduled_departure' => '08:30', 'available_seats_count' => 3],
+            ['id' => 'b', 'vehicle_type' => 'Mini Bus', 'fare_amount' => 8000, 'scheduled_departure' => '13:30', 'available_seats_count' => 5],
+            ['id' => 'c', 'vehicle_type' => 'Coach', 'fare_amount' => 9000, 'scheduled_departure' => '18:30', 'available_seats_count' => 2],
+        ]);
+
+    expect($component->instance()->getVehicleTypesProperty())->toBe(['Coach', 'Mini Bus']);
+
+    $component->set('filterVehicleType', 'Coach')
+        ->set('filterMaxFare', 100)
+        ->set('filterTimeOfDay', 'morning')
+        ->set('sortBy', 'price_desc');
+
+    $filtered = $component->instance()->render()->getData()['filteredTrips'];
+
+    expect($filtered)->toHaveCount(1)
+        ->and($filtered[0]['id'])->toBe('a');
+});
