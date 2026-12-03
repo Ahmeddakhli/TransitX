@@ -33,7 +33,7 @@ pest()->extend(TestCase::class)
 function holdFixture(string $tenantId, string $branchId): array
 {
     // Fixtures that create a sellable trip model an operator already reviewed.
-    \\Modules\\Organization\\Models\\Tenant::query()->whereKey($tenantId)->update(['marketplace_status' => 'approved']);
+    \Modules\Organization\Models\Tenant::query()->whereKey($tenantId)->update(['marketplace_status' => 'approved']);
     $country = \Modules\Geography\Models\Country::query()->firstOrCreate(
         ['iso2' => 'EG'],
         ['name' => 'Egypt', 'iso3' => 'EGY', 'is_active' => true],
