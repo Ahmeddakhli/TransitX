@@ -58,6 +58,7 @@ class SendBookingCreatedListener implements ShouldQueue
             // and telling someone their seat is secured when it is not is how
             // they arrive to find it released.
             awaitingPayment: $booking->status !== BookingStatus::Confirmed,
+            awaitingOperatorConfirmation: $booking->operator_confirmation_status === 'pending',
             tenant: (string) $booking->tenant_id,
         ));
     }
