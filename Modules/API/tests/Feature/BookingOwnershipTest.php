@@ -18,6 +18,8 @@ use Modules\Geography\Models\Station;
 use Modules\Operations\Actions\ScheduleTripAction;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
+use Modules\Operations\Models\TripStop;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Actions\ProvisionTenantAction;
 use Modules\Organization\Models\Employee;
 
@@ -263,4 +265,58 @@ it('lets a dispatcher board on the passenger behalf', function (): void {
         ->assertOk();
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Boarded);
+});
+
+it('does not expose inactive intermediate stations in the public API seat map', function (): void {
+    $this->tenant->update([
+        'marketplace_status' => MarketplaceApprovalStatus::Approved,
+    ]);
+
+    $middle = Station::query()->create([
+        'city_id' => City::query()->firstOrFail()->id,
+        'name' => 'Disabled Intermediate Stop',
+        'code' => 'OWN-MID',
+        'type' => 'terminal',
+        'is_active' => true,
+        'sort_order' => 3,
+    ]);
+
+    RouteStop::query()
+        ->where('route_id', $this->trip->route_id)
+        ->where('sequence_order', 2)
+        ->update(['sequence_order' => 3]);
+
+    RouteStop::query()->create([
+        'route_id' => $this->trip->route_id,
+        'station_id' => $middle->id,
+        'sequence_order' => 2,
+        'time_offset_minutes' => 60,
+        'fare_from_origin' => 5000,
+        'pickup_allowed' => true,
+        'dropoff_allowed' => true,
+    ]);
+
+    TripStop::query()
+        ->where('trip_id', $this->trip->id)
+        ->where('sequence_order', 2)
+        ->update(['sequence_order' => 3]);
+
+    TripStop::query()->create([
+        'trip_id' => $this->trip->id,
+        'station_id' => $middle->id,
+        'sequence_order' => 2,
+        'scheduled_arrival' => now()->addDay()->setTime(9, 0),
+        'scheduled_departure' => now()->addDay()->setTime(9, 5),
+        'pickup_allowed' => true,
+        'dropoff_allowed' => true,
+    ]);
+
+    $middle->update(['is_active' => false]);
+
+    $response = $this->actingAs($this->ownerUser, 'sanctum')
+        ->getJson("/api/v1/trips/{$this->trip->id}/seats")
+        ->assertOk();
+
+    $response->assertJsonMissing(['station_id' => $middle->id]);
+    $response->assertJsonFragment(['station_id' => $this->trip->tripStops->firstWhere('sequence_order', 3)->station_id]);
 });
