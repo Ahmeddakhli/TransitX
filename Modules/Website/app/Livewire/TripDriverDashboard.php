@@ -218,7 +218,7 @@ class TripDriverDashboard extends Component
             ->withoutGlobalScope(TenantOwnedScope::class)
             ->where('trip_id', $this->tripId)
             ->whereIn('status', ['pending', 'confirmed', 'boarded', 'completed'])
-            ->groupBy('status', 'payment_method', DB::raw('booked_by IS NOT NULL'))
+            ->groupBy('status', 'payment_method', 'operator_confirmation_status', DB::raw('booked_by IS NOT NULL'))
             ->get([
                 'status',
                 'payment_method',
