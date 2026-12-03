@@ -6,8 +6,12 @@ namespace Modules\Booking\Actions;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 use Modules\Identity\Enums\RoleName;
+use Modules\Booking\Models\Booking;
+use Modules\Notifications\Notifications\PassengerOperatorRefundDecisionNotification;
 use Spatie\Permission\PermissionRegistrar;
 
 class RespondToOperatorRefundAction
@@ -146,6 +150,38 @@ class RespondToOperatorRefundAction
                 ]);
 
             $updated = DB::table('booking_operator_refunds')->where('id', $refund->id)->first();
+
+            if ($updated !== null) {
+                $booking = Booking::withoutGlobalScopes()
+                    ->where('id', $bookingId)
+                    ->where('tenant_id', $tenantId)
+                    ->first();
+
+                if ($booking !== null) {
+                    DB::afterCommit(function () use ($booking, $updated, $newStatus): void {
+                        try {
+                            $passengerUser = $booking->passenger()->with('user')->first()?->user;
+
+                            if ($passengerUser !== null) {
+                                Notification::send($passengerUser, new PassengerOperatorRefundDecisionNotification(
+                                    bookingId: (string) $booking->getKey(),
+                                    referenceNumber: (string) $booking->reference_number,
+                                    amount: (int) $updated->requested_amount,
+                                    currency: (string) $updated->currency,
+                                    decision: $newStatus,
+                                    tenant: (string) $booking->tenant_id,
+                                ));
+                            }
+                        } catch (\\Throwable $exception) {
+                            Log::error('Failed to notify passenger about operator refund decision', [
+                                'booking_id' => $booking->getKey(),
+                                'tenant_id' => $booking->tenant_id,
+                                'error' => $exception->getMessage(),
+                            ]);
+                        }
+                    });
+                }
+            }
 
             return (array) $updated;
         });
