@@ -136,7 +136,8 @@ it('allows authorized operator staff to reply while hiding internal notes from p
 it('prevents passengers from creating internal notes and enforces reasoned support status transitions', function (): void {
     $fixture = tenantBookingFixture('support-status');
     $booking = bookFixtureSeat($fixture);
-    $caseId = openBookingSupportCase($fixture, $booking);
+    $case = createBookingSupportCaseFixture($fixture, $booking);
+    $caseId = (string) $case->getKey();
 
     \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
 
