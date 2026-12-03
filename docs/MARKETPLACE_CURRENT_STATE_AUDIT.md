@@ -149,3 +149,27 @@ Two narrowly scoped workflow corrections were committed to `main`:
 **Verification limitation:** GitHub Actions did not expose a new run for these later commits during this audit, so these workflow changes are committed but not yet verified by a subsequent run. Do not mark CI green until a run on the updated `main` head completes.
 
 **Dependency security follow-up:** do not run blanket `npm audit fix --force` or Composer updates. First capture full advisory details, map each vulnerable package to runtime/build usage, check available patched versions against Laravel 12 / Filament 5 / Vite 7, and update in small lockfile-only increments with the complete test matrix.
+
+
+## 10. Ticket security follow-up — 2026-12-03
+
+A direct read of the current booking and scanning actions confirmed that the boarding QR was still plain Base64-encoded JSON with no integrity signature. The scan action trusted the embedded booking reference. The public confirmation Livewire component also loaded passenger name, email and phone into public component state, and the view rendered all three.
+
+A draft hardening change is isolated in [PR #3](https://github.com/Ahmeddakhli/TransitX/pull/3), branch `security/pilot-ticket-hardening`:
+- New QR payloads carry an HMAC-SHA256 signature based on `APP_KEY`.
+- QR JSON without a valid signature is rejected; manual reference entry remains available for old printed tickets.
+- Passenger name/email/phone are removed from the anonymous confirmation state and markup.
+- Regression tests cover altered QR payloads, unsigned legacy QR rejection, manual reference fallback and PII absence from the public Livewire snapshot.
+
+**Compatibility warning:** previously issued QR images are unsigned and will no longer scan after this change; the printed booking reference remains a manual fallback. Confirm the operator procedure before merging or issuing new tickets. The PR is draft, not merged or deployed, and its tests have not yet run successfully in CI.
+
+## 11. Additional CI findings
+
+The observed run #8 completed with all five jobs failing:
+- Frontend build: missing Composer vendor Filament theme; workflow fix committed to `main`.
+- Browser E2E: app migration ran against PostgreSQL without a PostgreSQL service; SQLite selection occurred only in later steps. Workflow fix committed to `main`.
+- PostgreSQL migration: a migration attempted Redis-backed cache invalidation without Redis. Workflow fix committed to `main`.
+- Quality and coverage: 421 tests failed with `MissingAppKeyException`; the PHPUnit configuration lacked a deterministic test `APP_KEY`. A test-only key was added to the security branch's `phpunit.xml`.
+- Dependency install output: Composer reported 80 security advisories across 21 packages; npm reported 11 vulnerabilities (3 moderate, 6 high, 2 critical).
+
+The workflow and PHPUnit fixes are committed but remain **unverified** until a new run executes against the updated branch. Dependency advisories need package-level triage; no mass upgrades were applied.
