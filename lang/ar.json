@@ -923,5 +923,6 @@
     "Confirm this passenger has got off?": "هل تؤكد نزول هذا الراكب؟",
     "To collect": "مطلوب تحصيله",
     "Scan the QR code to board. Use the separate alighting action when the passenger gets off.": "امسح رمز التذكرة للصعود. استخدم إجراء النزول المنفصل عند نزول الراكب.",
-    "This passenger is already on board": "هذا الراكب صعد بالفعل"
+    "This passenger is already on board": "هذا الراكب صعد بالفعل",
+    "Your booking was cancelled. A refund request has been sent to the operator.": "تم إلغاء حجزك وإرسال طلب استرداد المبلغ إلى شركة النقل."
 }
