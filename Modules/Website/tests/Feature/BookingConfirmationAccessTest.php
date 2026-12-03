@@ -83,10 +83,17 @@ it('does not reveal another passenger ticket through a shared group reference', 
     $second = bookFixtureSeat($secondFixture);
     $groupReference = 'GRP-'.Str::uuid();
 
-    DB::table('bookings')->where('id', $first->id)->update(['group_reference' => $groupReference]);
-    DB::table('bookings')->where('id', $second->id)->update(['group_reference' => $groupReference]);
+    DB::table('bookings')->where('id', $first->id)->update([
+        'group_reference' => $groupReference,
+        'reference_number' => 'TX-OWN-'.Str::random(8),
+    ]);
+    DB::table('bookings')->where('id', $second->id)->update([
+        'group_reference' => $groupReference,
+        'reference_number' => 'TX-OTHER-'.Str::random(8),
+    ]);
 
     $first = Booking::withoutGlobalScopes()->findOrFail($first->id);
+    $second = Booking::withoutGlobalScopes()->findOrFail($second->id);
     $token = app(BookingReceiptCapability::class)->issue($first);
 
     $response = $this->get(route('website.booking.confirmation', [
@@ -96,5 +103,5 @@ it('does not reveal another passenger ticket through a shared group reference', 
     ]))->assertOk();
 
     expect($response->getContent())->toContain($first->reference_number)
-        ->and($response->getContent())->not->toContain($second->id);
+        ->and($response->getContent())->not->toContain($second->reference_number);
 });
