@@ -164,7 +164,16 @@ it('lets the booking owner board their own booking', function (): void {
         ->postJson("/api/v1/bookings/{$this->booking->id}/board")
         ->assertOk();
 
-    expect($this->booking->fresh()->status)->toBe(BookingStatus::Boarded);
+    $boardedAt = $this->booking->fresh()->boarded_at;
+
+    // A retry after the first successful board is idempotent and must not
+    // change the boarded timestamp or advance the state again.
+    $this->actingAs($this->ownerUser, 'sanctum')
+        ->postJson("/api/v1/bookings/{$this->booking->id}/board")
+        ->assertOk();
+
+    expect($this->booking->fresh()->status)->toBe(BookingStatus::Boarded)
+        ->and($this->booking->fresh()->boarded_at->equalTo($boardedAt))->toBeTrue();
 });
 
 // ── Rating ──────────────────────────────────────────────────────────────

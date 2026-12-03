@@ -5,12 +5,22 @@ declare(strict_types=1);
 use App\Models\User;
 use Livewire\Livewire;
 use Modules\Booking\Actions\ScanBoardingPassAction;
+use Modules\Booking\Enums\BoardingIntent;
 use Modules\Booking\Models\Booking;
 use Modules\Website\Livewire\TripDriverDashboard;
 
 function scan(array $fixture, string $code, bool $cash = false): array
 {
     return app(ScanBoardingPassAction::class)->execute($fixture['trip']->id, $code, $cash);
+}
+
+function alight(array $fixture, string $code): array
+{
+    return app(ScanBoardingPassAction::class)->execute(
+        $fixture['trip']->id,
+        $code,
+        intent: BoardingIntent::Alight,
+    );
 }
 
 function payLaterBooking(array $fixture): Booking
@@ -38,7 +48,13 @@ it('boards on the first scan and records the drop-off on the second', function (
     expect(scan($fixture, $booking->qr_code)['outcome'])->toBe(ScanBoardingPassAction::BOARDED)
         ->and($booking->fresh()->boarded_at)->not->toBeNull();
 
-    expect(scan($fixture, $booking->reference_number)['outcome'])->toBe(ScanBoardingPassAction::ALIGHTED)
+    // Duplicate delivery/retry of the boarding scan must never be
+    // interpreted as a passenger getting off.
+    expect(scan($fixture, $booking->reference_number)['outcome'])->toBe(ScanBoardingPassAction::ALREADY_BOARDED)
+        ->and($booking->fresh()->status->value)->toBe('boarded')
+        ->and($booking->fresh()->completed_at)->toBeNull();
+
+    expect(alight($fixture, $booking->reference_number)['outcome'])->toBe(ScanBoardingPassAction::ALIGHTED)
         ->and($booking->fresh()->status->value)->toBe('completed')
         ->and($booking->fresh()->completed_at)->not->toBeNull();
 
@@ -113,10 +129,17 @@ it('lets the assigned driver scan from the console and shows the money', functio
         ->assertSet('scanResult.outcome', 'boarded')
         ->assertSet('summary.boarded', 1);
 
+    $component->call('scan', $paid->reference_number)
+        ->assertSet('scanResult.outcome', 'already_boarded')
+        ->assertSet('summary.boarded', 1);
+
     $component->call('scan', $owed->reference_number, true)
         ->assertSet('scanResult.outcome', 'boarded')
         ->assertSet('summary.due_count', 0)
         ->assertSet('summary.collected_amount', $owed->total_amount);
+
+    $component->call('alight', $paid->reference_number)
+        ->assertSet('scanResult.outcome', 'alighted');
 });
 
 it('does not let another user scan through the console', function (): void {

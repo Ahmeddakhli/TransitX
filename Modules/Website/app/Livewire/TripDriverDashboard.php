@@ -10,6 +10,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Modules\Booking\Actions\ScanBoardingPassAction;
+use Modules\Booking\Enums\BoardingIntent;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Services\TripLocationService;
@@ -271,11 +272,12 @@ class TripDriverDashboard extends Component
      * $cashCollected is only honoured for a pay-on-boarding ticket, after the
      * driver has been shown the amount and confirmed taking it.
      */
-    public function scan(string $code, bool $cashCollected = false): void
+    public function scan(string $code, bool $cashCollected = false, string $intent = 'board'): void
     {
         $this->authorizeDriver();
 
-        $result = app(ScanBoardingPassAction::class)->execute($this->tripId, $code, $cashCollected);
+        $boardingIntent = BoardingIntent::tryFrom($intent) ?? BoardingIntent::Board;
+        $result = app(ScanBoardingPassAction::class)->execute($this->tripId, $code, $cashCollected, $boardingIntent);
         $booking = $result['booking'];
         $passenger = $booking !== null ? $booking->passenger : null;
         $seat = $booking !== null ? $booking->seat : null;
@@ -292,6 +294,15 @@ class TripDriverDashboard extends Component
         ];
 
         $this->loadPassengers();
+    }
+
+    /**
+     * Mark a passenger as having left the vehicle. Alighting is explicit so a
+     * duplicate QR scan/retry can never complete a trip accidentally.
+     */
+    public function alight(string $code): void
+    {
+        $this->scan($code, false, BoardingIntent::Alight->value);
     }
 
     /**

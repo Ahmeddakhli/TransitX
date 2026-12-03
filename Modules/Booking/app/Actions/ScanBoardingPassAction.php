@@ -6,6 +6,7 @@ namespace Modules\Booking\Actions;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\Booking\Enums\BoardingIntent;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
@@ -14,13 +15,15 @@ use Modules\Organization\Models\Scopes\TenantOwnedScope;
 /**
  * The driver scans a ticket at the door.
  *
- * One scan does the next sensible thing for that ticket:
+ * A boarding scan is idempotent:
  *
  *   confirmed            → boarded
  *   pending (pay later)  → refused with the amount due, unless the driver
  *                          confirms the cash was taken, then paid + boarded
- *   boarded              → completed (the passenger got off)
+ *   boarded              → already_boarded (a duplicate scan is never an alight)
  *   anything else        → refused, with the reason
+ *
+ * Alighting is a separate explicit intent from the passenger row action.
  *
  * The code is whatever the camera read off the e-ticket — the base64 JSON the
  * QR carries — or a reference typed by hand when the camera cannot read it.
@@ -38,14 +41,18 @@ class ScanBoardingPassAction
 
     public const NOT_FOUND = 'not_found';
 
+    public const ALREADY_BOARDED = 'already_boarded';
+
     public const ALREADY_COMPLETED = 'already_completed';
+
+    public const NOT_BOARDED = 'not_boarded';
 
     public const NOT_TRAVELLING = 'not_travelling';
 
     /**
      * @return array{outcome: string, booking: Booking|null}
      */
-    public function execute(string $tripId, string $code, bool $cashCollected = false): array
+    public function execute(string $tripId, string $code, bool $cashCollected = false, BoardingIntent $intent = BoardingIntent::Board): array
     {
         $reference = $this->referenceFrom($code);
 
@@ -53,7 +60,7 @@ class ScanBoardingPassAction
             return ['outcome' => self::NOT_FOUND, 'booking' => null];
         }
 
-        return DB::transaction(function () use ($tripId, $reference, $cashCollected): array {
+        return DB::transaction(function () use ($tripId, $reference, $cashCollected, $intent): array {
             // Scoped by trip explicitly: the driver's page has no tenant bound,
             // and the trip id is the authorised boundary. Soft-deleted bookings
             // stay invisible (only the tenant scope is removed).
@@ -72,6 +79,10 @@ class ScanBoardingPassAction
 
             switch ($booking->status) {
                 case BookingStatus::Pending:
+                    if ($intent !== BoardingIntent::Board) {
+                        return ['outcome' => self::NOT_BOARDED, 'booking' => $booking];
+                    }
+
                     if (! $cashCollected) {
                         return ['outcome' => self::PAYMENT_DUE, 'booking' => $booking];
                     }
@@ -97,12 +108,20 @@ class ScanBoardingPassAction
                     return ['outcome' => self::BOARDED, 'booking' => $booking];
 
                 case BookingStatus::Confirmed:
+                    if ($intent === BoardingIntent::Alight) {
+                        return ['outcome' => self::NOT_BOARDED, 'booking' => $booking];
+                    }
+
                     $booking->transitionStatus(BookingStatus::Boarded);
                     $booking->update(['boarded_at' => $now]);
 
                     return ['outcome' => self::BOARDED, 'booking' => $booking];
 
                 case BookingStatus::Boarded:
+                    if ($intent === BoardingIntent::Board) {
+                        return ['outcome' => self::ALREADY_BOARDED, 'booking' => $booking];
+                    }
+
                     $booking->transitionStatus(BookingStatus::Completed);
                     $booking->update(['completed_at' => $now]);
 

@@ -26,10 +26,12 @@
 - **Plan:** Map all wallet, payment gateway, pay-later, refund, tax, commission and webhook paths. Produce a migration/compatibility design and legal/accounting review before coding.
 - **Acceptance:** A sequence diagram and ledger reconciliation demonstrate that TransitX never holds passenger ticket funds in MVP; existing tenant wallet/finance functionality remains intact for non-MVP use; no production payment flow changes without explicit approval.
 
-### P0-05 — Make boarding idempotent and define QR trust
-- **Evidence:** Driver scanner decodes unsigned QR to a booking reference and matches it against the loaded manifest; API authorizes the driver and requires confirmed status. Sequential replay is rejected, but controller check/transition lacks a transaction/row lock.
-- **Plan:** Add atomic state transition/row lock; define whether driver visually verifies passenger/seat or QR becomes a signed booking-bound token. Keep online verification; offline QR is out of MVP.
-- **Acceptance:** Wrong-trip, forged reference, unauthorized driver, duplicate scan and concurrent double-scan tests; at most one successful boarding transition/event is recorded.
+### P0-05 — Make boarding atomic and idempotent
+
+- **Implementation:** draft boarding branch adds a transaction + row lock to API boarding, makes repeat QR scans idempotent (`already_boarded`), and separates explicit passenger alighting from scanning. Pay-on-boarding remains atomic. See `docs/BOARDING_ATOMICITY.md`.
+- **Verification:** feature tests cover duplicate API board, repeated scan, explicit alight, pay-on-boarding, and cross-trip QR rejection. CI pending; not merged/deployed.
+- **QR trust decision:** the online QR contains an identifier, not an auth credential; server authorization is the control (assigned driver/staff/owner + trip-scoped lookup). Signed QR is deferred unless offline or bearer-style validation is introduced; offline QR remains out of scope.
+
 
 ## P1 — Required for a reliable pilot
 
