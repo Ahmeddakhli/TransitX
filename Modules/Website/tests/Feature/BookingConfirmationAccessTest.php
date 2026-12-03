@@ -58,7 +58,9 @@ it('invalidates the previous capability when a receipt token is rotated', functi
     $booking->refresh();
 
     expect($capability->verify($booking, $oldToken))->toBeFalse()
-        ->and($capability->verify($booking, $newToken))->toBeTrue();
+        ->and($capability->verify($booking, $newToken))->toBeTrue()
+        ->and($booking->receipt_token_hash)->toBe(hash('sha256', $newToken))
+        ->and($booking->receipt_token_hash)->not->toBe($newToken);
 });
 
 it('revokes a guest receipt capability', function (): void {
