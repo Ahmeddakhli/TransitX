@@ -2,68 +2,96 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Str;
-use Livewire\Livewire;
-use Modules\Website\Livewire\BookingConfirmation;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Str;
+use Modules\\Booking\\Models\\Booking;
+use Modules\\Booking\\Services\\BookingReceiptCapability;
 
-it('refuses a booking confirmation URL without a valid signature', function (): void {
-    $bookingId = (string) Str::uuid();
-
-    $this->get("/en/booking/confirmation/{$bookingId}")
-        ->assertForbidden();
-});
-
-it('accepts a valid short-lived confirmation capability before loading the booking', function (): void {
-    $bookingId = (string) Str::uuid();
-    $url = URL::temporarySignedRoute(
-        'website.booking.confirmation',
-        now()->addMinutes(5),
-        ['locale' => 'en', 'bookingId' => $bookingId],
-    );
-
-    // A 404 means signature middleware allowed the request and the component
-    // then correctly failed to find this deliberately nonexistent fixture.
-    $this->get($url)->assertNotFound();
-});
-
-it('refuses an expired booking confirmation capability', function (): void {
-    $bookingId = (string) Str::uuid();
-    $url = URL::temporarySignedRoute(
-        'website.booking.confirmation',
-        now()->subMinute(),
-        ['locale' => 'en', 'bookingId' => $bookingId],
-    );
-
-    $this->get($url)->assertForbidden();
-});
-
-it('does not serialize passenger email or phone into the public confirmation snapshot', function (): void {
-    $fixture = tenantBookingFixture('confirmation-pii');
+it('refuses a booking UUID without a guest receipt capability', function (): void {
+    $fixture = tenantBookingFixture('receipt-no-token');
     $booking = bookFixtureSeat($fixture);
 
-    $component = Livewire::test(BookingConfirmation::class, ['bookingId' => $booking->id]);
-    $snapshot = (string) json_encode($component->snapshot);
-
-    expect($component->get('booking'))->not->toHaveKey('passenger_email')
-        ->and($component->get('booking'))->not->toHaveKey('passenger_phone')
-        ->and($snapshot)->not->toContain($fixture['user']->email)
-        ->and($snapshot)->not->toContain($fixture['user']->phone);
+    $this->get("/en/booking/confirmation/{$booking->id}")
+        ->assertNotFound();
 });
 
-it('serves a signed ticket without passenger contact details and with private response headers', function (): void {
-    $fixture = tenantBookingFixture('confirmation-http');
+it('renders a minimal ticket with a valid guest receipt capability', function (): void {
+    $fixture = tenantBookingFixture('receipt-valid');
     $booking = bookFixtureSeat($fixture);
-    $url = URL::temporarySignedRoute(
-        'website.booking.confirmation',
-        now()->addMinutes(5),
-        ['locale' => 'en', 'bookingId' => $booking->id],
-    );
+    $token = app(BookingReceiptCapability::class)->issue($booking);
+    $url = route('website.booking.confirmation', [
+        'locale' => 'en',
+        'bookingId' => $booking->id,
+        'token' => $token,
+    ]);
 
     $response = $this->get($url)->assertOk()
+        ->assertSee($booking->reference_number)
         ->assertDontSee($fixture['user']->email)
         ->assertDontSee($fixture['user']->phone);
 
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($response->headers->get('Referrer-Policy'))->toBe('no-referrer');
+});
+
+it('refuses an expired guest receipt capability', function (): void {
+    $fixture = tenantBookingFixture('receipt-expired');
+    $booking = bookFixtureSeat($fixture);
+    $token = app(BookingReceiptCapability::class)->issue($booking);
+
+    $booking->forceFill(['receipt_token_expires_at' => now()->subMinute()])->save();
+
+    $this->get(route('website.booking.confirmation', [
+        'locale' => 'en',
+        'bookingId' => $booking->id,
+        'token' => $token,
+    ]))->assertNotFound();
+});
+
+it('invalidates the previous capability when a receipt token is rotated', function (): void {
+    $fixture = tenantBookingFixture('receipt-rotation');
+    $booking = bookFixtureSeat($fixture);
+    $capability = app(BookingReceiptCapability::class);
+
+    $oldToken = $capability->issue($booking);
+    $newToken = $capability->issue($booking);
+    $booking->refresh();
+
+    expect($capability->verify($booking, $oldToken))->toBeFalse()
+        ->and($capability->verify($booking, $newToken))->toBeTrue();
+});
+
+it('revokes a guest receipt capability', function (): void {
+    $fixture = tenantBookingFixture('receipt-revocation');
+    $booking = bookFixtureSeat($fixture);
+    $capability = app(BookingReceiptCapability::class);
+    $token = $capability->issue($booking);
+
+    $capability->revoke($booking);
+    $booking->refresh();
+
+    expect($capability->verify($booking, $token))->toBeFalse();
+});
+
+it('does not reveal another passenger ticket through a shared group reference', function (): void {
+    $firstFixture = tenantBookingFixture('receipt-group-first');
+    $secondFixture = tenantBookingFixture('receipt-group-second');
+    $first = bookFixtureSeat($firstFixture);
+    $second = bookFixtureSeat($secondFixture);
+    $groupReference = 'GRP-'.Str::uuid();
+
+    DB::table('bookings')->where('id', $first->id)->update(['group_reference' => $groupReference]);
+    DB::table('bookings')->where('id', $second->id)->update(['group_reference' => $groupReference]);
+
+    $first->refresh();
+    $token = app(BookingReceiptCapability::class)->issue($first);
+
+    $response = $this->get(route('website.booking.confirmation', [
+        'locale' => 'en',
+        'bookingId' => $first->id,
+        'token' => $token,
+    ]))->assertOk();
+
+    expect($response->getContent())->toContain($first->reference_number)
+        ->and($response->getContent())->not->toContain($second->reference_number);
 });
