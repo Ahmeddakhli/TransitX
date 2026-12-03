@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\Passenger;
@@ -45,34 +46,37 @@ class BoardBookingController extends Controller
      */
     public function board(Request $request, string $id): JsonResponse
     {
-        // Cross-tenant access: findOrFail on a tenant-scoped query returns 404,
-        // which is deliberate — a 403 would confirm the booking exists.
-        $booking = Booking::query()->findOrFail($id);
+        return DB::transaction(function () use ($request, $id): JsonResponse {
+            // Lock the row before authorisation/state checks. Two simultaneous
+            // scan requests must not both observe Confirmed and both board it.
+            // Cross-tenant access still returns 404 through the tenant scope.
+            $booking = Booking::query()->lockForUpdate()->findOrFail($id);
 
-        if (! $this->mayBoard($request, $booking)) {
-            return $this->respondError('You are not permitted to board this booking.', 403);
-        }
+            if (! $this->mayBoard($request, $booking)) {
+                return $this->respondError('You are not permitted to board this booking.', 403);
+            }
 
-        if ($booking->status !== BookingStatus::Confirmed) {
-            return $this->respondError(
-                'Only confirmed bookings may be boarded.',
-                422,
-            );
-        }
+            if ($booking->status !== BookingStatus::Confirmed) {
+                return $this->respondError(
+                    'Only confirmed bookings may be boarded.',
+                    422,
+                );
+            }
 
-        $booking->transitionStatus(BookingStatus::Boarded);
-        $booking->update([
-            'boarded_at' => Carbon::now()->toDateTimeString(),
-        ]);
+            $booking->transitionStatus(BookingStatus::Boarded);
+            $booking->update([
+                'boarded_at' => Carbon::now()->toDateTimeString(),
+            ]);
 
-        return $this->respondSuccess([
-            'booking' => [
-                'id' => $booking->id,
-                'reference_number' => $booking->reference_number,
-                'status' => $booking->status->value,
-                'boarded_at' => $booking->boarded_at,
-            ],
-        ], 'Passenger boarded successfully');
+            return $this->respondSuccess([
+                'booking' => [
+                    'id' => $booking->id,
+                    'reference_number' => $booking->reference_number,
+                    'status' => $booking->status->value,
+                    'boarded_at' => $booking->boarded_at,
+                ],
+            ], 'Passenger boarded successfully');
+        });
     }
 
     private function mayBoard(Request $request, Booking $booking): bool
