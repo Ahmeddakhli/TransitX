@@ -1,6 +1,6 @@
 # Operator marketplace publishability
 
-**Status:** implementation design, not yet applied to production data  
+**Status:** partially implemented on draft PR #11; not merged or deployed, and not applied to production data  
 **Scope:** P0-02 — one authoritative rule for whether an operator's supply may be discovered and booked in the public marketplace.
 
 ## Problem observed
@@ -25,19 +25,19 @@ Never infer marketplace approval from a subscription, trial, email verification,
 
 ## Enforcement points
 
-Implement one domain policy and reuse it:
+The current branch implements the core predicate and these enforcement points; finish the remaining review/audit work before closure:
 
-1. `Trip::scopeMarketplacePublishable()` / a dedicated query service applies the approval and operational predicate to public trip discovery.
-2. Website search, today's public trips, map-backed public trip data, and API trip search must all use that same predicate.
-3. Checkout rejects an unpublishable trip before creating holds or exposing checkout details.
-4. `CreateBookingAction` checks the trip's tenant inside the transaction, before seat/hold/payment mutations. This protects API, website, group, and counter entry points that share the action.
+1. `Trip::scopeMarketplacePublishable()` delegates to `Tenant::scopeMarketplacePublishable()` and requires explicit approval plus an operational tenant.
+2. Website search, today's public trips, map-backed public trip data, API trip search/seat maps and AI trip tools now use that predicate on the draft branch.
+3. Website checkout, seat selection and `CreateHoldAction` now use the scope before exposing details or creating holds.
+4. `CreateBookingAction` independently checks the tenant inside the transaction before seat/payment mutations, protecting shared API, website, group and counter calls.
 5. Do not apply the public marketplace scope globally to `Trip`; internal operations dashboards and platform administration need to inspect unapproved supply.
 
 ## Review and audit
 
 - Expose the marketplace status only in the platform-admin tenant resource; never let tenant administrators self-approve.
 - Record every status transition with actor, previous/new status, timestamp, and optional reason. Reuse the existing activity-log infrastructure or a dedicated immutable review event; do not rely only on the mutable tenant row.
-- Default newly provisioned tenants to `pending_review`.
+- Database default sets existing and newly provisioned tenants to `pending_review`; the internal provisioning action does not auto-approve.
 - Approval requires an explicit platform-admin action. A trial or active subscription does not auto-approve.
 - Rejection/suspension immediately removes trips from public discovery and blocks new bookings; existing bookings remain visible to their owners and operations staff.
 
