@@ -4,30 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Booking\Actions;
 
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Models\PaymentInstallment;
 use Modules\Organization\Models\Scopes\TenantOwnedScope;
 
-/**
- * The driver scans a ticket at the door.
- *
- * One scan does the next sensible thing for that ticket:
- *
- *   confirmed            → boarded
- *   pending (pay later)  → refused with the amount due, unless the driver
- *                          confirms the cash was taken, then paid + boarded
- *   boarded              → completed (the passenger got off)
- *   anything else        → refused, with the reason
- *
- * The code is whatever the camera read off the e-ticket — the base64 JSON the
- * QR carries — or a reference typed by hand when the camera cannot read it.
- * Only the booking reference is trusted from it; the trip is always the one the
- * caller passes in, which the caller has already authorised the driver for. A
- * ticket for another trip is "not on this trip", never boarded.
- */
 class ScanBoardingPassAction
 {
     public const BOARDED = 'boarded';
@@ -40,25 +25,31 @@ class ScanBoardingPassAction
 
     public const NOT_FOUND = 'not_found';
 
+    public const ALREADY_BOARDED = 'already_boarded';
+
     public const ALREADY_COMPLETED = 'already_completed';
 
     public const NOT_TRAVELLING = 'not_travelling';
 
     /**
+     * A QR/manual ticket check boards once. Alighting is a separate explicit
+     * action and can never be inferred from replaying the same scan.
+     *
      * @return array{outcome: string, booking: Booking|null}
      */
-    public function execute(string $tripId, string $code, bool $cashCollected = false): array
-    {
+    public function execute(
+        string $tripId,
+        string $code,
+        bool $cashCollected = false,
+        ?User $actor = null,
+    ): array {
         $reference = $this->referenceFrom($code);
 
         if ($reference === null) {
             return ['outcome' => self::NOT_FOUND, 'booking' => null];
         }
 
-        return DB::transaction(function () use ($tripId, $reference, $cashCollected): array {
-            // Scoped by trip explicitly: the driver's page has no tenant bound,
-            // and the trip id is the authorised boundary. Soft-deleted bookings
-            // stay invisible (only the tenant scope is removed).
+        return DB::transaction(function () use ($tripId, $reference, $cashCollected, $actor): array {
             $booking = Booking::query()
                 ->withoutGlobalScope(TenantOwnedScope::class)
                 ->where('trip_id', $tripId)
@@ -72,66 +63,137 @@ class ScanBoardingPassAction
 
             $now = Carbon::now()->toDateTimeString();
 
-            switch ($booking->status) {
-                case BookingStatus::Pending:
-                    // A marketplace request must be accepted by the operator
-                    // before a driver can collect cash or board the passenger.
-                    if ($booking->confirmation_mode === 'operator'
-                        && $booking->operator_confirmation_status !== 'accepted') {
-                        return ['outcome' => self::OPERATOR_CONFIRMATION_PENDING, 'booking' => $booking];
-                    }
+            if ($booking->status === BookingStatus::Pending) {
+                if ($booking->confirmation_mode === 'operator'
+                    && $booking->operator_confirmation_status !== 'accepted') {
+                    return ['outcome' => self::OPERATOR_CONFIRMATION_PENDING, 'booking' => $booking];
+                }
 
+                if (! $cashCollected) {
+                    return ['outcome' => self::PAYMENT_DUE, 'booking' => $booking];
+                }
+
+                $this->collectCash($booking, $actor);
+
+                $booking->transitionStatus(BookingStatus::Confirmed);
+                $booking->update(['pay_later_expires_at' => null]);
+
+                BookingConfirmed::dispatch(
+                    bookingId: $booking->id,
+                    tenantId: $booking->tenant_id,
+                    tripId: $booking->trip_id,
+                    passengerId: $booking->passenger_id,
+                    seatId: $booking->seat_id,
+                    referenceNumber: (string) $booking->reference_number,
+                );
+            } elseif ($booking->status === BookingStatus::Confirmed) {
+                if ($booking->payment_method === 'operator_cash'
+                    && $booking->payment_collection_status !== 'paid') {
                     if (! $cashCollected) {
                         return ['outcome' => self::PAYMENT_DUE, 'booking' => $booking];
                     }
 
-                    $booking->transitionStatus(BookingStatus::Confirmed);
-                    $booking->update([
-                        'paid_amount' => $booking->total_amount,
-                        'pay_later_expires_at' => null,
-                    ]);
-
-                    BookingConfirmed::dispatch(
-                        bookingId: $booking->id,
-                        tenantId: $booking->tenant_id,
-                        tripId: $booking->trip_id,
-                        passengerId: $booking->passenger_id,
-                        seatId: $booking->seat_id,
-                        referenceNumber: (string) $booking->reference_number,
-                    );
-
-                    $booking->transitionStatus(BookingStatus::Boarded);
-                    $booking->update(['boarded_at' => $now]);
-
-                    return ['outcome' => self::BOARDED, 'booking' => $booking];
-
-                case BookingStatus::Confirmed:
-                    $booking->transitionStatus(BookingStatus::Boarded);
-                    $booking->update(['boarded_at' => $now]);
-
-                    return ['outcome' => self::BOARDED, 'booking' => $booking];
-
-                case BookingStatus::Boarded:
-                    $booking->transitionStatus(BookingStatus::Completed);
-                    $booking->update(['completed_at' => $now]);
-
-                    return ['outcome' => self::ALIGHTED, 'booking' => $booking];
-
-                case BookingStatus::Completed:
-                    return ['outcome' => self::ALREADY_COMPLETED, 'booking' => $booking];
-
-                default:
-                    return ['outcome' => self::NOT_TRAVELLING, 'booking' => $booking];
+                    $this->assertAssignedDriver($booking, $actor);
+                    $this->collectCash($booking, $actor);
+                }
+            } elseif ($booking->status === BookingStatus::Boarded) {
+                return ['outcome' => self::ALREADY_BOARDED, 'booking' => $booking];
+            } elseif ($booking->status === BookingStatus::Completed) {
+                return ['outcome' => self::ALREADY_COMPLETED, 'booking' => $booking];
+            } else {
+                return ['outcome' => self::NOT_TRAVELLING, 'booking' => $booking];
             }
+
+            $booking->transitionStatus(BookingStatus::Boarded);
+            $booking->update(['boarded_at' => $now]);
+
+            return ['outcome' => self::BOARDED, 'booking' => $booking];
         });
     }
 
     /**
-     * The booking reference inside a scanned or typed code.
+     * Alighting is a distinct action initiated by the driver from the passenger
+     * manifest; it is never triggered by a second identical scan.
      *
-     * Accepts the e-ticket QR (base64 of `{"ref": …}`), the raw JSON, or the
-     * bare reference ("TX-BK-20261008-0001").
+     * @return array{outcome: string, booking: Booking|null}
      */
+    public function alight(string $tripId, string $bookingId): array
+    {
+        return DB::transaction(function () use ($tripId, $bookingId): array {
+            $booking = Booking::query()
+                ->withoutGlobalScope(TenantOwnedScope::class)
+                ->where('trip_id', $tripId)
+                ->whereKey($bookingId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($booking === null) {
+                return ['outcome' => self::NOT_FOUND, 'booking' => null];
+            }
+
+            if ($booking->status === BookingStatus::Completed) {
+                return ['outcome' => self::ALREADY_COMPLETED, 'booking' => $booking];
+            }
+
+            if ($booking->status !== BookingStatus::Boarded) {
+                return ['outcome' => self::NOT_TRAVELLING, 'booking' => $booking];
+            }
+
+            $booking->transitionStatus(BookingStatus::Completed);
+            $booking->update(['completed_at' => Carbon::now()->toDateTimeString()]);
+
+            return ['outcome' => self::ALIGHTED, 'booking' => $booking];
+        });
+    }
+
+    private function assertAssignedDriver(Booking $booking, ?User $actor): void
+    {
+        if ($actor === null || $actor->driverId() === null
+            || $booking->trip?->driver_id !== $actor->driverId()) {
+            abort(403, 'Only the assigned driver may collect operator cash while boarding.');
+        }
+    }
+
+    private function collectCash(Booking $booking, ?User $actor): void
+    {
+        if ($booking->payment_method === 'operator_cash') {
+            $this->assertAssignedDriver($booking, $actor);
+        }
+
+        $amount = max(0, $booking->total_amount - $booking->paid_amount);
+
+        if ($amount === 0) {
+            return;
+        }
+
+        $idempotencyKey = 'boarding-cash:' . $booking->id;
+        $existing = PaymentInstallment::query()
+            ->where('idempotency_key', $idempotencyKey)
+            ->first();
+
+        if ($existing !== null) {
+            if ($existing->booking_id !== $booking->id || $existing->amount !== $amount) {
+                throw new \DomainException('The boarding cash receipt does not match the outstanding balance.');
+            }
+        } else {
+            PaymentInstallment::query()->create([
+                'booking_id' => $booking->id,
+                'amount' => $amount,
+                'method' => 'cash',
+                'received_by' => $actor?->getKey(),
+                'idempotency_key' => $idempotencyKey,
+            ]);
+        }
+
+        $booking->paid_amount = $booking->total_amount;
+
+        if ($booking->payment_method === 'operator_cash') {
+            $booking->payment_collection_status = 'paid';
+        }
+
+        $booking->save();
+    }
+
     private function referenceFrom(string $code): ?string
     {
         $code = trim($code);
