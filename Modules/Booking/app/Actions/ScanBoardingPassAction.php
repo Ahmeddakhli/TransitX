@@ -56,8 +56,8 @@ class ScanBoardingPassAction
             return ['outcome' => self::NOT_FOUND, 'booking' => null];
         }
 
-        if ($manualReference && $actor === null) {
-            abort(403, 'Manual ticket lookup requires an authenticated assigned driver.');
+        if ($actor === null) {
+            abort(403, 'Boarding requires an authenticated assigned driver.');
         }
 
         return DB::transaction(function () use ($tripId, $reference, $cashCollected, $actor, $manualReference, $credential): array {
@@ -73,6 +73,8 @@ class ScanBoardingPassAction
                 return ['outcome' => self::NOT_FOUND, 'booking' => null];
             }
 
+            $this->assertAssignedDriver($booking, $actor);
+
             if ($credential !== null && ! $this->qrCredential->verifyForBooking($code, $booking)) {
                 return ['outcome' => self::NOT_FOUND, 'booking' => null];
             }
@@ -83,7 +85,6 @@ class ScanBoardingPassAction
             }
 
             if ($manualReference) {
-                $this->assertAssignedDriver($booking, $actor);
                 DB::table('booking_manual_boarding_logs')->insert([
                     'id' => (string) str()->uuid(),
                     'booking_id' => $booking->id,
@@ -151,9 +152,13 @@ class ScanBoardingPassAction
      *
      * @return array{outcome: string, booking: Booking|null}
      */
-    public function alight(string $tripId, string $bookingId): array
+    public function alight(string $tripId, string $bookingId, ?User $actor = null): array
     {
-        return DB::transaction(function () use ($tripId, $bookingId): array {
+        if ($actor === null) {
+            abort(403, 'Alighting requires an authenticated assigned driver.');
+        }
+
+        return DB::transaction(function () use ($tripId, $bookingId, $actor): array {
             /** @var Booking|null $booking */
             $booking = Booking::query()
                 ->withoutGlobalScope(TenantOwnedScope::class)
@@ -165,6 +170,8 @@ class ScanBoardingPassAction
             if ($booking === null) {
                 return ['outcome' => self::NOT_FOUND, 'booking' => null];
             }
+
+            $this->assertAssignedDriver($booking, $actor);
 
             if ($booking->status === BookingStatus::Completed) {
                 return ['outcome' => self::ALREADY_COMPLETED, 'booking' => $booking];
