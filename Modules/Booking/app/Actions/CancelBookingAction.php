@@ -7,11 +7,17 @@ namespace Modules\Booking\Actions;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Enums\OperatorConfirmationStatus;
 use Modules\Booking\Events\BookingRefunded;
 use Modules\Booking\Models\Booking;
+use Modules\Identity\Enums\RoleName;
+use Modules\Notifications\Notifications\OperatorRefundRequestedNotification;
+use Modules\Notifications\Notifications\PassengerOperatorRefundRequestedNotification;
+use Modules\Organization\Models\Employee;
+use Spatie\Permission\PermissionRegistrar;
 use Modules\Finance\Actions\RefundPaymentAction;
 use Modules\Finance\Enums\PaymentStatus;
 use Modules\Finance\Models\Payment;
@@ -222,6 +228,8 @@ class CancelBookingAction
 
                 $booking->payment_collection_status = 'refund_requested';
                 $booking->save();
+
+                $this->notifyOperatorRefundRequestedAfterCommit($booking);
             }
 
             // ── Provider refund for non-wallet payments ──────────────
@@ -230,6 +238,63 @@ class CancelBookingAction
             }
 
             return $booking->fresh() ?? $booking;
+        });
+    }
+
+    /**
+     * Notify the passenger and the owning operator only after the refund
+     * request is committed. A notification failure must never undo a
+     * cancellation whose seat has already been released.
+     */
+    private function notifyOperatorRefundRequestedAfterCommit(Booking $booking): void
+    {
+        DB::afterCommit(function () use ($booking): void {
+            try {
+                $passengerUser = $booking->passenger()->with('user')->first()?->user;
+
+                if ($passengerUser !== null) {
+                    Notification::send($passengerUser, new PassengerOperatorRefundRequestedNotification(
+                        bookingId: (string) $booking->getKey(),
+                        referenceNumber: (string) $booking->reference_number,
+                        amount: (int) $booking->paid_amount,
+                        currency: (string) $booking->currency,
+                        tenant: (string) $booking->tenant_id,
+                    ));
+                }
+
+                $registrar = app(PermissionRegistrar::class);
+                $previousTeamId = $registrar->getPermissionsTeamId();
+
+                try {
+                    $registrar->setPermissionsTeamId($booking->tenant_id);
+                    $operatorRecipients = Employee::withoutGlobalScopes()
+                        ->where('tenant_id', $booking->tenant_id)
+                        ->with('user')
+                        ->get()
+                        ->map(fn (Employee $employee): ?User => $employee->user)
+                        ->filter(fn (?User $employeeUser): bool => $employeeUser !== null
+                            && RoleName::isCounterStaff($employeeUser))
+                        ->values();
+                } finally {
+                    $registrar->setPermissionsTeamId($previousTeamId);
+                }
+
+                if ($operatorRecipients->isNotEmpty()) {
+                    Notification::send($operatorRecipients, new OperatorRefundRequestedNotification(
+                        bookingId: (string) $booking->getKey(),
+                        referenceNumber: (string) $booking->reference_number,
+                        amount: (int) $booking->paid_amount,
+                        currency: (string) $booking->currency,
+                        tenant: (string) $booking->tenant_id,
+                    ));
+                }
+            } catch (\Throwable $exception) {
+                Log::error('Failed to notify parties about operator refund request', [
+                    'booking_id' => $booking->getKey(),
+                    'tenant_id' => $booking->tenant_id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         });
     }
 
