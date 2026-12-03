@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Illuminate\\Support\\Facades\\Artisan;
-use Illuminate\\Support\\Facades\\Event;
-use Illuminate\\Support\\Str;
-use Modules\\Operations\\Enums\\TripStatus;
-use Modules\\Operations\\Events\\TripLocationUpdated;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
+use Modules\Operations\Enums\TripStatus;
+use Modules\Operations\Events\TripLocationUpdated;
 
 test('tracking simulator advances a scheduled trip and broadcasts interpolated and final positions', function (): void {
     $fixture = tenantBookingFixture('track-sim');

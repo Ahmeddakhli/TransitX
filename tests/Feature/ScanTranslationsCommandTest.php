@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-use App\\Console\\Commands\\ScanTranslations;
-use App\\Models\\Language;
-use App\\Models\\Translation;
-use Illuminate\\Console\\OutputStyle;
-use Illuminate\\Support\\Facades\\File;
-use Symfony\\Component\\Console\\Input\\ArrayInput;
-use Symfony\\Component\\Console\\Output\\BufferedOutput;
+use App\Console\Commands\ScanTranslations;
+use App\Models\Language;
+use App\Models\Translation;
+use Illuminate\Support\Facades\File;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 function scannerCommandForDirectory(string $directory): ScanTranslations
 {
