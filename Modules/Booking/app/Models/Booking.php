@@ -48,8 +48,15 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $pay_later_expires_at
  * @property string|null $boarded_at
  * @property string|null $completed_at
- * @property string|null $cancelled_at
+ * @property \\Illuminate\\Support\\Carbon|null $cancelled_at
  * @property string|null $cancellation_reason
+ * @property string $confirmation_mode
+ * @property string|null $operator_confirmation_status
+ * @property \\Illuminate\\Support\\Carbon|null $operator_confirmation_due_at
+ * @property \\Illuminate\\Support\\Carbon|null $operator_responded_at
+ * @property string|null $operator_responded_by
+ * @property string|null $operator_response_reason
+ * @property string $payment_collection_status
  */
 class Booking extends BaseModel
 {
