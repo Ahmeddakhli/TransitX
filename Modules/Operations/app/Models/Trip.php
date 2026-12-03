@@ -32,7 +32,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property \Carbon\Carbon $scheduled_arrival
  * @property \Carbon\Carbon|null $actual_departure
  * @property \Carbon\Carbon|null $actual_arrival
- * @property TripStatus $status
+ * @property \Modules\Operations\Enums\TripStatus $status
  * @property string|null $cancellation_reason
  * @property \Carbon\Carbon|null $cancelled_at
  * @property string|null $trip_template_id
