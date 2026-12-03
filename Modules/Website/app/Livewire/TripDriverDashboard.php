@@ -337,8 +337,10 @@ class TripDriverDashboard extends Component
             'outcome' => $result['outcome'],
             'code' => '',
             'reference' => $booking !== null ? (string) $booking->reference_number : '',
-            'name' => $booking?->passenger?->user?->name ?? '',
-            'seat' => $booking?->seat?->label ?? '',
+            'name' => $booking !== null && $booking->passenger !== null && $booking->passenger->user !== null
+                ? $booking->passenger->user->name
+                : '',
+            'seat' => $booking !== null && $booking->seat !== null ? $booking->seat->label : '',
             'amount_due' => 0,
         ];
 
