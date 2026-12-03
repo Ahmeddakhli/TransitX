@@ -109,6 +109,10 @@ class BookingPaymentController extends Controller
                     throw new \DomainException("Amount must not exceed the remaining {$remaining} piastres.");
                 }
 
+                if ($isMarketplaceCash && $amount !== $remaining) {
+                    throw new \DomainException('Marketplace operator cash must settle the full remaining ticket amount.');
+                }
+
                 $installment = PaymentInstallment::query()->create([
                     'booking_id' => $booking->id,
                     'amount' => $amount,
