@@ -44,7 +44,7 @@ it('only includes explicitly approved and operational operators in public trip q
         'trial_ends_at' => now()->subDay()->toDateString(),
     ]);
 
-    $visibleIds = Trip::query()->marketplacePublishable()->pluck('id')->all();
+    $visibleIds = Trip::withoutGlobalScopes()->marketplacePublishable()->pluck('id')->all();
 
     expect($visibleIds)
         ->toContain($approved['trip']->id)
