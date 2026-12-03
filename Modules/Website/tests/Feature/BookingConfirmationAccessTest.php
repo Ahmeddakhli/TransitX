@@ -96,5 +96,5 @@ it('does not reveal another passenger ticket through a shared group reference', 
     ]))->assertOk();
 
     expect($response->getContent())->toContain($first->reference_number)
-        ->and($response->getContent())->not->toContain($second->reference_number);
+        ->and($response->getContent())->not->toContain($second->id);
 });
