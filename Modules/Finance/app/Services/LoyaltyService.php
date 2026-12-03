@@ -156,15 +156,17 @@ class LoyaltyService
             // Serialize redemption attempts for the same passenger so two
             // concurrent requests cannot spend the same points twice.
             $lockedPassenger = Passenger::query()
+                ->whereKey($passenger->getKey())
                 ->lockForUpdate()
-                ->findOrFail($passenger->getKey());
+                ->firstOrFail();
 
             // Re-read the reward under a row lock. Never trust the Livewire
             // model instance: it may be stale or may represent an inactive
             // reward that is no longer eligible for redemption.
             $lockedReward = LoyaltyReward::query()
+                ->whereKey($reward->getKey())
                 ->lockForUpdate()
-                ->find($reward->getKey());
+                ->first();
 
             if ($lockedReward === null || ! $lockedReward->is_active) {
                 return [
