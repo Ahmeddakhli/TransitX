@@ -127,6 +127,14 @@ function tenantBookingFixture(string $slug): array
     $tenant = $provisioned['tenant'];
     $branch = $provisioned['branch'];
 
+    // Booking fixtures represent operators explicitly approved for marketplace
+    // tests; provisioning itself remains pending_review by default.
+    $tenant->update([
+        'marketplace_status' => \\Modules\\Organization\\Enums\\MarketplaceApprovalStatus::Approved,
+    ]);
+
+    $stationCodeSuffix = substr($slug, 0, 12).strtoupper(substr(hash('sha256', $slug), 0, 4));
+
     $country = \Modules\Geography\Models\Country::query()->firstOrCreate(
         ['iso2' => 'EG'],
         ['name' => 'Egypt', 'iso3' => 'EGY', 'is_active' => true, 'sort_order' => 1],
@@ -141,11 +149,11 @@ function tenantBookingFixture(string $slug): array
     );
 
     $origin = \Modules\Geography\Models\Station::query()->create([
-        'city_id' => $city->id, 'name' => "Origin {$slug}", 'code' => "ORG-{$slug}",
+        'city_id' => $city->id, 'name' => "Origin {$slug}", 'code' => "ORG-{$stationCodeSuffix}",
         'type' => 'terminal', 'is_active' => true, 'sort_order' => 1,
     ]);
     $dest = \Modules\Geography\Models\Station::query()->create([
-        'city_id' => $city->id, 'name' => "Dest {$slug}", 'code' => "DST-{$slug}",
+        'city_id' => $city->id, 'name' => "Dest {$slug}", 'code' => "DST-{$stationCodeSuffix}",
         'type' => 'terminal', 'is_active' => true, 'sort_order' => 2,
     ]);
 
