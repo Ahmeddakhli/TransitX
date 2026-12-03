@@ -913,5 +913,7 @@
     "Your booking request was updated": "تم تحديث حالة طلب الحجز",
     "The operator rejected booking :ref.": "رفضت شركة النقل الحجز :ref.",
     "The operator did not respond in time to booking :ref.": "لم ترد شركة النقل في الوقت المحدد على الحجز :ref.",
-    "The status of booking :ref has changed.": "تم تغيير حالة الحجز :ref."
+    "The status of booking :ref has changed.": "تم تغيير حالة الحجز :ref.",
+    "Pay the operator directly at the station or on boarding.": "ادفع لشركة النقل مباشرةً في المحطة أو عند الصعود.",
+    "Amount payable to operator: :amount": "المبلغ المستحق لشركة النقل: :amount"
 }
