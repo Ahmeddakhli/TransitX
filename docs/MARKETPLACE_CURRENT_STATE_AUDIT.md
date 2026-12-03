@@ -57,9 +57,9 @@ Existing tenant provisioning is an internal platform-admin/company setup flow. T
 
 The existing system manages seats internally and supports seat holds. The marketplace model allows instant confirmation only when reliable inventory evidence exists. For operators who also sell through counters, phone/WhatsApp, or other platforms, TransitX cannot promise no double-selling without an authoritative sync or a deliberately reserved allocation. The product must support a pending/manual path for these operators.
 
-### C-04 — Public tracking privacy
+### C-04 — Tracking privacy (historical finding; current code appears remediated)
 
-The 2026-09-19 security report identifies unauthenticated live-location access and anonymous booking-confirmation PII as business-decision findings. The approved marketplace MVP does not require public live tracking. These surfaces should be disabled or access-restricted for pilot unless a documented privacy decision and security review explicitly accepts the risk.
+The 2026-09-19 security report described unauthenticated live-location access. Current-head inspection on 2026-12-03 found `routes/api/v1/locations.php` protected by `auth:sanctum`; `TripLocationController` delegates access to `TripLocationAccess`, which requires a relationship to the trip; and the website tracking page is inside the authenticated route group and repeats the same access check. The old unauthenticated-read finding therefore appears remediated in current code, pending current CI/regression verification. The separate anonymous booking-confirmation PII exposure remains open and pilot-blocking.
 
 ### C-05 — QR integrity
 
@@ -75,7 +75,7 @@ The 2026-09-19 readiness report listed these production blockers:
 3. Maps/geocoding/routing defaulted to public demo services unsuitable for production.
 4. Horizon allow-list was empty, preventing queue visibility.
 
-The same report documented unauthenticated public live-location access and UTC reporting without a per-tenant timezone. The security report also listed anonymous booking-confirmation PII as requiring a business decision.
+The 2026-09-19 report documented unauthenticated live-location access and UTC reporting without a per-tenant timezone. Current route/controller inspection indicates the live-location access issue has since been addressed with authentication and a shared trip-access policy; this needs regression confirmation. The anonymous booking-confirmation PII exposure remains visible in current code.
 
 **Pilot gate:** verify current deployment configuration and environment, close or explicitly accept security findings, verify QR integrity, and demonstrate queue/expiry behavior in the actual deployment. Do not rely on historical green test counts as proof of current readiness.
 
@@ -339,4 +339,27 @@ Commit `0836ced526cd4250210e15190473d15b5de98c1f` adds Node setup,
 before their tests. The update was committed to `main`; workflow run #29
 (`47012044100`) was queued at inspection time. This is another
 **pending-verification** correction, not a green CI claim.
+
+
+
+## 15. Live-location security — historical finding reconciled against current code
+
+The earlier readiness report was not current enough to establish that live
+location remained unauthenticated. Current source inspection found:
+
+- `routes/api/v1/locations.php` applies `auth:sanctum` to read/share/unshare.
+- `TripLocationController::index()` calls
+  `TripLocationAccess::canView()` and returns 404 for unauthorized callers.
+- `TripLocationAccess` centralizes the rule for REST, Livewire and broadcast
+  access; passengers need a travelling booking on the trip, drivers must be
+  assigned, and operational staff/platform admins have explicit paths.
+- The website `/tracking/{tripId}` route is inside the authenticated group,
+  and `TripTracking::mount()` independently calls the same access service.
+
+**Revised status:** the historical anonymous live-location read finding
+appears **implemented/remediated in current source**, not an open blocker on
+the evidence inspected. Do not disable this feature solely because of the
+stale report. Confirm the current access regression tests in the pending CI
+run. This does not resolve the separate anonymous booking-confirmation page,
+which still exposes passenger contact details.
 
