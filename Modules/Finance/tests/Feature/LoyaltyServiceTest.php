@@ -179,5 +179,10 @@ it('lists only active in-date rewards with remaining stock in points order', fun
     createLoyaltyRewardFixture(['ends_at' => now()->subDay()]);
     createLoyaltyRewardFixture(['stock' => 1, 'claimed_count' => 1]);
 
-    expect($service->getAvailableRewards())->toEqual([$earlier, $later]);
+    $availableRewardIds = array_map(
+        static fn (\Modules\Finance\Models\LoyaltyReward $reward): string => (string) $reward->getKey(),
+        $service->getAvailableRewards(),
+    );
+
+    expect($availableRewardIds)->toBe([(string) $earlier->getKey(), (string) $later->getKey()]);
 });
