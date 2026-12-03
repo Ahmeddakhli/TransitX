@@ -125,3 +125,21 @@ it('allows a suspended operator to be re-approved after a successful review', fu
 
     expect($approved->isMarketplacePublishable())->toBeTrue();
 });
+
+
+it('returns a rejected operator to pending review without granting public access', function (): void {
+    $fixture = tenantBookingFixture('review-resubmit-pending');
+    $fixture['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::Rejected]);
+    $admin = marketplacePlatformAdmin();
+    $this->actingAs($admin);
+
+    $pending = app(ReviewMarketplaceOperatorAction::class)->execute(
+        tenantId: $fixture['tenant']->id,
+        actor: $admin,
+        nextStatus: MarketplaceApprovalStatus::PendingReview,
+        reason: 'Operator submitted revised documents.',
+    );
+
+    expect($pending->marketplace_status)->toBe(MarketplaceApprovalStatus::PendingReview)
+        ->and($pending->isMarketplacePublishable())->toBeFalse();
+});
