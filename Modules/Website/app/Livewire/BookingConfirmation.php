@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Website\Livewire;
 
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -31,6 +32,8 @@ class BookingConfirmation extends Component
 
     public function mount(string $bookingId): void
     {
+        abort_unless(Str::isUuid($bookingId), 404);
+
         $this->bookingId = $bookingId;
 
         // The booking UUID identifies a row; only the separate 256-bit
