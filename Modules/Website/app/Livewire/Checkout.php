@@ -412,11 +412,29 @@ class Checkout extends Component
             }
         }
 
-        $returnTripModel = Trip::query()->marketplacePublishable()->with(['route', 'vehicle.seats'])->find($returnTripId);
+        $returnTripModel = Trip::query()->marketplacePublishable()
+            ->with(['route', 'vehicle.seats', 'tripStops.station'])
+            ->find($returnTripId);
 
         if ($returnTripModel === null || empty($this->returnSeatIds)) {
             return;
         }
+
+        $returnPickup = $returnTripModel->tripStops->firstWhere('id', $this->returnPickupStopId);
+        $returnDropoff = $returnTripModel->tripStops->firstWhere('id', $this->returnDropoffStopId);
+
+        abort_unless(
+            $returnPickup !== null
+                && $returnDropoff !== null
+                && $returnPickup->sequence_order === $this->returnFromSequence
+                && $returnDropoff->sequence_order === $this->returnToSequence
+                && $this->returnToSequence > $this->returnFromSequence
+                && $returnPickup->pickup_allowed
+                && $returnDropoff->dropoff_allowed
+                && $returnPickup->station?->is_active
+                && $returnDropoff->station?->is_active,
+            404,
+        );
 
         $this->returnTripData = [
             'id' => $returnTripModel->id,
