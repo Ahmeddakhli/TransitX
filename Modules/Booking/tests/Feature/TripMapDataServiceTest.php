@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use Modules\Booking\Services\TripMapDataService;
-use Modules\Geography\Models\Station;
-use Modules\Operations\Models\Trip;
 
 it('returns only active coordinate stations that originate approved trips on the requested date', function (): void {
     $fixture = tenantBookingFixture('mapcounts');
