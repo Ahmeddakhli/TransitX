@@ -234,7 +234,7 @@ it('does not let another user scan through the console', function (): void {
 });
 
 it('rejects unsigned operator cash QR payloads and accepts only the signed booking credential', function (): void {
-    $fixture = tenantBookingFixture('signed-operator-qr');
+    $fixture = tenantBookingFixture('signedqr');
     $booking = app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
         tripId: $fixture['trip']->id,
         passengerId: $fixture['passenger']->id,
@@ -272,7 +272,7 @@ it('rejects unsigned operator cash QR payloads and accepts only the signed booki
 });
 
 it('records an audit entry when a driver manually confirms a typed reference', function (): void {
-    $fixture = tenantBookingFixture('manual-reference-audit');
+    $fixture = tenantBookingFixture('manualqr');
     $booking = bookFixtureSeat($fixture);
 
     expect(scan($fixture, $booking->reference_number)['outcome'])->toBe(ScanBoardingPassAction::BOARDED)
@@ -295,7 +295,7 @@ it('rejects a revoked signed QR credential', function (): void {
 });
 
 it('rejects unsigned legacy QR payloads for newly issued wallet tickets', function (): void {
-    $fixture = tenantBookingFixture('unsigned-new-wallet-qr');
+    $fixture = tenantBookingFixture('unsignedqr');
     $booking = bookFixtureSeat($fixture);
     $unsigned = base64_encode((string) json_encode(['ref' => $booking->reference_number]));
 
@@ -305,7 +305,7 @@ it('rejects unsigned legacy QR payloads for newly issued wallet tickets', functi
 });
 
 it('refuses direct board and alight actions from a user who is not the assigned driver', function (): void {
-    $fixture = tenantBookingFixture('wrong-driver-action');
+    $fixture = tenantBookingFixture('driverauth');
     $booking = bookFixtureSeat($fixture);
     $intruder = User::query()->create([
         'name' => 'Unassigned User',
