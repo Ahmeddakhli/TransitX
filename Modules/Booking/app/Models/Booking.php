@@ -130,6 +130,8 @@ class Booking extends BaseModel
             'status' => BookingStatus::class,
             'pay_later_expires_at' => 'datetime',
             'receipt_token_expires_at' => 'datetime',
+            'qr_issued_at' => 'datetime',
+            'qr_revoked_at' => 'datetime',
             'operator_confirmation_due_at' => 'datetime',
             'operator_responded_at' => 'datetime',
             'boarded_at' => 'datetime',
