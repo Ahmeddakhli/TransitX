@@ -10,6 +10,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
+use Modules\Organization\Models\Scopes\TenantOwnedScope;
 
 class CancelExpiredPayLaterJob implements ShouldQueue
 {
@@ -32,7 +33,7 @@ class CancelExpiredPayLaterJob implements ShouldQueue
      */
     public function handle(): void
     {
-        Booking::withoutGlobalScopes()
+        Booking::query()->withoutGlobalScope(TenantOwnedScope::class)
             ->where('payment_method', 'pay_later')
             ->where('status', BookingStatus::Pending)
             ->where('pay_later_expires_at', '<=', Carbon::now())
