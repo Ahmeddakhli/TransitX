@@ -107,6 +107,7 @@ it('refuses marketplace review decisions from non-platform users', function (): 
 it('allows a suspended operator to be re-approved after a successful review', function (): void {
     $fixture = tenantBookingFixture('review-resubmit');
     $admin = marketplacePlatformAdmin();
+    $this->actingAs($admin);
 
     app(ReviewMarketplaceOperatorAction::class)->execute(
         tenantId: $fixture['tenant']->id,
