@@ -108,7 +108,7 @@ class BookingPaymentController extends Controller
                 'booking' => $booking->fresh() ?? $booking,
             ];
             });
-        } catch (\\DomainException $exception) {
+        } catch (\DomainException $exception) {
             return $this->respondError($exception->getMessage(), 409);
         }
 
