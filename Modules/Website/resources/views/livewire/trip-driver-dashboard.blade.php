@@ -352,7 +352,7 @@
                             const code = await this.session.result;
                             this.scanning = false;
                             if (navigator.vibrate) navigator.vibrate(80);
-                            this.$wire.scan(code, false, true);
+                            this.$wire.scan(code, false, false);
                         } catch (e) {
                             this.scanning = false;
 
@@ -370,7 +370,7 @@
                         if (code === '') return;
 
                         this.$refs.manual.value = '';
-                        this.$wire.scan(code, false, false);
+                        this.$wire.scan(code, false, true);
                     },
 
                     close() {
