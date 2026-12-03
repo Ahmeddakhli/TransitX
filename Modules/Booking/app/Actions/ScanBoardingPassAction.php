@@ -60,7 +60,7 @@ class ScanBoardingPassAction
             abort(403, 'Boarding requires an authenticated assigned driver.');
         }
 
-        return DB::transaction(function () use ($tripId, $reference, $cashCollected, $actor, $manualReference, $credential): array {
+        return DB::transaction(function () use ($tripId, $reference, $code, $cashCollected, $actor, $manualReference, $credential): array {
             /** @var Booking|null $booking */
             $booking = Booking::query()
                 ->withoutGlobalScope(TenantOwnedScope::class)
