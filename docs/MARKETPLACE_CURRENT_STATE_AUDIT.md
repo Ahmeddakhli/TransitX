@@ -401,3 +401,58 @@ transaction with row lock or a conditional atomic state transition and test
 two concurrent requests; do not claim exactly-once boarding from the client
 check alone.
 
+
+## 16. Public booking confirmation privacy change — PR #3
+
+Current source inspection confirmed that the public route
+`/{locale}/booking/confirmation/{bookingId}` loaded passenger name, email and
+phone into anonymous Livewire component state and rendered those values.
+
+The draft PR removes those three personal fields from the public component
+state and view, and removes the eager load of the passenger's user record.
+A regression test checks that passenger email and phone are absent from the
+Livewire snapshot and rendered HTML.
+
+This is a **data-minimization mitigation**, not a full authorization redesign:
+the route remains a public receipt lookup keyed by booking ID, and trip/seat
+details remain visible. A future receipt capability should use a high-entropy,
+expiring/rotatable guest token or authenticated owner access. Do not treat
+UUID opacity as authorization.
+
+**QR decision correction:** no QR signature change is included in the current
+PR. Current scanner code uses the QR only to obtain a booking reference; the
+driver console already authorizes the assigned driver and scopes the lookup to
+the current trip. Existing manual reference entry is an equivalent selector.
+Signing the QR while rejecting legacy unsigned payloads would unnecessarily
+break already-issued tickets without adding an authorization boundary. The
+existing cross-trip regression test remains the relevant server-side guard.
+
+PR #3 remains a draft and is not merged or deployed.
+
+## 17. CI verification after targeted corrections — 2026-12-03
+
+Observed PR workflow run #22 (`47011256113`) reported:
+
+| Job | Result |
+|---|---|
+| Frontend build | Passed |
+| Pint / PHPStan / SQLite tests | Passed |
+| PostgreSQL 16 migrations + tests | Passed |
+| Coverage gate | Failed at 20.9%; 901 passed, 10 skipped, 2,417 assertions; threshold remains 80% and job is non-blocking |
+| Browser E2E | Still running at last inspection |
+
+The next branch commits made two targeted E2E changes after run #22 had started:
+- Use `SESSION_DRIVER=file` for the browser job. The previous `array` driver does not persist session state between Livewire HTTP requests and caused HTTP 419.
+- Seed one published demo FAQ so the FAQ accordion test has actual content rather than the empty-state page.
+
+Those latest E2E changes require a fresh run before being considered verified. The PR is not green yet.
+
+## 18. Tracked marketplace follow-up
+
+- [Issue #4 — Composer/npm dependency advisory triage](https://github.com/Ahmeddakhli/TransitX/issues/4)
+- [Issue #5 — Operator application and verification](https://github.com/Ahmeddakhli/TransitX/issues/5)
+- [Issue #6 — Direct-to-operator payment and completed-journey commission](https://github.com/Ahmeddakhli/TransitX/issues/6)
+- [Issue #7 — Public trip eligibility and operator visibility](https://github.com/Ahmeddakhli/TransitX/issues/7)
+- [Issue #8 — Raise measured application coverage to 80%](https://github.com/Ahmeddakhli/TransitX/issues/8)
+
+These issues describe follow-up work only; they do not imply operator agreements, legal approval, payment integrations, or production readiness.
