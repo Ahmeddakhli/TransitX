@@ -52,6 +52,20 @@ class OperatorRefundRequestedNotification extends TransitXNotification
         return 'heroicon-o-arrow-uturn-left';
     }
 
+    public function actionUrl(mixed $notifiable): ?string
+    {
+        return route('filament.company.resources.bookings.index', [
+            'tableFilters' => [
+                'payment_collection_status' => ['values' => ['refund_requested']],
+            ],
+        ]);
+    }
+
+    public function actionLabel(mixed $notifiable): ?string
+    {
+        return __('Review refund request');
+    }
+
     public function meta(): array
     {
         return [
