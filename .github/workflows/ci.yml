@@ -38,8 +38,7 @@ jobs:
 
 
 
-      - name: Prepare Laravel test environment
-        run: cp .env.example .env
+
 
       - name: Setup Node
         uses: actions/setup-node@v4
