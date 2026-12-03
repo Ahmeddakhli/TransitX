@@ -78,6 +78,7 @@ class Tenant extends BaseModel
      * @param Builder<Tenant> $query
      * @return Builder<Tenant>
      */
+    /** @return Builder<Tenant> */
     public static function marketplacePublishableQuery(): Builder
     {
         return static::query()
