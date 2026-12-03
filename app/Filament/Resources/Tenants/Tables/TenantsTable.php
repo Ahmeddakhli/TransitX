@@ -11,6 +11,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -90,10 +91,18 @@ class TenantsTable
                     ->form([
                         Select::make('marketplace_status')
                             ->label(__('Decision'))
-                            ->options(MarketplaceApprovalStatus::class)
+                            ->options(fn (Tenant $record): array => collect(
+                                ReviewMarketplaceOperatorAction::allowedTransitions($record->marketplace_status)
+                            )->mapWithKeys(fn (MarketplaceApprovalStatus $status): array => [
+                                $status->value => $status->getLabel(),
+                            ])->all())
                             ->required(),
                         Textarea::make('reason')
                             ->label(__('Review reason / evidence'))
+                            ->required(fn (Get $get): bool => in_array($get('marketplace_status'), [
+                                MarketplaceApprovalStatus::Rejected->value,
+                                MarketplaceApprovalStatus::Suspended->value,
+                            ], true))
                             ->rows(3)
                             ->maxLength(2000),
                     ])
