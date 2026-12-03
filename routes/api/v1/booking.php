@@ -18,8 +18,12 @@ Route::middleware(['auth:sanctum', 'tenant.scope', 'tenant.operational'])->group
     Route::delete('/bookings/{id}', [BookingController::class, 'destroy'])->name('bookings.destroy');
     Route::post('/bookings/{id}/payments', [BookingPaymentController::class, 'store'])->name('bookings.payments.store');
     Route::post('/bookings/{id}/operator-decision', [OperatorBookingDecisionController::class, 'store'])->name('bookings.operator-decision');
-    Route::post('/bookings/{id}/operator-refund-decision', [OperatorRefundDecisionController::class, 'store'])->name('bookings.operator-refund-decision');
     Route::post('/bookings/{id}/rating', [BookingRatingController::class, 'store'])->name('bookings.rating.store');
     Route::post('/bookings/{id}/board', [BoardBookingController::class, 'board'])->name('bookings.board');
     Route::get('/bookings/{id}/invoice', [BookingController::class, 'invoice'])->name('bookings.invoice');
 });
+
+// Existing refund obligations must remain actionable even if the operator is suspended.
+Route::post('/bookings/{id}/operator-refund-decision', [OperatorRefundDecisionController::class, 'store'])
+    ->middleware(['auth:sanctum', 'tenant.scope'])
+    ->name('bookings.operator-refund-decision');
