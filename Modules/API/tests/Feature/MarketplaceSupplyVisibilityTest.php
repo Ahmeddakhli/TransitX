@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-use Laravel\\Sanctum\\Sanctum;
-use Modules\\Organization\\Enums\\MarketplaceApprovalStatus;
+use Laravel\Sanctum\Sanctum;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
+use Modules\Booking\Models\Booking;
 
 it('hides pending marketplace operators from API search, seat maps, and direct booking', function (): void {
     $fixture = tenantBookingFixture('api-pending-supply');
@@ -36,6 +37,6 @@ it('hides pending marketplace operators from API search, seat maps, and direct b
         'payment_method' => 'operator_cash',
     ])->assertNotFound();
 
-    expect(\\Modules\\Booking\\Models\\Booking::query()->withoutGlobalScopes()
+    expect(Booking::query()->withoutGlobalScopes()
         ->where('trip_id', $trip->id)->count())->toBe(0);
 });
