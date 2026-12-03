@@ -36,7 +36,7 @@ class BookingPaymentController extends Controller
 
         $validated = $request->validate([
             'amount' => 'required|integer|min:1',
-            'method' => 'required|string|in:cash',
+            'method' => 'required|string|max:50',
         ]);
 
         try {
@@ -46,6 +46,10 @@ class BookingPaymentController extends Controller
                     && $booking->confirmation_mode === 'operator';
 
                 if ($isMarketplaceCash) {
+                    if ($validated['method'] !== 'cash') {
+                        throw new \\DomainException('Marketplace pilot collections must be recorded as cash.');
+                    }
+
                     if ($booking->operator_confirmation_status !== 'accepted'
                         || ! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Boarded], true)) {
                         throw new \DomainException('The operator must accept the booking before collecting ticket money.');
@@ -73,7 +77,7 @@ class BookingPaymentController extends Controller
                 $installment = PaymentInstallment::query()->create([
                     'booking_id' => $booking->id,
                     'amount' => $amount,
-                    'method' => 'cash',
+                    'method' => $validated['method'],
                     'received_by' => $user->getKey(),
                 ]);
 
