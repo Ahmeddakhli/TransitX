@@ -36,12 +36,13 @@ class HomePage extends Component
             ->get();
 
         $popularRoutes = Route::query()
+            ->whereHas('tenant', fn ($tenant) => $tenant->marketplacePublishable())
             ->with(['originStation', 'destinationStation'])
             ->where('is_active', true)
             ->limit(8)
             ->get();
 
-        $totalTrips = \Modules\Operations\Models\Trip::query()->count();
+        $totalTrips = \Modules\Operations\Models\Trip::query()->marketplacePublishable()->count();
         $totalStations = Station::query()->where('is_active', true)->count();
         $totalRoutes = Route::query()->where('is_active', true)->count();
         $totalBookings = \Modules\Booking\Models\Booking::query()->count();
