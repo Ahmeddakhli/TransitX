@@ -165,6 +165,10 @@ class BookingSupportCaseController extends Controller
 
         $this->assertCaseParticipant($case, $user, $operator);
 
+        if ($case->status === 'closed') {
+            abort(409, 'Closed support cases must be reopened by operator staff before adding messages.');
+        }
+
         $validated = $request->validate([
             'body' => ['required', 'string', 'min:1', 'max:5000'],
             'audience' => ['nullable', 'string', 'in:operator,internal'],
@@ -224,7 +228,7 @@ class BookingSupportCaseController extends Controller
                 'escalated' => ['triaged', 'awaiting_operator', 'awaiting_passenger', 'resolved', 'disputed'],
                 'resolved' => ['triaged', 'closed', 'disputed'],
                 'disputed' => ['resolved', 'closed'],
-                'closed' => [],
+                'closed' => ['triaged'],
             ];
 
             if (! in_array($next, $allowed[$current] ?? [], true)) {
