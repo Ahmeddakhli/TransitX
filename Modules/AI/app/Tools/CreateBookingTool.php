@@ -75,7 +75,7 @@ class CreateBookingTool implements Tool
                 dropoffStopId: $dropoffStopId,
                 fromStopSequence: $fromStopSequence,
                 toStopSequence: $toStopSequence,
-                paymentMethod: 'wallet',
+                paymentMethod: 'operator_cash',
             );
 
             return json_encode([
@@ -88,7 +88,7 @@ class CreateBookingTool implements Tool
                     'total_amount' => (int) $booking->total_amount,
                     'currency' => $booking->currency,
                 ],
-                'message' => 'Booking confirmed! Your reference number is '.$booking->reference_number,
+                'message' => 'Booking request sent to the operator. It is not confirmed until the operator accepts it. Reference: '.$booking->reference_number,
             ]) ?: throw new \RuntimeException('JSON encoding failed');
         } catch (\Throwable $e) {
             return json_encode([
