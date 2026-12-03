@@ -6,6 +6,7 @@ use App\Models\User;
 use Livewire\Livewire;
 use Modules\Booking\Actions\ScanBoardingPassAction;
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Models\PaymentInstallment;
 use Modules\Website\Livewire\TripDriverDashboard;
 
 function scan(array $fixture, string $code, bool $cash = false, ?User $actor = null): array
