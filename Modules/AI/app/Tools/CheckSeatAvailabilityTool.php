@@ -35,7 +35,7 @@ class CheckSeatAvailabilityTool implements Tool
 
         if (! Str::isUuid($tripId) || $fromStopSequence < 1 || $toStopSequence <= $fromStopSequence) {
             return json_encode(['error' => 'A valid trip and pickup/dropoff segment are required.'])
-                ?: throw new \\RuntimeException('JSON encoding failed');
+                ?: throw new \RuntimeException('JSON encoding failed');
         }
 
         $trip = Trip::query()->marketplacePublishable()->with('route:id,name')->find($tripId);
