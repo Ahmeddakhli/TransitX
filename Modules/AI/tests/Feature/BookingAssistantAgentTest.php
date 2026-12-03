@@ -426,3 +426,89 @@ test('AI search and seat availability hide trips with inactive route endpoints',
     expect($search['trips'])->toBeEmpty()
         ->and($availability)->toMatchArray(['error' => 'Trip not found.']);
 });
+
+test('CheckSeatAvailabilityTool returns available seats for a valid published trip segment', function (): void {
+    $fixture = tenantBookingFixture('ai-seat-available');
+
+    $result = app(CheckSeatAvailabilityTool::class)->handle(new Request([
+        'trip_id' => $fixture['trip']->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data)->toMatchArray([
+        'trip_id' => $fixture['trip']->id,
+        'route_name' => $fixture['trip']->route->name,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+        'available_seats_count' => 2,
+    ])->and($data['seats'])->toHaveCount(2)
+        ->and(collect($data['seats'])->pluck('label')->all())->toContain('1A', '1B');
+});
+
+test('CheckSeatAvailabilityTool returns not found for an unknown but valid trip UUID', function (): void {
+    $result = app(CheckSeatAvailabilityTool::class)->handle(new Request([
+        'trip_id' => (string) str()->uuid(),
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+
+    expect(json_decode((string) $result, true))->toMatchArray([
+        'error' => 'Trip not found.',
+    ]);
+});
+
+test('CreateBookingTool requires an authenticated user and passenger profile', function (): void {
+    $tool = app(CreateBookingTool::class);
+
+    $unauthenticated = json_decode((string) $tool->handle(new Request([])), true);
+    $user = \App\Models\User::factory()->create();
+    $tool->withUser($user->id);
+    $missingPassenger = json_decode((string) $tool->handle(new Request([])), true);
+
+    expect($unauthenticated)->toMatchArray(['error' => 'User not authenticated.'])
+        ->and($missingPassenger['error'])->toContain('Passenger profile not found');
+});
+
+test('CreateBookingTool creates an operator cash booking request for the authenticated passenger', function (): void {
+    $fixture = tenantBookingFixture('ai-create-booking');
+    $tool = app(CreateBookingTool::class)->withUser($fixture['user']->id);
+    $trip = $fixture['trip'];
+
+    $result = $tool->handle(new Request([
+        'trip_id' => $trip->id,
+        'seat_id' => $fixture['seat']->id,
+        'pickup_stop_id' => $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        'dropoff_stop_id' => $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data['success'])->toBeTrue()
+        ->and($data['booking'])->toHaveKeys(['id', 'reference_number', 'seat_label', 'status', 'total_amount', 'currency'])
+        ->and($data['booking']['seat_label'])->toBe('1A')
+        ->and($data['message'])->toContain('not confirmed until the operator accepts it');
+});
+
+test('CreateBookingTool returns a structured error for an invalid trip identifier', function (): void {
+    $fixture = tenantBookingFixture('ai-create-invalid');
+    $tool = app(CreateBookingTool::class)->withUser($fixture['user']->id);
+
+    $result = $tool->handle(new Request([
+        'trip_id' => 'not-a-uuid',
+        'seat_id' => $fixture['seat']->id,
+        'pickup_stop_id' => $fixture['trip']->tripStops->firstWhere('sequence_order', 1)->id,
+        'dropoff_stop_id' => $fixture['trip']->tripStops->firstWhere('sequence_order', 2)->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data['success'])->toBeFalse()
+        ->and($data['error'])->toContain('Valid trip, passenger, seat and stop identifiers');
+});
