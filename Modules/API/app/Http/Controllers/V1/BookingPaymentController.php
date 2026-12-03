@@ -48,6 +48,10 @@ class BookingPaymentController extends Controller
                     && $booking->confirmation_mode === 'operator';
 
                 if ($isMarketplaceCash) {
+                    if ($validated['method'] !== 'cash') {
+                        throw new \DomainException('Marketplace pilot collections must be recorded as cash.');
+                    }
+
                     $idempotencyKey = $validated['idempotency_key'] ?? null;
 
                     if (! is_string($idempotencyKey) || ! Str::isUuid($idempotencyKey)) {
@@ -62,17 +66,13 @@ class BookingPaymentController extends Controller
                         if ($existingInstallment->booking_id !== $booking->id
                             || $existingInstallment->amount !== (int) $validated['amount']
                             || $existingInstallment->method !== 'cash') {
-                            throw new \\DomainException('This idempotency key was already used for a different payment.');
+                            throw new \DomainException('This idempotency key was already used for a different payment.');
                         }
 
                         return [
                             'installment' => $existingInstallment,
                             'booking' => $booking,
                         ];
-                    }
-
-                    if ($validated['method'] !== 'cash') {
-                        throw new \DomainException('Marketplace pilot collections must be recorded as cash.');
                     }
 
                     if ($booking->operator_confirmation_status !== 'accepted'
