@@ -212,3 +212,15 @@ it('still reports an unknown reference as not found', function (): void {
     expect($component->get('notFound'))->toBeTrue()
         ->and($component->get('booking'))->toBeNull();
 });
+
+it('prefills the reference when a booking notification links to ticket lookup', function (): void {
+    $fixture = tenantBookingFixture('notification-ticket-link');
+    $booking = bookFixtureSeat($fixture);
+
+    $this->get(route('website.ticket.lookup', [
+        'locale' => 'en',
+        'reference' => $booking->reference_number,
+    ]))->assertOk()
+        ->assertSee($booking->reference_number)
+        ->assertDontSee('Booking Details');
+});
