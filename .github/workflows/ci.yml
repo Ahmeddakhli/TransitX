@@ -154,6 +154,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The Filament theme imported by Vite lives under vendor/filament.
+      # Install the PHP production dependencies before compiling frontend assets.
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, gd, intl, redis
+
+      - name: Install PHP dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
