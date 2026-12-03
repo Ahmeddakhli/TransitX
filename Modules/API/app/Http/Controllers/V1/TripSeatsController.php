@@ -26,7 +26,7 @@ class TripSeatsController extends Controller
      */
     public function show(string $id): JsonResponse
     {
-        $trip = Trip::query()
+        $trip = Trip::query()->marketplacePublishable()
             ->with(['vehicle.seats', 'vehicle.vehicleType', 'tripStops'])
             ->findOrFail($id);
 
