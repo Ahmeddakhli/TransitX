@@ -69,10 +69,8 @@ class BookingController extends Controller
             'seat_id' => 'required|string|uuid',
             'pickup_stop_id' => 'required|string|uuid',
             'dropoff_stop_id' => 'required|string|uuid',
-            // Self-service booking may only use methods this endpoint can settle.
-            // cash / card / fawry_code are counter-sale methods: staff collect the
-            // money and CreateCounterSaleAction confirms the booking. Accepting
-            // them here handed passengers an unpaid booking.
+            // Marketplace self-service creates a provisional request. The
+            // operator accepts it, then collects cash directly from the passenger.
             'payment_method' => 'nullable|string|in:operator_cash',
             'currency' => 'nullable|string|size:3',
             'coupon_code' => 'nullable|string|max:50',
@@ -117,7 +115,7 @@ class BookingController extends Controller
         }
 
         $booking->load('seat');
-        $qrDataUri = 'data:image/png;base64,' . $booking->qr_code;
+        $qrDataUri = $booking->qr_code !== '' ? $booking->qr_code : null;
 
         return $this->respondSuccess([
             'booking' => [
@@ -130,7 +128,7 @@ class BookingController extends Controller
                 'tax_amount' => $booking->tax_amount,
                 'total_amount' => $booking->total_amount,
                 'currency' => $booking->currency,
-                'qr_code' => $booking->qr_code !== '' ? $qrDataUri : null,
+                'qr_code_payload' => $qrDataUri,
                 'operator_confirmation_status' => $booking->operator_confirmation_status,
                 'operator_confirmation_due_at' => $booking->operator_confirmation_due_at,
             ],
