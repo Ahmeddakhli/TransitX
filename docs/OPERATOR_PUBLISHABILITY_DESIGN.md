@@ -36,7 +36,7 @@ The current branch implements the core predicate and these enforcement points; f
 ## Review and audit
 
 - Expose the marketplace status only in the platform-admin tenant resource; never let tenant administrators self-approve.
-- Record every status transition with actor, previous/new status, timestamp, and optional reason. Reuse the existing activity-log infrastructure or a dedicated immutable review event; do not rely only on the mutable tenant row.
+- Record every status/reason change in the dedicated immutable marketplace_review_logs table with actor, previous/new status, timestamp, and reason; do not rely only on the mutable tenant row.
 - Database default sets existing and newly provisioned tenants to `pending_review`; the internal provisioning action does not auto-approve.
 - Approval requires an explicit platform-admin action. A trial or active subscription does not auto-approve.
 - Rejection/suspension immediately removes trips from public discovery and blocks new marketplace bookings; authenticated operator counter sales may continue only while the tenant is operational. Existing bookings remain visible to their owners and operations staff.
