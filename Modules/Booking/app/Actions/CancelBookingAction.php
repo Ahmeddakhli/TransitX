@@ -138,7 +138,7 @@ class CancelBookingAction
 
             // ── Transition to cancelled first ────────────────────────
             $booking->transitionStatus(BookingStatus::Cancelled, $reason);
-            $booking->cancelled_at = Carbon::now()->toDateTimeString();
+            $booking->cancelled_at = Carbon::now();
             $booking->save();
 
             // ── Process wallet refund if applicable ──────────────────
