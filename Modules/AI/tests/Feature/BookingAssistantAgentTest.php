@@ -393,8 +393,15 @@ test('AI seat availability rejects malformed trip identifiers and invalid segmen
         'to_stop_sequence' => 1,
     ])), true);
 
+    $unknownSegment = json_decode((string) $tool->handle(new Request([
+        'trip_id' => (string) str()->uuid(),
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 999,
+    ])), true);
+
     expect($badTrip['error'])->toContain('valid trip')
-        ->and($badSegment['error'])->toContain('valid trip');
+        ->and($badSegment['error'])->toContain('valid trip')
+        ->and($unknownSegment['error'])->toContain('not available');
 });
 
 test('AI search and seat availability hide trips with inactive route endpoints', function (): void {
