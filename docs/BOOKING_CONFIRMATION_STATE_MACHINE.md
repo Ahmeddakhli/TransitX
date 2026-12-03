@@ -111,7 +111,7 @@ The decision must be immutable after reaching accepted/rejected/expired, except 
 - New marketplace checkout uses `operator_cash`; wallet and pay-later are no longer offered in the public web/API marketplace booking funnel.
 - All new marketplace requests currently use the safe `operator_managed` path; no trip is assumed TransitX-authoritative.
 - Added separate operator confirmation fields and append-only decision logs. Pending requests expire on a scheduled job; the response window is configurable (15-minute development default) and must be ratified in the pilot operator agreement.
-- Authorized Company Admin, Branch Manager and Dispatcher staff can accept/reject in the Filament booking list or tenant-scoped API. Rejection requires a reason; decision retries are idempotent.
+- Authorized Company Admin, Branch Manager and Dispatcher staff are notified and can accept/reject in the Filament booking list or tenant-scoped API. Rejection requires a reason; decision retries are idempotent.
 - QR issuance is deferred until acceptance. Passenger receipt UI now distinguishes a request from a confirmed ticket.
 - Cash collection is recorded only after acceptance, by authorized operator staff, using immutable payment installments. It updates the operator collection state and does not touch a TransitX wallet.
 - Focused API tests have been added; CI verification is pending. This is not yet pilot-ready.
