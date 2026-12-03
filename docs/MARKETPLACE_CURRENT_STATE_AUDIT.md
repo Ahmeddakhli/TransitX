@@ -315,3 +315,28 @@ requests cannot bypass it. Tests must cover both public web and API entry
 points, active/trial policy, expired trial, suspended tenant, and unapproved
 operator.
 
+
+
+## 14. CI run #23 follow-up — Vite asset dependency
+
+Run #23 (commit `51752d7052341c1e13997643e120d241b97de7b8`) confirmed that
+the first environment correction removed the previous missing-key and
+Meilisearch failures from the SQLite suite, but exposed a separate test
+environment dependency:
+
+- Pint and PHPStan completed successfully.
+- Frontend build completed successfully.
+- SQLite suite: **23 passed, 5 failed**. All five failures were view tests
+  returning HTTP 500 because `public/build/manifest.json` was absent; the
+  quality job had not built frontend assets.
+- The browser job passed application preparation and progressed into
+  Playwright tests.
+- PostgreSQL and coverage jobs were still running when inspected; no final
+  conclusion is recorded here.
+
+Commit `0836ced526cd4250210e15190473d15b5de98c1f` adds Node setup,
+`npm ci`, and `npm run build` to the quality, coverage and PostgreSQL jobs
+before their tests. The update was committed to `main`; workflow run #29
+(`47012044100`) was queued at inspection time. This is another
+**pending-verification** correction, not a green CI claim.
+
