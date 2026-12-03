@@ -170,24 +170,24 @@ echo $booking->qr_code, PHP_EOL;
 echo $driverUser->id, PHP_EOL;
 
 if ($paymentMethod === 'operator_cash_paid') {
-    $counterStaff = \\App\\Models\\User::query()->create([
+    $counterStaff = \App\Models\User::query()->create([
         'name' => 'Refund Race Counter Staff',
         'email' => 'refund-race-counter-' . uniqid() . '@test.test',
         'password' => bcrypt('password'),
     ]);
 
-    \\Modules\\Organization\\Models\\Employee::query()->create([
+    \Modules\Organization\Models\Employee::query()->create([
         'tenant_id' => $tenant->id,
         'branch_id' => $provisioned['branch']->id,
         'user_id' => $counterStaff->id,
         'title' => 'Counter',
     ]);
 
-    $registrar = app(\\Spatie\\Permission\\PermissionRegistrar::class);
+    $registrar = app(\Spatie\Permission\PermissionRegistrar::class);
     $previousTeamId = $registrar->getPermissionsTeamId();
     $registrar->setPermissionsTeamId($tenant->id);
     try {
-        $counterStaff->assignRole(\\Modules\\Identity\\Enums\\RoleName::Dispatcher->value);
+        $counterStaff->assignRole(\Modules\Identity\Enums\RoleName::Dispatcher->value);
     } finally {
         $registrar->setPermissionsTeamId($previousTeamId);
     }
