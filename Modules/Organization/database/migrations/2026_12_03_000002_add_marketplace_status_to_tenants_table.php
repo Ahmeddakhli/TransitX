@@ -15,6 +15,7 @@ return new class () extends Migration {
             $table->string('marketplace_status', 24)
                 ->default('pending_review')
                 ->index();
+            $table->text('marketplace_review_reason')->nullable();
         });
     }
 
