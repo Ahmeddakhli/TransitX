@@ -324,7 +324,7 @@ it('notifies the passenger when a booking is created and says payment is still o
     // An unpaid booking must not be described as confirmed.
     expect($n['title'])->toContain('Payment Pending')
         ->and($n['body'])->toContain('not secured')
-        ->and($n['action_label'])->toBe('Complete Payment')
+        ->and($n['action_label'])->toBe('Find Ticket')
         ->and($n['_priority'])->toBe('high');
 });
 
