@@ -56,6 +56,17 @@ class BoardBookingController extends Controller
                 return $this->respondError('You are not permitted to board this booking.', 403);
             }
 
+            if ($booking->status === BookingStatus::Boarded) {
+                return $this->respondSuccess([
+                    'booking' => [
+                        'id' => $booking->id,
+                        'reference_number' => $booking->reference_number,
+                        'status' => $booking->status->value,
+                        'boarded_at' => $booking->boarded_at,
+                    ],
+                ], 'Passenger was already boarded');
+            }
+
             if ($booking->status !== BookingStatus::Confirmed) {
                 return $this->respondError(
                     'Only confirmed bookings may be boarded.',
