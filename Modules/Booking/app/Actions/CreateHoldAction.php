@@ -6,6 +6,7 @@ namespace Modules\Booking\Actions;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Booking\Models\SeatHold;
 use Modules\Fleet\Models\Seat;
@@ -43,6 +44,10 @@ class CreateHoldAction
         string $heldBy,
         int $ttlMinutes = self::DEFAULT_TTL_MINUTES,
     ): SeatHold {
+        if (! Str::isUuid($tripId) || ! Str::isUuid($seatId)) {
+            throw new InvalidArgumentException('A valid trip and seat are required.');
+        }
+
         return DB::transaction(function () use (
             $tripId,
             $seatId,
