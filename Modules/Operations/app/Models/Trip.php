@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Operations\Models;
 
 use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -45,7 +46,13 @@ class Trip extends BaseModel
     use LogsActivity;
     use SoftDeletes;
 
-    /** Public marketplace supply only; internal operations queries stay unrestricted. */\n    public function scopeMarketplacePublishable(Builder $query): Builder\n    {\n        return $query->whereHas('tenant', fn (Builder $tenant): Builder => $tenant->marketplacePublishable());\n    }\n\n    public function getActivitylogOptions(): LogOptions
+    /** Public marketplace supply only; internal operations queries stay unrestricted. */
+    public function scopeMarketplacePublishable(Builder $query): Builder
+    {
+        return $query->whereHas('tenant', fn (Builder $tenant): Builder => $tenant->marketplacePublishable());
+    }
+
+    public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->useLogName('trip')
