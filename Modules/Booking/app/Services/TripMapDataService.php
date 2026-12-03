@@ -167,7 +167,9 @@ class TripMapDataService
      */
     public function getTripRouteCoordinates(string $tripId): array
     {
-        $trip = Trip::query()->marketplacePublishable()
+        // Existing passengers may still need live route data for a booking if
+        // the operator is later suspended from new marketplace discovery.
+        $trip = Trip::query()
             ->with(['tripStops.station'])
             ->findOrFail($tripId);
 
