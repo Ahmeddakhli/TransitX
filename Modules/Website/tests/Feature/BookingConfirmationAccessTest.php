@@ -105,3 +105,30 @@ it('does not reveal another passenger ticket through a shared group reference', 
     expect($response->getContent())->toContain($first->reference_number)
         ->and($response->getContent())->not->toContain($second->reference_number);
 });
+
+it('shows the operator refund state on a guest booking receipt', function (): void {
+    $fixture = tenantBookingFixture('rcrf');
+    $booking = bookFixtureSeat($fixture);
+    $token = app(BookingReceiptCapability::class)->issue($booking);
+    $receiptUrl = route('website.booking.confirmation', [
+        'locale' => 'en',
+        'bookingId' => $booking->id,
+        'token' => $token,
+    ]);
+
+    $states = [
+        'refund_requested' => 'Your operator refund request is awaiting the operator.',
+        'operator_refund_reported' => 'The operator reported that the refund was issued. If you have not received it, contact support.',
+        'refund_disputed' => 'The operator disputed this refund request. Contact support.',
+    ];
+
+    foreach ($states as $state => $message) {
+        DB::table('bookings')->where('id', $booking->id)->update([
+            'payment_collection_status' => $state,
+        ]);
+
+        $this->get($receiptUrl)
+            ->assertOk()
+            ->assertSee($message);
+    }
+});
