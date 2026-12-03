@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Carbon\Carbon;
 use Livewire\Livewire;
-use Modules\Website\Livewire\TicketLookup;
 use Modules\Website\Livewire\BookingConfirmation;
+use Modules\Website\Livewire\TicketLookup;
 
 /**
  * Public ticket lookup: /ticket/lookup.
