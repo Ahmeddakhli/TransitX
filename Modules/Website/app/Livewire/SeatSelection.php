@@ -98,7 +98,7 @@ class SeatSelection extends Component
         // Build trip stops
         /** @var \Illuminate\Database\Eloquent\Collection<int, \Modules\Operations\Models\TripStop> $stops */
         $stops = $tripModel->tripStops
-            ->filter(fn ($stop) => $stop->station?->is_active)
+            ->filter(fn (\\Modules\\Operations\\Models\\TripStop $stop): bool => $stop->station->is_active)
             ->sortBy('sequence_order')
             ->values();
 
@@ -124,7 +124,7 @@ class SeatSelection extends Component
         if ($request->query('to') === null || $requestedDropoff === null) {
             $this->toSequence = (int) ($dropoffStops
                 ->first(fn ($stop) => $stop->sequence_order > $this->fromSequence)
-                ?->sequence_order ?? $lastDropoffSequence);
+                ->sequence_order ?? $lastDropoffSequence);
         }
 
         abort_unless($this->fromSequence > 0 && $this->toSequence > $this->fromSequence, 404);
