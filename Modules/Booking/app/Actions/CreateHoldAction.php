@@ -52,7 +52,7 @@ class CreateHoldAction
             $ttlMinutes,
         ): SeatHold {
             // ── Validate seat belongs to trip's vehicle ──────────
-            $trip = Trip::query()
+            $trip = Trip::query()->marketplacePublishable()
                 ->with('vehicle')
                 ->findOrFail($tripId);
 
