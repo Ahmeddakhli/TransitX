@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Identity\Enums\RoleName;
+use Spatie\Permission\PermissionRegistrar;
 
 class RespondToOperatorRefundAction
 {
@@ -56,7 +57,17 @@ class RespondToOperatorRefundAction
                 ->where('tenant_id', $tenantId)
                 ->exists();
 
-            if (! $isTenantEmployee || ! RoleName::isCounterStaff($actor)) {
+            $registrar = app(PermissionRegistrar::class);
+            $previousTeamId = $registrar->getPermissionsTeamId();
+
+            try {
+                $registrar->setPermissionsTeamId($tenantId);
+                $isCounterStaff = RoleName::isCounterStaff($actor);
+            } finally {
+                $registrar->setPermissionsTeamId($previousTeamId);
+            }
+
+            if (! $isTenantEmployee || ! $isCounterStaff) {
                 abort(403, 'Only authorized operator counter staff may respond to refund requests.');
             }
 
