@@ -216,7 +216,7 @@ it('rejects a confirmed physical-cash cancellation inside the configured cutoff 
     expect(fn () => app(CancelBookingAction::class)->execute(
         bookingId: $booking->id,
         reason: 'Too close to departure.',
-    ))->toThrow(\\InvalidArgumentException::class, 'Cancellation is not allowed within 2 hour(s) of departure.');
+    ))->toThrow(\InvalidArgumentException::class, 'Cancellation is not allowed within 2 hour(s) of departure.');
 
     expect($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
