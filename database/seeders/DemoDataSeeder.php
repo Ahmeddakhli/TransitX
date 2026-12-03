@@ -28,6 +28,7 @@ use Modules\Organization\Models\Employee;
 use Modules\Organization\Models\Tenant;
 use Modules\Sales\Models\SalesAgent;
 use Modules\Website\Models\BlogPost;
+use Modules\Website\Models\Faq;
 use Modules\Website\Models\CmsPage;
 use Modules\Website\Models\HomepageSection;
 use Modules\Website\Models\Inquiry;
@@ -57,6 +58,7 @@ final class DemoDataSeeder extends Seeder
         $this->seedTrips();
         $this->seedBookings();
         $this->seedCmsPages();
+        $this->seedFaqs();
         $this->seedBlogPosts();
         $this->seedHomepageSections();
         $this->seedNewsletterSubscribers();
@@ -726,6 +728,44 @@ final class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────
     //  8. Blog Posts
     // ─────────────────────────────────────────────
+
+    // ─────────────────────────────────────────────
+    //  8. FAQs
+    // ─────────────────────────────────────────────
+
+    private function seedFaqs(): void
+    {
+        $faqs = [
+            [
+                'question' => 'How do I book a trip?',
+                'question_ar' => 'كيف أحجز رحلة؟',
+                'answer' => 'Choose your departure and destination, select a travel date and available trip, then choose your seat and complete checkout.',
+                'answer_ar' => 'اختر محطة المغادرة والوصول وتاريخ السفر والرحلة المناسبة، ثم اختر مقعدك وأكمل خطوات الحجز.',
+                'sort_order' => 1,
+            ],
+            [
+                'question' => 'How can I find my e-ticket?',
+                'question_ar' => 'كيف أجد تذكرتي الإلكترونية؟',
+                'answer' => 'Open My Ticket and enter your booking reference together with the contact detail requested on the lookup page.',
+                'answer_ar' => 'افتح صفحة تذكرتي وأدخل رقم الحجز مع بيانات التواصل المطلوبة في صفحة البحث.',
+                'sort_order' => 2,
+            ],
+            [
+                'question' => 'Can I cancel my booking?',
+                'question_ar' => 'هل يمكنني إلغاء الحجز؟',
+                'answer' => 'You can request cancellation from My Trips when your booking status and pickup time are within the cancellation policy.',
+                'answer_ar' => 'يمكنك طلب إلغاء الحجز من صفحة رحلاتي إذا كانت حالة الحجز والوقت المتبقي على موعد الصعود يسمحان بذلك وفق سياسة الإلغاء.',
+                'sort_order' => 3,
+            ],
+        ];
+
+        foreach ($faqs as $faq) {
+            Faq::firstOrCreate(
+                ['tenant_id' => $this->tenant->id, 'question' => $faq['question']],
+                $faq,
+            );
+        }
+    }
 
     private function seedBlogPosts(): void
     {
