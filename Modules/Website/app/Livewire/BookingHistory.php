@@ -193,9 +193,11 @@ class BookingHistory extends Component
             return;
         }
 
-        $this->message = $cancelled->status === BookingStatus::Refunded
-            ? __('Your booking was cancelled and the amount returned to your wallet.')
-            : __('Your booking was cancelled.');
+        $this->message = match (true) {
+            $cancelled->payment_collection_status === 'refund_requested' => __('Your booking was cancelled. A refund request has been sent to the operator.'),
+            $cancelled->status === BookingStatus::Refunded => __('Your booking was cancelled and the amount returned to your wallet.'),
+            default => __('Your booking was cancelled.'),
+        };
 
         $this->resetPage();
     }
