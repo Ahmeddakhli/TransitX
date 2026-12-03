@@ -17,9 +17,10 @@
 - **Acceptance:** Booking ID alone cannot reveal passenger contact details; token is scoped to one booking, expires/revokes safely, is not logged, and is rate-limited; tests cover guessed IDs, leaked/expired token and legitimate guest receipt.
 
 ### P0-02 — Enforce operator publishability on every supply path
-- **Evidence:** Public search spans tenants and filters cancelled trips, but does not positively require approved/publishable and operational tenants. The shared booking action lacks the API's tenant-operational guard.
-- **Plan:** Add a marketplace operator state separate from subscription/billing status (draft, pending_review, approved, rejected, suspended). Centralize a publishability policy and invoke it from public search, checkout, API booking and the shared booking action.
-- **Acceptance:** Unapproved, rejected, suspended and non-operational tenants never appear in public results and cannot be booked through any entry point; active approved supply remains visible; tenant isolation tests cover cross-tenant requests.
+
+- **Design completed:** `docs/OPERATOR_PUBLISHABILITY_DESIGN.md` defines the separate marketplace review state, the operational-state predicate, enforcement points, audit requirements, migration rollout, and acceptance tests.
+- **Evidence:** `TenantStatus` currently models operational/trial/suspension only; it is not an approval signal. Public website/API searches filter cancelled trips but do not positively require a marketplace-approved operator. Website checkout and API booking resolve trip IDs directly; `CreateBookingAction` is the common enforcement point.
+- **Implementation status:** not yet coded. The migration must default existing and newly provisioned operators to `pending_review`; do not auto-approve existing tenants. A platform-admin review UI and explicit existing-operator review are required before public rollout.
 
 ### P0-03 — Define and implement booking confirmation modes
 - **Evidence:** Current checkout offers wallet/pay-later. No separate operator manual accept/decline, response deadline or pending expiry workflow was found.
