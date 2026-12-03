@@ -12,12 +12,17 @@ use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Enums\OperatorConfirmationStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Services\BookingQrCredential;
 use Modules\Identity\Enums\RoleName;
 use Modules\Notifications\Notifications\OperatorBookingDecisionNotification;
 use Spatie\Permission\PermissionRegistrar;
 
 class RespondToBookingRequestAction
 {
+    public function __construct(private readonly BookingQrCredential $qrCredential)
+    {
+    }
+
     public function execute(
         string $bookingId,
         User $actor,
@@ -95,16 +100,7 @@ class RespondToBookingRequestAction
             $booking->operator_response_reason = $reason;
 
             if ($accepted) {
-                $payload = json_encode([
-                    'ref' => $booking->reference_number,
-                    'trip' => $booking->trip_id,
-                    'seat' => $booking->seat_id,
-                    'from' => $booking->from_stop_sequence,
-                    'to' => $booking->to_stop_sequence,
-                    'ts' => now()->toIso8601String(),
-                ]);
-
-                $booking->qr_code = base64_encode((string) $payload);
+                $this->qrCredential->issue($booking);
                 $booking->payment_collection_status = 'due';
                 $booking->transitionStatus(BookingStatus::Confirmed);
                 $booking->save();
