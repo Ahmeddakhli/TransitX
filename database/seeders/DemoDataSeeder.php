@@ -29,6 +29,7 @@ use Modules\Organization\Models\Tenant;
 use Modules\Sales\Models\SalesAgent;
 use Modules\Website\Models\BlogPost;
 use Modules\Website\Models\CmsPage;
+use Modules\Website\Models\Faq;
 use Modules\Website\Models\HomepageSection;
 use Modules\Website\Models\Inquiry;
 use Modules\Website\Models\NewsletterSubscriber;
@@ -57,6 +58,7 @@ final class DemoDataSeeder extends Seeder
         $this->seedTrips();
         $this->seedBookings();
         $this->seedCmsPages();
+        $this->seedFaqs();
         $this->seedBlogPosts();
         $this->seedHomepageSections();
         $this->seedNewsletterSubscribers();
@@ -681,6 +683,23 @@ final class DemoDataSeeder extends Seeder
                 );
             }
         }
+    }
+
+    private function seedFaqs(): void
+    {
+        Faq::query()->firstOrCreate(
+            [
+                'tenant_id' => $this->tenant->id,
+                'question' => 'How can I book a trip?',
+            ],
+            [
+                'question_ar' => 'كيف يمكنني حجز رحلة؟',
+                'answer' => 'Choose your origin, destination and travel date, then select an available trip and follow the booking steps.',
+                'answer_ar' => 'اختر محطة المغادرة والوصول وتاريخ السفر، ثم اختر الرحلة المتاحة واتبع خطوات الحجز.',
+                'sort_order' => 1,
+                'is_published' => true,
+            ],
+        );
     }
 
     // ─────────────────────────────────────────────
