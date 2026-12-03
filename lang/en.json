@@ -913,5 +913,7 @@
     "Your booking request was updated": "Your booking request was updated",
     "The operator rejected booking :ref.": "The operator rejected booking :ref.",
     "The operator did not respond in time to booking :ref.": "The operator did not respond in time to booking :ref.",
-    "The status of booking :ref has changed.": "The status of booking :ref has changed."
+    "The status of booking :ref has changed.": "The status of booking :ref has changed.",
+    "Pay the operator directly at the station or on boarding.": "Pay the operator directly at the station or on boarding.",
+    "Amount payable to operator: :amount": "Amount payable to operator: :amount"
 }
