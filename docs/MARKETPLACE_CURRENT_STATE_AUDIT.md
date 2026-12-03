@@ -23,6 +23,8 @@ The most important mismatch is financial: the current booking implementation is 
 | Direct trip booking | Booking funnel, seat selection, checkout and booking action exist. | Implemented; compatibility with MVP inventory model unverified |
 | Seat concurrency | Booking action uses transaction/row locking and segment overlap checks; historical audit reports concurrency tests. | Implemented; latest code not freshly executed |
 | Seat holds | Checkout invokes CreateHoldAction and stores hold IDs/expiry; historical audit describes wiring the previously unused hold flow. | Implemented; operational expiry worker must be checked in deployment |
+| Inventory authority | Internal seat map, seat holds and operator counter sales exist; no per-operator external inventory source or reconciliation/sync contract was found. | Partial; safe only when TransitX is the operator's authoritative inventory or manual confirmation is used |
+| Manual operator confirmation | Checkout exposes `wallet,pay_later`; no separate operator accept/decline queue, pending-manual state, response deadline or expiry path was found. | Missing for the approved hybrid inventory model |
 | Passenger registration | Public registration/login and passenger identity flows are present in the feature inventory. | Implemented; production SMS/OTP infrastructure required |
 | Operator self-onboarding | Existing product specification describes platform-admin tenant provisioning and company setup. No evidence yet of a complete public operator application → document review → approval workflow. | Partial / unverified |
 | Operator verification | Marketplace decision requires TransitX review before publishing. No verified implementation evidence found in inspected files. | Missing / unverified |
@@ -32,13 +34,13 @@ The most important mismatch is financial: the current booking implementation is 
 | Marketplace commission | Per-tenant fixed/percentage fee is snapshotted on each booking; platform commission report aggregates confirmed/boarded/completed bookings. No receivable/settlement ledger or operator reconciliation flow was evidenced. | Implemented calculation/report; settlement partial / unverified |
 | QR ticket | Digital QR ticket and online boarding flow are present. | Implemented; security and replay controls require current verification |
 | QR cryptographic protection | 2026-09-12 report marked unsigned QR as open; later report must be reconciled against current code before pilot. | Unverified / potential blocker |
-| Cancellations | Staff cancellation and refund flows exist. 2026-09-19 audit reports passenger self-cancellation missing from web. | Partial |
-| Support / disputes | Contact and support surfaces exist; shared responsibility and escalation process per operator agreement are not evidenced. | Partial / business process missing |
-| Ratings | Rating feature and booking ownership checks are documented. | Implemented; post-completion-only policy requires code-level verification |
+| Cancellations | Passenger `BookingHistory::cancelBooking()` delegates to `CancelBookingAction`, checks ownership and pickup-stop policy window; staff cancellation/refund flows also exist. | Implemented for current wallet model; direct-to-operator refund behavior remains unverified/incompatible |
+| Support / disputes | General contact/inquiry form and inquiry records exist; no booking-linked support case, dispute lifecycle, evidence trail or operator/TransitX escalation workflow was found. | Missing for marketplace operations; business process missing |
+| Ratings | `BookingRatingController` and website `RateBooking` require the booking owner and `completed` status; unique booking constraint prevents duplicate ratings. | Implemented in current code |
 | Tenant isolation | Global tenant scope, resource query restrictions and policies are documented; historic regression work exists. | Implemented historically; must be revalidated on current head |
-| CI | GitHub Actions workflow includes Pint, PHPStan, SQLite tests, PostgreSQL/PostGIS, frontend build, E2E and accessibility checks. | Implemented; current run status not verified |
-| Coverage gate | Workflow describes 80% target but coverage job is `continue-on-error: true`; 2026-09-19 audit reported coverage gap. | Partial / non-blocking |
-| Production infrastructure | 2026-09-19 readiness audit reports missing PostGIS in production image, missing Reverb container, demo map/geocoding/routing servers, and empty Horizon allow-list. | Blocking per historical audit; current deployment unverified |
+| CI | Run #29: frontend build, Pint, PHPStan, SQLite job and PostgreSQL/PostGIS job passed; browser E2E still running at audit update. | Partially verified; final run pending |
+| Coverage gate | Run #29 reports 20.9% against 80%; job remains `continue-on-error: true`. SQLite output also reports 885 warnings, so diagnosis is required before interpreting coverage. | Failing target / non-blocking |
+| Production infrastructure | Current compose defines PostGIS, Reverb, Redis, Horizon worker, scheduler and backup; production docs require real map endpoints and credentials. Live deployment, TLS proxy, provider credentials and restore drill remain unverified. | Config implemented; live readiness unverified |
 | Legal / permits / operator agreements | No evidence of completed Egyptian legal review, permits, signed operator terms or verified operator supply. | Missing evidence; business launch blocker |
 
 ## 3. Critical mismatches with the approved marketplace MVP
@@ -422,59 +424,4 @@ interpret the 20.9% figure as a simple regression without first understanding
 the warning causes and comparing the executed test set. The threshold was not
 lowered. This audit does not claim CI is green until PostgreSQL and browser
 jobs finish.
-
-## 17. Public booking confirmation privacy change — PR #9
-
-Current source inspection confirmed that the public route
-`/{locale}/booking/confirmation/{bookingId}` loaded passenger name, email and
-phone into anonymous Livewire component state and rendered those values.
-
-The draft PR removes those three personal fields from the public component
-state and view, and removes the eager load of the passenger's user record.
-A regression test checks that passenger email and phone are absent from the
-Livewire snapshot and rendered HTML.
-
-This is a **data-minimization mitigation**, not a full authorization redesign:
-the route remains a public receipt lookup keyed by booking ID, and trip/seat
-details remain visible. A future receipt capability should use a high-entropy,
-expiring/rotatable guest token or authenticated owner access. Do not treat
-UUID opacity as authorization.
-
-**QR decision correction:** no QR signature change is included in the current
-PR. Current scanner code uses the QR only to obtain a booking reference; the
-driver console already authorizes the assigned driver and scopes the lookup to
-the current trip. Existing manual reference entry is an equivalent selector.
-Signing the QR while rejecting legacy unsigned payloads would unnecessarily
-break already-issued tickets without adding an authorization boundary. The
-existing cross-trip regression test remains the relevant server-side guard.
-
-PR #9 remains a draft and is not merged or deployed.
-
-## 18. CI verification after targeted corrections — 2026-12-03
-
-Observed PR workflow run #22 (`47011256113`) reported:
-
-| Job | Result |
-|---|---|
-| Frontend build | Passed |
-| Pint / PHPStan / SQLite tests | Passed |
-| PostgreSQL 16 migrations + tests | Passed |
-| Coverage gate | Failed at 20.9%; 901 passed, 10 skipped, 2,417 assertions; threshold remains 80% and job is non-blocking |
-| Browser E2E | Still running at last inspection |
-
-The next branch commits made two targeted E2E changes after run #22 had started:
-- Use `SESSION_DRIVER=file` for the browser job. The previous `array` driver does not persist session state between Livewire HTTP requests and caused HTTP 419.
-- Seed one published demo FAQ so the FAQ accordion test has actual content rather than the empty-state page.
-
-Those latest E2E changes require a fresh run before being considered verified. The PR is not green yet.
-
-## 19. Tracked marketplace follow-up
-
-- [Issue #4 — Composer/npm dependency advisory triage](https://github.com/Ahmeddakhli/TransitX/issues/4)
-- [Issue #5 — Operator application and verification](https://github.com/Ahmeddakhli/TransitX/issues/5)
-- [Issue #6 — Direct-to-operator payment and completed-journey commission](https://github.com/Ahmeddakhli/TransitX/issues/6)
-- [Issue #7 — Public trip eligibility and operator visibility](https://github.com/Ahmeddakhli/TransitX/issues/7)
-- [Issue #8 — Raise measured application coverage to 80%](https://github.com/Ahmeddakhli/TransitX/issues/8)
-
-These issues describe follow-up work only; they do not imply operator agreements, legal approval, payment integrations, or production readiness.
 
