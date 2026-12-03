@@ -85,7 +85,7 @@ class BookingController extends Controller
         }
 
         /** @var Trip $trip */
-        $trip = Trip::query()->with('tripStops')->findOrFail($validated['trip_id']);
+        $trip = Trip::query()->marketplacePublishable()->with('tripStops')->findOrFail($validated['trip_id']);
 
         // Resolve from/to sequence orders from the trip stops.
         $pickupStop = $trip->tripStops->firstWhere('id', $validated['pickup_stop_id']);
