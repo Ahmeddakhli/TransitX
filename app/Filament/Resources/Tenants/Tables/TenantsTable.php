@@ -86,6 +86,7 @@ class TenantsTable
                     ->icon('heroicon-o-clipboard-document-check')
                     ->color('primary')
                     ->visible(fn (): bool => auth()->user()?->is_platform_admin === true)
+                    ->modalSubmitActionLabel(__('Save review'))
                     ->form([
                         Select::make('marketplace_status')
                             ->label(__('Decision'))
