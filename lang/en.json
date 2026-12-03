@@ -907,5 +907,11 @@
     "Operator response": "Operator response",
     "Amount payable to operator": "Amount payable to operator",
     "New booking request needs your decision": "New booking request needs your decision",
-    "Booking :ref for :route, seat :seat, is waiting for your response by :deadline.": "Booking :ref for :route, seat :seat, is waiting for your response by :deadline."
+    "Booking :ref for :route, seat :seat, is waiting for your response by :deadline.": "Booking :ref for :route, seat :seat, is waiting for your response by :deadline.",
+    "The operator could not accept your booking": "The operator could not accept your booking",
+    "Your booking request expired": "Your booking request expired",
+    "Your booking request was updated": "Your booking request was updated",
+    "The operator rejected booking :ref.": "The operator rejected booking :ref.",
+    "The operator did not respond in time to booking :ref.": "The operator did not respond in time to booking :ref.",
+    "The status of booking :ref has changed.": "The status of booking :ref has changed."
 }
