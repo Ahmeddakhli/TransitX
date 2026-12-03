@@ -1,6 +1,6 @@
 # Booking confirmation modes and operator response state machine
 
-**Status:** design only; no booking/payment behavior changed by this document  
+**Status:** implementation in progress on draft PR #11; end-to-end CI/review pending  
 **Scope:** P0-03 — support instant confirmation only when TransitX controls reliable seat inventory; otherwise require explicit operator acceptance.
 
 ## 1. Current behavior observed in the code
@@ -106,7 +106,17 @@ The decision must be immutable after reaching accepted/rejected/expired, except 
 - BookingConfirmation and QR/ticket issuance must happen only at the point the booking is truly confirmed under the final payment policy.
 - Existing ticket lookup and P0-01 receipt capabilities remain bound to one booking and must not become an authorization bypass.
 
-## 8. Dependencies and non-goals
+## 8. Implementation progress
+
+- New marketplace checkout uses `operator_cash`; wallet and pay-later are no longer offered in the public web/API marketplace booking funnel.
+- All new marketplace requests currently use the safe `operator_managed` path; no trip is assumed TransitX-authoritative.
+- Added separate operator confirmation fields and append-only decision logs. Pending requests expire on a scheduled job; the response window is configurable (15-minute development default) and must be ratified in the pilot operator agreement.
+- Authorized Company Admin, Branch Manager and Dispatcher staff can accept/reject in the Filament booking list or tenant-scoped API. Rejection requires a reason; decision retries are idempotent.
+- QR issuance is deferred until acceptance. Passenger receipt UI now distinguishes a request from a confirmed ticket.
+- Cash collection is recorded only after acceptance, by authorized operator staff, using immutable payment installments. It updates the operator collection state and does not touch a TransitX wallet.
+- Focused API tests have been added; CI verification is pending. This is not yet pilot-ready.
+
+## 9. Dependencies and non-goals
 
 - **P0-04 dependency:** settle direct-to-operator payment timing, verification, cancellation/refund responsibility, tax and commission accounting before coding payment-related transitions.
 - **P1-02 dependency:** document operator external-sales channels, allocated seat inventory and reconciliation before any operator is marked TransitX-authoritative.
