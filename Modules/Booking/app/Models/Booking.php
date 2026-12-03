@@ -48,7 +48,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $group_reference
  * @property string|null $booked_by
  * @property string|null $sales_agent_id
- * @property string|null $pay_later_expires_at
+ * @property \\Illuminate\\Support\\Carbon|null $pay_later_expires_at
  * @property string|null $boarded_at
  * @property string|null $completed_at
  * @property \Illuminate\Support\Carbon|null $cancelled_at
