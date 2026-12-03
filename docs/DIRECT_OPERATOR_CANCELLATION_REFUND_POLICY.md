@@ -1,7 +1,16 @@
 # Direct-to-operator cancellation and refund policy design
 
-**Status:** design only; no cancellation/refund code changed  
+**Status:** partial implementation on draft PR #11; full policy and passenger workflow remain incomplete  
 **Scope:** P1-03 — define cancellation and refund responsibilities when TransitX never receives passenger ticket funds.
+
+
+## 0. Implemented safeguards
+
+- CancelBookingAction no longer routes physical cash methods (cash, pay_later, operator_cash) through a payment gateway refund. Wallet refunds remain on the wallet ledger; card/provider refunds remain on their provider path.
+- When a physical-cash booking has a recorded paid_amount, cancellation creates one booking_operator_refunds request and an append-only booking_operator_refund_logs entry. The booking payment_collection_status becomes refund_requested.
+- Authorized counter staff can respond through POST /api/v1/bookings/{id}/operator-refund-decision. Confirmation requires an operator reference or evidence note; disputes require a reason.
+- operator_confirmed is an operator assertion, not independently verified provider settlement. The platform must not tell the passenger that a refund is independently verified solely from this status.
+- The operator response is tenant-scoped and audited. The endpoint does not move money or credit a TransitX wallet.
 
 ## 1. Current behavior and constraint
 
@@ -82,7 +91,16 @@ A refund marked confirmed requires trusted evidence, not a checkbox without acto
 - Refund status cannot become confirmed without required evidence and actor.
 - Existing legacy wallet/provider refund behavior remains unchanged for legacy bookings.
 
-## 8. Dependencies
+## 8. Remaining implementation
+
+- Passenger-facing refund status and expected response deadline.
+- Operator refund queue/Filament view, attachment/evidence retention and dispute escalation.
+- Cancellation policy snapshots and scenario-specific amounts/deadlines.
+- Notification to passenger and operator on request, response and missed deadline.
+- Concurrency/idempotency tests for cancellation racing with boarding and duplicate refund decisions.
+- Independent evidence verification where an operator payment provider supports it.
+
+## 9. Dependencies
 
 - P0-04 defines operator payment and refund evidence.
 - P1-06 legal review approves cancellation deadlines, deductions, refunds and passenger wording.
