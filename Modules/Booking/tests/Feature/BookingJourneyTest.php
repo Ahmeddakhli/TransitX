@@ -26,6 +26,7 @@ beforeEach(function (): void {
     );
 
     $this->tenant = $this->t['tenant'];
+    $this->tenant->update(['marketplace_status' => 'approved']);
     $this->branch = $this->t['branch'];
     $this->admin = $this->t['admin'];
 
