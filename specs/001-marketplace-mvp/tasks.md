@@ -52,8 +52,10 @@
 - **Implementation status:** design only. Default every trip to operator-managed/manual confirmation until an operator contract and external inventory source are demonstrated.
 
 ### P1-03 — Direct-payment cancellation and refund rules
-- **Design completed:** `docs/DIRECT_OPERATOR_CANCELLATION_REFUND_POLICY.md` defines policy snapshots, responsibility matrix, refund evidence, idempotency and legacy-wallet separation.
-- **Implementation status:** design only; requires P0-04 payment evidence and P1-06 legal approval of deadlines, deductions and passenger wording.
+- **Design:** docs/DIRECT_OPERATOR_CANCELLATION_REFUND_POLICY.md defines policy snapshots, responsibility matrix, refund evidence, idempotency and legacy-wallet separation.
+- **Partial implementation:** physical cash methods (cash, pay_later, operator_cash) no longer call a provider refund. Paid physical-cash cancellations create a tenant-scoped booking_operator_refunds request plus append-only status log. Authorized counter staff can record operator confirmation with reference/evidence or dispute the request through a dedicated API.
+- **Safety semantics:** operator_confirmed means the operator asserts the refund was made; it is not independently verified settlement. No TransitX wallet credit or money movement occurs.
+- **Remaining:** passenger status UI, operator refund queue, response deadlines/escalation, policy snapshots, evidence attachments, notifications and cancellation/boarding concurrency tests. Qualified Egyptian legal review remains required.
 
 ### P1-04 — Commission receivable and operator statements
 - **Design completed:** `docs/COMMISSION_RECEIVABLE_AND_OPERATOR_STATEMENTS.md` separates ticket funds, operator collection, TransitX commission receivable and commission collection; defines accrual, reversal, statement and reconciliation invariants.
