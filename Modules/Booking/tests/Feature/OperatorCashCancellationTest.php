@@ -153,3 +153,20 @@ it('never refunds another booking payment when the cancelled booking has no link
         ->and($unrelatedPayment->fresh()->status)->toBe(PaymentStatus::Success)
         ->and($unrelatedPayment->fresh()->refunded_amount)->toBe(0);
 });
+
+it('does not create a second operator refund obligation when cancellation is retried', function (): void {
+    $fixture = tenantBookingFixture('ccidem');
+    $booking = confirmedOperatorCashBooking($fixture);
+
+    app(CancelBookingAction::class)->execute(
+        bookingId: $booking->id,
+        reason: 'Passenger cancelled before departure.',
+    );
+
+    expect(fn () => app(CancelBookingAction::class)->execute(
+        bookingId: $booking->id,
+        reason: 'Retried cancellation request.',
+    ))->toThrow(\\InvalidArgumentException::class)
+        ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(1)
+        ->and(DB::table('booking_operator_refund_logs')->where('booking_id', $booking->id)->count())->toBe(1);
+});
