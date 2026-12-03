@@ -107,6 +107,7 @@ test('SearchTripsTool finds trips for a valid route', function (): void {
     );
 
     $tenant = $t['tenant'];
+    $tenant->update(['marketplace_status' => 'approved']);
     $branch = $t['branch'];
 
     $country = Country::query()->create([
