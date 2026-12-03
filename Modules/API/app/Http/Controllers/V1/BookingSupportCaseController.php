@@ -208,7 +208,7 @@ class BookingSupportCaseController extends Controller
         ]);
 
         $updated = DB::transaction(function () use ($case, $user, $validated): BookingSupportCase {
-            $locked = BookingSupportCase::query()->lockForUpdate()->findOrFail($case->getKey());
+            $locked = BookingSupportCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
             $next = $validated['status'];
             $current = $locked->status;
 
