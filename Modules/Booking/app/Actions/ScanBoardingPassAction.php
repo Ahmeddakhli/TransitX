@@ -15,13 +15,15 @@ use Modules\Organization\Models\Scopes\TenantOwnedScope;
 /**
  * The driver scans a ticket at the door.
  *
- * One scan does the next sensible thing for that ticket:
+ * A boarding scan is idempotent:
  *
  *   confirmed            → boarded
  *   pending (pay later)  → refused with the amount due, unless the driver
  *                          confirms the cash was taken, then paid + boarded
- *   boarded              → completed (the passenger got off)
+ *   boarded              → already_boarded (a duplicate scan is never an alight)
  *   anything else        → refused, with the reason
+ *
+ * Alighting is a separate explicit intent from the passenger row action.
  *
  * The code is whatever the camera read off the e-ticket — the base64 JSON the
  * QR carries — or a reference typed by hand when the camera cannot read it.
