@@ -68,8 +68,9 @@
 ## P2 — Verification and operational hardening
 
 ### P2-01 — CI verification
-- Confirm the CI environment fixes: deterministic test-only key, Scout collection driver, built Vite assets, persistent browser sessions and seeded FAQ fixtures.
-- Acceptance: latest workflow has passing frontend, Pint, PHPStan, SQLite, PostgreSQL/PostGIS, Playwright and accessibility jobs; investigate the 20.9% coverage result and 885 SQLite warnings without lowering the 80% target.
+- **Functional verification achieved on run #47058331454:** frontend, Pint, PHPStan, SQLite (23 passed), PostgreSQL 16/PostGIS (921 passed, 1 skipped), browser E2E and accessibility audits passed.
+- **Remaining quality debt:** coverage is 20.8% vs the unchanged 80% target; the coverage job is continue-on-error, not waived. SQLite reports 899 warnings that require classification/remediation.
+- Re-run the same blocking jobs on the latest documentation head and continue improving real test coverage without lowering the threshold.
 
 ### P2-02 — Production-like deployment drill
 - Verify PostGIS, Reverb/WSS reverse proxy, map provider endpoints, queue worker, scheduler, backup/restore and health checks in a staging-like environment.
