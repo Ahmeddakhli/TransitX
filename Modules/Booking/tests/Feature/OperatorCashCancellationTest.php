@@ -244,7 +244,7 @@ it('uses the cancellation cutoff stored when the booking was created', function 
         ->and(fn () => app(CancelBookingAction::class)->execute(
             bookingId: $booking->id,
             reason: 'The original booking-time policy still applies.',
-        ))->toThrow(\\InvalidArgumentException::class, 'Cancellation is not allowed within 4 hour(s) of departure.')
+        ))->toThrow(\InvalidArgumentException::class, 'Cancellation is not allowed within 4 hour(s) of departure.')
         ->and($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
 });
