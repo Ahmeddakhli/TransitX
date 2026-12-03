@@ -76,6 +76,10 @@ it('notifies the passenger and only the owning operator counter staff when a cas
     $other = tenantBookingFixture('refundnoticeforeign');
     $foreignCounterStaff = refundNotificationCounterStaff($other);
 
+    // Provisioning the second fixture changes the ambient tenant context.
+    // Restore the booking's operator before exercising tenant-scoped actions.
+    app()->instance('currentTenant', $fixture['tenant']);
+
     app(CancelBookingAction::class)->execute(
         bookingId: $booking->id,
         reason: 'Passenger cancellation before departure.',
