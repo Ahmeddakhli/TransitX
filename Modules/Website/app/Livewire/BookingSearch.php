@@ -128,8 +128,8 @@ class BookingSearch extends Component
             $last = $stops->last();
             if ($first
                 && $last
-                && $first->station->is_active
-                && $last->station->is_active
+                && $first->station?->is_active
+                && $last->station?->is_active
                 && $first->pickup_allowed
                 && $last->dropoff_allowed) {
                 $this->routeDefaults[$route->id] = [
