@@ -29,7 +29,7 @@
 
 ### P0-04 — Resolve MVP payment direction before changing finance code
 - **Decision approved:** passenger pays the operator in cash at the station or on boarding; TransitX does not hold ticket funds. See `docs/PAYMENT_FLOW_MIGRATION_DESIGN.md`.
-- **Implementation in progress:** website/API/AI marketplace booking uses `operator_cash`; no TransitX wallet debit. Operator cash is recorded by authorized staff only after acceptance, with a locked booking, immutable `PaymentInstallment` evidence and a unique UUID idempotency key to make retries safe. Existing `pay_later` installments and tenant wallet functionality remain separate.
+- **Implementation in progress:** website/API/AI marketplace booking uses `operator_cash`; no TransitX wallet debit. Operator cash is recorded only after acceptance, with a locked booking, immutable `PaymentInstallment` evidence, a unique UUID idempotency key and full-remaining-balance settlement (no partial pilot collection). Assigned drivers can also record one full cash receipt at boarding. Existing `pay_later` installments and tenant wallet functionality remain separate.
 - **Deferred:** operator-owned online checkout links, gateway callbacks, refund workflow, commission receivable and tax/accounting rules remain separate workstreams. Qualified Egyptian legal/accounting review is still required before commercial use.
 
 ### P0-05 — Make boarding idempotent and define QR trust
@@ -37,7 +37,7 @@
 - **Scan security:** newly credentialed bookings reject unsigned QR payloads; typed references use a separate explicit manual path, require the assigned driver and create an audit row. Historical unsigned QR remains temporarily compatible only for rows with no credential hash.
 - **Boarding:** board and alight are distinct row-locked actions; replaying a QR cannot complete a journey. The action layer independently verifies assigned-driver identity for both actions.
 - **Cash evidence:** boarding cash creates one PaymentInstallment with collector and deterministic idempotency key; operator API cash records use UUID idempotency keys and tenant counter-staff authorization.
-- **Verification pending:** signed/unsigned/tampered/revoked QR, manual-entry audit, assigned-driver authorization and cash tests have been added. Await current CI; PostgreSQL simultaneous-board and board-vs-cancel/expiry race tests remain to be added. See docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md. Offline QR remains out of MVP.
+- **Verification pending:** signed/unsigned/tampered/revoked QR, manual-entry audit, assigned-driver authorization and cash tests have been added. PostgreSQL real-process simultaneous-board/cash-collection harness has now been added to CI; awaiting execution. Board-vs-cancel/expiry race coverage remains to be added. See docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md. Offline QR remains out of MVP.
 
 ## P1 — Required for a reliable pilot
 
