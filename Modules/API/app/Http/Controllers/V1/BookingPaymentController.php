@@ -31,8 +31,8 @@ class BookingPaymentController extends Controller
     {
         $user = $request->user();
 
-        if (! $user instanceof User || ! RoleName::isCounterStaff($user)) {
-            return $this->respondError('Only authorized operator counter staff may record payments.', 403);
+        if (! $user instanceof User) {
+            return $this->respondError('Authentication is required.', 401);
         }
 
         $validated = $request->validate([
@@ -44,6 +44,16 @@ class BookingPaymentController extends Controller
         try {
             $result = DB::transaction(function () use ($id, $validated, $user): array {
                 $booking = Booking::query()->lockForUpdate()->findOrFail($id);
+
+                $isTenantEmployee = $user->employee()
+                    ->withoutGlobalScopes()
+                    ->where('tenant_id', $booking->tenant_id)
+                    ->exists();
+
+                if (! $isTenantEmployee || ! RoleName::isCounterStaff($user)) {
+                    abort(403, 'Only authorized staff of this operator may record payments.');
+                }
+
                 $isMarketplaceCash = $booking->payment_method === 'operator_cash'
                     && $booking->confirmation_mode === 'operator';
 
