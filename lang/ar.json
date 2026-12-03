@@ -920,5 +920,9 @@
     "Booking request rejected": "تم رفض طلب الحجز",
     "Could not reject booking request": "تعذر رفض طلب الحجز",
     "Awaiting operator confirmation": "في انتظار تأكيد شركة النقل",
-    "The operator has not accepted this booking yet.": "لم توافق شركة النقل على هذا الحجز بعد."
+    "The operator has not accepted this booking yet.": "لم توافق شركة النقل على هذا الحجز بعد.",
+    "Confirm this passenger has got off?": "هل تؤكد نزول هذا الراكب؟",
+    "To collect": "مطلوب تحصيله",
+    "Scan the QR code to board. Use the separate alighting action when the passenger gets off.": "امسح رمز التذكرة للصعود. استخدم إجراء النزول المنفصل عند نزول الراكب.",
+    "This passenger is already on board": "هذا الراكب صعد بالفعل"
 }
