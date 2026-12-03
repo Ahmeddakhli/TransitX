@@ -215,3 +215,39 @@ it('keeps support case status history append-only', function (): void {
     expect(fn () => $log->delete())
         ->toThrow(\LogicException::class, 'append-only');
 });
+
+it('requires operator reopening before a closed case can receive new messages', function (): void {
+    $fixture = tenantBookingFixture('support-reopen');
+    $booking = bookFixtureSeat($fixture);
+    $case = createBookingSupportCaseFixture($fixture, $booking);
+    $staff = bookingSupportCounterStaff($fixture);
+
+    \Laravel\Sanctum\Sanctum::actingAs($staff);
+
+    $this->postJson("/api/v1/support-cases/{$case->id}/status", [
+        'status' => 'resolved',
+        'reason' => 'The operator provided the agreed resolution.',
+    ])->assertOk();
+
+    $this->postJson("/api/v1/support-cases/{$case->id}/status", [
+        'status' => 'closed',
+        'reason' => 'The passenger accepted the resolution.',
+    ])->assertOk()
+        ->assertJsonPath('data.case.status', 'closed');
+
+    \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
+
+    $this->postJson("/api/v1/support-cases/{$case->id}/messages", [
+        'body' => 'I need to add another detail after closure.',
+    ])->assertStatus(409);
+
+    \Laravel\Sanctum\Sanctum::actingAs($staff);
+
+    $this->postJson("/api/v1/support-cases/{$case->id}/status", [
+        'status' => 'triaged',
+        'reason' => 'Passenger provided new information and requested reopening.',
+    ])->assertOk()
+        ->assertJsonPath('data.case.status', 'triaged');
+
+    expect($case->statusLogs()->count())->toBe(4);
+});
