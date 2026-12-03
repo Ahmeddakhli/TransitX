@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Finance\Services;
 
+use Illuminate\Support\Facades\DB;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\Passenger;
-use Illuminate\Support\Facades\DB;
 use Modules\Finance\Models\LoyaltyPoint;
 use Modules\Finance\Models\LoyaltyReward;
 
