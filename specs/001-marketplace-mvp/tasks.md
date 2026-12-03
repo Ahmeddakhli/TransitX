@@ -12,15 +12,14 @@
 ## P0 — Pilot blockers
 
 ### P0-01 — Protect booking confirmation passenger data
-- **Evidence:** Public `/{locale}/booking/confirmation/{bookingId}` loads passenger name, email and phone without authentication or contact proof.
-- **Plan:** Design a guest receipt capability token with high entropy, expiry/rotation and minimal displayed data, or require authenticated booking ownership. Keep guest checkout usable if it remains in scope.
-- **Acceptance:** Booking ID alone cannot reveal passenger contact details; token is scoped to one booking, expires/revokes safely, is not logged, and is rate-limited; tests cover guessed IDs, leaked/expired token and legitimate guest receipt.
+- **Implementation status — implemented on draft PR #11; CI/review pending:** 256-bit guest receipt capability, SHA-256 hash-only storage, 30-day expiry, rotation/revocation, booking-ID-only 404, passenger PII minimization, tenant/passenger-scoped sibling tickets, private/no-store and no-referrer response headers, query-string-free Nginx access logs, and notification links routed to contact-verified ticket lookup.
+- **Verification:** feature tests cover absent/valid/expired/rotated/revoked tokens, hash-only storage, PII minimization and group isolation. The latest completed pre-P0-02 CI run passed the relevant app tests; final combined branch CI remains pending. Draft PR #11; not merged or deployed.
 
 ### P0-02 — Enforce operator publishability on every supply path
 
 - **Design completed:** `docs/OPERATOR_PUBLISHABILITY_DESIGN.md` defines the separate marketplace review state, the operational-state predicate, enforcement points, audit requirements, migration rollout, and acceptance tests.
-- **Evidence:** `TenantStatus` currently models operational/trial/suspension only; it is not an approval signal. Public website/API searches filter cancelled trips but do not positively require a marketplace-approved operator. Website checkout and API booking resolve trip IDs directly; `CreateBookingAction` is the common enforcement point.
-- **Implementation status — partial on draft PR #11:** added `MarketplaceApprovalStatus` and an indexed `marketplace_status` migration defaulting every existing/new tenant to `pending_review`; added the tenant operational + approval predicate; added an explicit platform-admin-only field to `TenantForm`; added a Trip marketplace query scope; enforced the gate in shared `CreateBookingAction` and `CreateHoldAction`; applied the scope to website/API/AI search, seat-map, map-data and checkout paths; booking fixtures now opt into approval explicitly; added focused feature tests. Not yet CI-verified. Remaining before P0-02 closure: expand negative tests to every status and cross-tenant path, finish route-by-route verification for every public read/action, pass CI, and explicitly review any existing operator before live rollout. Marketplace transitions now use Spatie activity logging with old/new status, authenticated causer when available, and review reason.
+- **Evidence:** `TenantStatus` models operational/trial/suspension only; it is not an approval signal. Public website/API searches and direct trip-ID entry points needed positive marketplace-approval enforcement.
+- **Implementation status — partial on draft PR #11:** added `MarketplaceApprovalStatus` and an indexed `marketplace_status` migration defaulting existing/new tenants to `pending_review`; added the operational + approval predicate; added platform-admin approval/reason fields and activity logging; added Trip/Tenant query scopes; gated public website/API/AI discovery, public seat maps, map data, checkout, seat holds and direct API booking; rechecked inside `CreateBookingAction`. The default booking channel is Marketplace; an explicit server-side `BookingChannel::OperatorCounter` preserves authenticated counter sales for operational operators without public approval. Existing passenger trip tracking remains accessible after suspension. Added state/expiry/checkout/audit tests and explicit approved fixtures. CI verification is still in progress. Remaining: complete all SQLite/PostgreSQL/E2E jobs, route-by-route/cross-tenant review, and human review of existing operators before live rollout.
 
 ### P0-03 — Define and implement booking confirmation modes
 - **Design completed:** `docs/BOOKING_CONFIRMATION_STATE_MACHINE.md` separates booking lifecycle, operator inventory decision and payment settlement; defines explicit inventory authority, operator decision states, deadlines, tenant authorization, idempotency and acceptance tests.
@@ -33,9 +32,9 @@
 - **Implementation status:** no finance code changed. Before implementation, decide operator payment timing/evidence, cash collection, external operator gateways, refund responsibility, tax basis, commission basis and receivable timing; obtain qualified Egyptian legal/accounting review. Preserve existing tenant wallet/payment functionality for non-marketplace use.
 
 ### P0-05 — Make boarding idempotent and define QR trust
-- **Evidence:** Driver scanner decodes unsigned QR to a booking reference and matches it against the loaded manifest; API authorizes the driver and requires confirmed status. Sequential replay is rejected, but controller check/transition lacks a transaction/row lock.
-- **Plan:** Add atomic state transition/row lock; define whether driver visually verifies passenger/seat or QR becomes a signed booking-bound token. Keep online verification; offline QR is out of MVP.
-- **Acceptance:** Wrong-trip, forged reference, unauthorized driver, duplicate scan and concurrent double-scan tests; at most one successful boarding transition/event is recorded.
+- **Design completed:** `docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md` separates board and alight actions, proposes signed online QR credentials, explicit manual-reference confirmation, and auditable cash collection.
+- **Evidence:** ScanBoardingPassAction already uses a transaction and booking row lock. The semantic defect is that a second identical scan changes boarded to completed, so a duplicate can look like alighting. The pay-later cash flag updates paid_amount without a PaymentInstallment/collector record.
+- **Implementation status:** design only; blocked on P0-03 confirmation and P0-04 direct-payment/cash responsibility. Add PostgreSQL concurrency and replay tests before pilot. Offline QR remains out of MVP.
 
 ## P1 — Required for a reliable pilot
 
