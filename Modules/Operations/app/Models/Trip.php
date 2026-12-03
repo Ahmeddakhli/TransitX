@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Operations\Models;
 
 use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -52,6 +53,18 @@ class Trip extends BaseModel
             ->logOnly(['status', 'actual_departure', 'actual_arrival', 'cancellation_reason'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
+    }
+
+    /**
+     * Limit public marketplace discovery to explicitly approved, operational
+     * operators. Internal operations queries must not use this scope.
+     *
+     * @param Builder<Trip> $query
+     * @return Builder<Trip>
+     */
+    public function scopeMarketplacePublishable(Builder $query): Builder
+    {
+        return $query->whereHas('tenant', fn (Builder $tenantQuery): Builder => $tenantQuery->marketplacePublishable());
     }
 
     protected $fillable = [
