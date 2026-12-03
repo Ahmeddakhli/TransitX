@@ -69,6 +69,30 @@ it('stops a pay-on-boarding passenger until the driver confirms the cash', funct
         ->and($fresh->pay_later_expires_at)->toBeNull();
 });
 
+
+it('does not let the driver bypass operator confirmation by collecting cash', function (): void {
+    $fixture = tenantBookingFixture('opwait');
+    $trip = $fixture['trip'];
+
+    $booking = app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'operator_cash',
+    );
+
+    $result = scan($fixture, $booking->reference_number, cash: true);
+
+    expect($result['outcome'])->toBe(ScanBoardingPassAction::OPERATOR_CONFIRMATION_PENDING)
+        ->and($booking->fresh()->status->value)->toBe('pending')
+        ->and($booking->fresh()->paid_amount)->toBe(0)
+        ->and($booking->fresh()->qr_code)->toBe('');
+});
+
 it('does not board a ticket for another trip', function (): void {
     $alpha = tenantBookingFixture('alpha');
     $beta = tenantBookingFixture('beta');
