@@ -14,6 +14,7 @@ use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Vehicle;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Organization\Models\Branch;
+use Modules\Organization\Models\Tenant;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 use Modules\Organization\Models\Concerns\HasBranchScope;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -46,10 +47,15 @@ class Trip extends BaseModel
     use LogsActivity;
     use SoftDeletes;
 
-    /** Public marketplace supply only; internal operations queries stay unrestricted. */
+    /**
+     * Public marketplace supply only; internal operations queries stay unrestricted.
+     *
+     * @param Builder<Trip> $query
+     * @return Builder<Trip>
+     */
     public function scopeMarketplacePublishable(Builder $query): Builder
     {
-        return $query->whereHas('tenant', fn (Builder $tenant): Builder => $tenant->marketplacePublishable());
+        return $query->whereHas('tenant', fn (Builder<Tenant> $tenant): Builder => $tenant->marketplacePublishable());
     }
 
     public function getActivitylogOptions(): LogOptions
