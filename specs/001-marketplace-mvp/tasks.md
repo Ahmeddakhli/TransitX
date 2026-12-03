@@ -37,7 +37,7 @@
 - **Scan security:** newly credentialed bookings reject unsigned QR payloads; typed references use a separate explicit manual path, require the assigned driver and create an audit row. Historical unsigned QR remains temporarily compatible only for rows with no credential hash.
 - **Boarding:** board and alight are distinct row-locked actions; replaying a QR cannot complete a journey. The action layer independently verifies assigned-driver identity for both actions.
 - **Cash evidence:** boarding cash creates one PaymentInstallment with collector and deterministic idempotency key; operator API cash records use UUID idempotency keys and tenant counter-staff authorization.
-- **Verification pending:** signed/unsigned/tampered/revoked QR, manual-entry audit, assigned-driver authorization and cash tests have been added. PostgreSQL real-process simultaneous-board/cash-collection harness has now been added to CI; awaiting execution. Board-vs-cancel/expiry race coverage remains to be added. See docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md. Offline QR remains out of MVP.
+- **Verification pending:** signed/unsigned/tampered/revoked QR, manual-entry audit, assigned-driver authorization and cash tests have been added. PostgreSQL real-process harnesses now cover simultaneous duplicate boarding/cash collection and a concurrent board-versus-passenger-cancel race; awaiting execution. Board-vs-expiry job race coverage remains to be added. See docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md. Offline QR remains out of MVP.
 
 ## P1 — Required for a reliable pilot
 
