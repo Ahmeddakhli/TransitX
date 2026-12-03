@@ -65,7 +65,7 @@ function requestOperatorCashRefund(array $fixture, \Modules\Booking\Models\Booki
 }
 
 it('lets authorized operator staff record evidence for a physical cash refund', function (): void {
-    $fixture = tenantBookingFixture('operator-refund-confirm');
+    $fixture = tenantBookingFixture('oprefundok');
     $booking = createPaidOperatorCashCancellation($fixture);
     requestOperatorCashRefund($fixture, $booking);
     $staff = operatorRefundCounterStaff($fixture);
@@ -87,7 +87,7 @@ it('lets authorized operator staff record evidence for a physical cash refund', 
 });
 
 it('requires evidence before an operator can confirm a refund', function (): void {
-    $fixture = tenantBookingFixture('operator-refund-evidence');
+    $fixture = tenantBookingFixture('oprefundev');
     $booking = createPaidOperatorCashCancellation($fixture);
     requestOperatorCashRefund($fixture, $booking);
     Sanctum::actingAs(operatorRefundCounterStaff($fixture));
@@ -101,7 +101,7 @@ it('requires evidence before an operator can confirm a refund', function (): voi
 });
 
 it('does not allow passengers to confirm an operator refund', function (): void {
-    $fixture = tenantBookingFixture('operator-refund-forbid');
+    $fixture = tenantBookingFixture('oprefundno');
     $booking = createPaidOperatorCashCancellation($fixture);
     requestOperatorCashRefund($fixture, $booking);
 
