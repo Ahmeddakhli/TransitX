@@ -51,9 +51,8 @@ class OperatorBookingDecisionController extends Controller
                 'reference_number' => $booking->reference_number,
                 'status' => $booking->status->value,
                 'operator_confirmation_status' => $booking->operator_confirmation_status,
-                'qr_code' => $booking->qr_code !== ''
-                    ? 'data:image/png;base64,' . $booking->qr_code
-                    : null,
+                'qr_code' => $booking->qr_code !== '' ? $booking->qr_code : null,
+                'qr_code_payload' => $booking->qr_code !== '' ? $booking->qr_code : null,
                 'payment_collection_status' => $booking->payment_collection_status,
             ],
         ], 'Operator booking decision recorded.');
