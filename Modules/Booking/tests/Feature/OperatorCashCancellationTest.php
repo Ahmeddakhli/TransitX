@@ -170,3 +170,54 @@ it('does not create a second operator refund obligation when cancellation is ret
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(1)
         ->and(DB::table('booking_operator_refund_logs')->where('booking_id', $booking->id)->count())->toBe(1);
 });
+
+
+it('closes the pending operator confirmation decision when the passenger cancels before payment', function (): void {
+    $fixture = tenantBookingFixture('ccpending');
+    $trip = $fixture['trip'];
+
+    $booking = app(CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'operator_cash',
+    );
+
+    expect($booking->status)->toBe(BookingStatus::Pending)
+        ->and($booking->operator_confirmation_status)->toBe('pending');
+
+    $cancelled = app(CancelBookingAction::class)->execute(
+        bookingId: $booking->id,
+        reason: 'Passenger withdrew the unconfirmed request.',
+    );
+
+    $decisionLog = DB::table('booking_operator_decision_logs')
+        ->where('booking_id', $booking->id)
+        ->first();
+
+    expect($cancelled->status)->toBe(BookingStatus::Cancelled)
+        ->and($cancelled->operator_confirmation_status)->toBe('cancelled')
+        ->and($decisionLog)->not->toBeNull()
+        ->and($decisionLog->previous_status)->toBe('pending')
+        ->and($decisionLog->new_status)->toBe('cancelled')
+        ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0)
+        ->and(DB::table('payments')->where('booking_id', $booking->id)->count())->toBe(0);
+});
+
+it('rejects a confirmed physical-cash cancellation inside the configured cutoff window', function (): void {
+    $fixture = tenantBookingFixture('cccutoff');
+    $booking = confirmedOperatorCashBooking($fixture);
+    $booking->pickupStop()->update(['scheduled_departure' => now()->addHour()]);
+
+    expect(fn () => app(CancelBookingAction::class)->execute(
+        bookingId: $booking->id,
+        reason: 'Too close to departure.',
+    ))->toThrow(\\InvalidArgumentException::class, 'Cancellation is not allowed within 2 hour(s) of departure.');
+
+    expect($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
+        ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
+});
