@@ -130,7 +130,7 @@ function tenantBookingFixture(string $slug): array
     // Booking fixtures represent operators explicitly approved for marketplace
     // tests; provisioning itself remains pending_review by default.
     $tenant->update([
-        'marketplace_status' => \\Modules\\Organization\\Enums\\MarketplaceApprovalStatus::Approved,
+        'marketplace_status' => \Modules\Organization\Enums\MarketplaceApprovalStatus::Approved,
     ]);
 
     $stationCodeSuffix = substr($slug, 0, 12).strtoupper(substr(hash('sha256', $slug), 0, 4));
