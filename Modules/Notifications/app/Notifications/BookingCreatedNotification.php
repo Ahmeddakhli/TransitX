@@ -52,6 +52,10 @@ class BookingCreatedNotification extends TransitXNotification
 
     public function title(mixed $notifiable): string
     {
+        if ($this->awaitingOperatorConfirmation) {
+            return __('Booking request sent to operator');
+        }
+
         return $this->awaitingPayment
             ? __('Booking Created — Payment Pending')
             : __('Booking Created');
