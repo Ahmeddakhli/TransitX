@@ -45,7 +45,7 @@ class Trip extends BaseModel
     use LogsActivity;
     use SoftDeletes;
 
-    public function getActivitylogOptions(): LogOptions
+    /** Public marketplace supply only; internal operations queries stay unrestricted. */\n    public function scopeMarketplacePublishable(Builder $query): Builder\n    {\n        return $query->whereHas('tenant', fn (Builder $tenant): Builder => $tenant->marketplacePublishable());\n    }\n\n    public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->useLogName('trip')
