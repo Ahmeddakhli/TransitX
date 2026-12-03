@@ -954,8 +954,7 @@
     "Your trip :label has been cancelled.": "تم إلغاء رحلتك :label.",
     "Your trip :label now departs at :time.": "رحلتك :label تنطلق الآن الساعة :time.",
     "Your Trip Was Cancelled": "تم إلغاء رحلتك",
-    "YouTube": "يوتيوب"
-,
+    "YouTube": "يوتيوب",
     "A passenger refund request needs your response": "طلب استرداد أحد الركاب يحتاج إلى رد شركتك.",
     "Booking :ref has a cash refund request for :amount. Record evidence after returning the money, or dispute the request with a reason.": "الحجز :ref عليه طلب رد نقدي بمبلغ :amount. سجّل ما يثبت رد المبلغ بعد تسليمه، أو اعترض على الطلب مع توضيح السبب.",
     "Your cash refund request was sent to the operator": "تم إرسال طلب رد المبلغ النقدي إلى شركة النقل",
@@ -964,5 +963,6 @@
     "The operator disputed your refund request": "اعترضت شركة النقل على طلب استرداد المبلغ",
     "The operator reports that :amount for booking :ref was returned. TransitX has not independently verified settlement; contact support if you have not received it.": "تفيد شركة النقل بأنها ردّت مبلغ :amount للحجز :ref. لم تتحقق TransitX بصورة مستقلة من إتمام الرد؛ تواصل مع الدعم إذا لم تستلم المبلغ.",
     "The operator disputed the refund request for booking :ref. Contact support so the request can be reviewed.": "اعترضت شركة النقل على طلب رد المبلغ للحجز :ref. تواصل مع الدعم لمراجعة الطلب.",
-    "Track refund": "متابعة طلب الاسترداد"
+    "Track refund": "متابعة طلب الاسترداد",
+    "Review refund request": "مراجعة طلب الاسترداد"
 }
