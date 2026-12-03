@@ -25,6 +25,7 @@ class ExpireOperatorBookingRequestsJob implements ShouldQueue
     public function handle(): void
     {
         Booking::withoutGlobalScopes()
+            ->whereNull('deleted_at')
             ->where('confirmation_mode', 'operator')
             ->where('operator_confirmation_status', OperatorConfirmationStatus::Pending->value)
             ->whereNotNull('operator_confirmation_due_at')
