@@ -9,8 +9,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
-use Spatie\Activitylog\Models\Concerns\LogsActivity;
-use Spatie\Activitylog\Support\LogOptions;
 
 /**
  * @property string $id
@@ -25,7 +23,6 @@ use Spatie\Activitylog\Support\LogOptions;
  */
 class Tenant extends BaseModel
 {
-    use LogsActivity;
     public const FEE_PERCENT = 'percent';
 
     public const FEE_FIXED = 'fixed';
@@ -52,13 +49,24 @@ class Tenant extends BaseModel
         ];
     }
 
-    public function getActivitylogOptions(): LogOptions
+    protected static function booted(): void
     {
-        return LogOptions::defaults()
-            ->useLogName('operator_marketplace_review')
-            ->logOnly(['marketplace_status', 'marketplace_review_reason'])
-            ->logOnlyDirty()
-            ->dontLogEmptyChanges();
+        static::updated(function (Tenant $tenant): void {
+            if (! $tenant->wasChanged(['marketplace_status', 'marketplace_review_reason'])) {
+                return;
+            }
+
+            $newStatus = $tenant->marketplace_status;
+
+            MarketplaceReviewLog::query()->create([
+                'tenant_id' => $tenant->id,
+                'previous_status' => $tenant->getRawOriginal('marketplace_status'),
+                'new_status' => $newStatus instanceof MarketplaceApprovalStatus ? $newStatus->value : null,
+                'reason' => $tenant->marketplace_review_reason,
+                'reviewed_by' => auth()->id(),
+                'created_at' => now(),
+            ]);
+        });
     }
 
     public function isOperational(): bool
