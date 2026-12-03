@@ -6,6 +6,7 @@ namespace Modules\Organization\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
+use Modules\Organization\Models\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
@@ -18,6 +19,7 @@ use LogicException;
  */
 class MarketplaceReviewLog extends Model
 {
+    use BelongsToTenant;
     protected static function booted(): void
     {
         static::updating(static function (): never {
