@@ -271,7 +271,7 @@ class CancelBookingAction
 
                 $operatorUserIds = DB::table('employees')
                     ->join('model_has_roles', function ($join): void {
-                        $join->on('model_has_roles.model_id', '=', 'employees.user_id')
+                        $join->on('model_has_roles.model_uuid', '=', 'employees.user_id')
                             ->on('model_has_roles.tenant_id', '=', 'employees.tenant_id')
                             ->where('model_has_roles.model_type', User::class);
                     })
