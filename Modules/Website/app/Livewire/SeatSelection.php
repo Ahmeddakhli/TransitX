@@ -78,7 +78,7 @@ class SeatSelection extends Component
         }
 
         $tripModel = Trip::query()->marketplacePublishable()
-            ->with(['vehicle.seats', 'vehicle.vehicleType', 'tripStops', 'route.originStation', 'route.destinationStation'])
+            ->with(['vehicle.seats', 'vehicle.vehicleType', 'tripStops.station', 'route.originStation', 'route.destinationStation'])
             ->findOrFail($this->tripId);
 
         $vehicle = $tripModel->vehicle;
@@ -97,22 +97,37 @@ class SeatSelection extends Component
 
         // Build trip stops
         /** @var \Illuminate\Database\Eloquent\Collection<int, \Modules\Operations\Models\TripStop> $stops */
-        $stops = $tripModel->tripStops->sortBy('sequence_order');
+        $stops = $tripModel->tripStops
+            ->filter(fn ($stop) => $stop->station?->is_active)
+            ->sortBy('sequence_order')
+            ->values();
+
+        $pickupStops = $stops->filter(fn ($stop) => $stop->pickup_allowed);
+        $dropoffStops = $stops->filter(fn ($stop) => $stop->dropoff_allowed);
 
         // Normalize pickup/dropoff sequences. When the seats page is reached
         // without valid from/to params (e.g. a direct trip link) both default
         // to 0, which makes pickup == dropoff and produces a zero fare that the
         // booking backend rejects. Fall back to the full route: first → last stop.
-        $firstSequence = (int) ($stops->first()->sequence_order ?? 0);
-        $lastSequence = (int) ($stops->last()->sequence_order ?? 0);
+        $firstPickupSequence = (int) ($pickupStops->first()->sequence_order ?? 0);
+        $lastDropoffSequence = (int) ($dropoffStops->last()->sequence_order ?? 0);
 
-        if ($request->query('from') === null || $this->fromSequence < $firstSequence) {
-            $this->fromSequence = $firstSequence;
+        $requestedPickup = $pickupStops->firstWhere('sequence_order', $this->fromSequence);
+        if ($request->query('from') === null || $requestedPickup === null) {
+            $this->fromSequence = $firstPickupSequence;
         }
 
-        if ($request->query('to') === null || $this->toSequence <= $this->fromSequence) {
-            $this->toSequence = $lastSequence;
+        $requestedDropoff = $dropoffStops->first(
+            fn ($stop) => $stop->sequence_order === $this->toSequence
+                && $stop->sequence_order > $this->fromSequence,
+        );
+        if ($request->query('to') === null || $requestedDropoff === null) {
+            $this->toSequence = (int) ($dropoffStops
+                ->first(fn ($stop) => $stop->sequence_order > $this->fromSequence)
+                ?->sequence_order ?? $lastDropoffSequence);
         }
+
+        abort_unless($this->fromSequence > 0 && $this->toSequence > $this->fromSequence, 404);
 
         // Get all seats for the vehicle, marking unavailable ones as 'booked'
         $allSeats = $vehicle !== null ? $vehicle->seats : collect();
