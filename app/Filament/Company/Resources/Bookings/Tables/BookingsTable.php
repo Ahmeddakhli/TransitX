@@ -241,6 +241,7 @@ class BookingsTable
                 Action::make('confirm_operator_refund')
                     ->label(__('Record operator-reported refund'))
                     ->color('success')
+                    ->requiresConfirmation()
                     ->schema([
                         TextInput::make('operator_reference')
                             ->label(__('Operator refund reference'))
@@ -284,6 +285,7 @@ class BookingsTable
                 Action::make('dispute_operator_refund')
                     ->label(__('Dispute refund request'))
                     ->color('danger')
+                    ->requiresConfirmation()
                     ->schema([
                         Textarea::make('reason')
                             ->label(__('Reason'))
