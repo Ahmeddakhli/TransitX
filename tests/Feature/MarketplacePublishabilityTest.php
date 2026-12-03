@@ -28,12 +28,16 @@ it('only includes explicitly approved and operational operators in public trip q
     $approved = tenantBookingFixture('approved');
     $pending = tenantBookingFixture('pending');
     $rejected = tenantBookingFixture('rejected');
+    $draft = tenantBookingFixture('draft');
     $suspended = tenantBookingFixture('market-suspended');
+    $operationalSuspended = tenantBookingFixture('operational-suspended');
     $expired = tenantBookingFixture('expired-trial');
 
     $pending['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::PendingReview]);
+    $draft['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::Draft]);
     $rejected['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::Rejected]);
     $suspended['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::Suspended]);
+    $operationalSuspended['tenant']->update(['status' => TenantStatus::Suspended]);
     $expired['tenant']->update([
         'marketplace_status' => MarketplaceApprovalStatus::Approved,
         'status' => TenantStatus::Trial,
@@ -45,8 +49,10 @@ it('only includes explicitly approved and operational operators in public trip q
     expect($visibleIds)
         ->toContain($approved['trip']->id)
         ->not->toContain($pending['trip']->id)
+        ->not->toContain($draft['trip']->id)
         ->not->toContain($rejected['trip']->id)
         ->not->toContain($suspended['trip']->id)
+        ->not->toContain($operationalSuspended['trip']->id)
         ->not->toContain($expired['trip']->id);
 });
 
