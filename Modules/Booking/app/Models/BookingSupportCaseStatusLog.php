@@ -50,6 +50,7 @@ class BookingSupportCaseStatusLog extends BaseModel
         'previous_status',
         'new_status',
         'reason',
+        'created_at',
     ];
 
     /**
