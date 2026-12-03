@@ -118,6 +118,23 @@ class CancelBookingAction
             $isReservedOnly = $currentStatus === BookingStatus::Pending;
             $refundAmount = $booking->total_amount;
 
+            // Close the independent operator-decision axis when the
+            // passenger cancels a still-pending marketplace request.
+            if ($booking->operator_confirmation_status === OperatorConfirmationStatus::Pending->value) {
+                DB::table('booking_operator_decision_logs')->insert([
+                    'id' => (string) str()->uuid(),
+                    'booking_id' => $booking->id,
+                    'tenant_id' => $booking->tenant_id,
+                    'actor_user_id' => auth()->id(),
+                    'previous_status' => OperatorConfirmationStatus::Pending->value,
+                    'new_status' => OperatorConfirmationStatus::Cancelled->value,
+                    'reason' => $reason ?? 'Passenger cancelled the booking request.',
+                    'created_at' => now(),
+                ]);
+                $booking->operator_confirmation_status = OperatorConfirmationStatus::Cancelled->value;
+                $booking->save();
+            }
+
             // ── Transition to cancelled first ────────────────────────
             $booking->transitionStatus(BookingStatus::Cancelled, $reason);
             $booking->cancelled_at = Carbon::now()->toDateTimeString();
