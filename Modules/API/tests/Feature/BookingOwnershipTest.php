@@ -317,6 +317,11 @@ it('does not expose inactive intermediate stations in the public API seat map', 
         ->getJson("/api/v1/trips/{$this->trip->id}/seats")
         ->assertOk();
 
+    $destinationStationId = RouteStop::query()
+        ->where('route_id', $this->trip->route_id)
+        ->where('sequence_order', 3)
+        ->value('station_id');
+
     $response->assertJsonMissing(['station_id' => $middle->id]);
-    $response->assertJsonFragment(['station_id' => $this->trip->tripStops->firstWhere('sequence_order', 3)->station_id]);
+    $response->assertJsonFragment(['station_id' => $destinationStationId]);
 });
