@@ -64,6 +64,32 @@ it('creates a provisional operator request without charging a TransitX wallet or
         ->and($booking->paid_amount)->toBe(0);
 });
 
+
+it('exposes only operator-cash provisional booking through the passenger API', function (): void {
+    $fixture = tenantBookingFixture('operator-api');
+    $trip = $fixture['trip'];
+    $pickup = $trip->tripStops->firstWhere('sequence_order', 1);
+    $dropoff = $trip->tripStops->firstWhere('sequence_order', 2);
+
+    Sanctum::actingAs($fixture['user']);
+
+    $payload = [
+        'trip_id' => $trip->id,
+        'seat_id' => $fixture['seat']->id,
+        'pickup_stop_id' => $pickup->id,
+        'dropoff_stop_id' => $dropoff->id,
+    ];
+
+    $this->postJson('/api/v1/bookings', $payload + ['payment_method' => 'wallet'])
+        ->assertUnprocessable();
+
+    $this->postJson('/api/v1/bookings', $payload + ['payment_method' => 'operator_cash'])
+        ->assertCreated()
+        ->assertJsonPath('data.booking.status', 'pending')
+        ->assertJsonPath('data.booking.operator_confirmation_status', 'pending')
+        ->assertJsonPath('data.booking.qr_code', null);
+});
+
 it('lets only the operator counter staff accept a request and issues QR after acceptance', function (): void {
     $fixture = tenantBookingFixture('operator-accept');
     $booking = createOperatorCashRequest($fixture);
