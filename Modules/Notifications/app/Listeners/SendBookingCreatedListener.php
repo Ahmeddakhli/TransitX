@@ -72,8 +72,8 @@ class SendBookingCreatedListener implements ShouldQueue
                     ->where('tenant_id', $booking->tenant_id)
                     ->with('user')
                     ->get()
-                    ->pluck('user')
-                    ->filter(fn ($employeeUser): bool => $employeeUser !== null
+                    ->map(fn (Employee $employee): ?User => $employee->user)
+                    ->filter(fn (?User $employeeUser): bool => $employeeUser !== null
                         && RoleName::isCounterStaff($employeeUser))
                     ->values();
             } finally {
