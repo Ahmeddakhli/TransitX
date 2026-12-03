@@ -393,8 +393,9 @@ test('AI seat availability rejects malformed trip identifiers and invalid segmen
         'to_stop_sequence' => 1,
     ])), true);
 
+    $fixture = tenantBookingFixture('ai-unknown-segment');
     $unknownSegment = json_decode((string) $tool->handle(new Request([
-        'trip_id' => (string) str()->uuid(),
+        'trip_id' => $fixture['trip']->id,
         'from_stop_sequence' => 1,
         'to_stop_sequence' => 999,
     ])), true);
