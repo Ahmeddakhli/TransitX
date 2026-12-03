@@ -50,6 +50,7 @@ function createBookingSupportCaseFixture(
         'previous_status' => null,
         'new_status' => 'open',
         'reason' => 'Passenger opened the support case.',
+        'created_at' => now(),
     ]);
 
     return $case;
@@ -200,4 +201,17 @@ it('keeps booking support access available after the operator is suspended', fun
     $this->getJson('/api/v1/support-cases')
         ->assertOk()
         ->assertJsonPath('data.cases.0.id', $caseId);
+});
+
+it('keeps support case status history append-only', function (): void {
+    $fixture = tenantBookingFixture('support-append-only');
+    $booking = bookFixtureSeat($fixture);
+    $case = createBookingSupportCaseFixture($fixture, $booking);
+    $log = $case->statusLogs()->firstOrFail();
+
+    expect(fn () => $log->update(['reason' => 'Tampered history.']))
+        ->toThrow(\LogicException::class, 'append-only');
+
+    expect(fn () => $log->delete())
+        ->toThrow(\LogicException::class, 'append-only');
 });
