@@ -27,9 +27,9 @@ CANCEL_B_PID=$!
 wait "$CANCEL_A_PID" || true
 wait "$CANCEL_B_PID" || true
 
-CANCELLED="$(grep -hxc '^CANCELLED$' "$OUT"/cancel-*.out | awk '{sum += $1} END {print sum + 0}')"
-CANCEL_REJECTED="$(grep -hxc '^CANCEL_REJECTED$' "$OUT"/cancel-*.out | awk '{sum += $1} END {print sum + 0}')"
-CANCEL_ERRORS="$(grep -hc '^ERROR' "$OUT"/cancel-*.out | awk '{sum += $1} END {print sum + 0}')"
+CANCELLED="$(awk '$0 == "CANCELLED" { count++ } END { print count + 0 }' "$OUT"/cancel-*.out)"
+CANCEL_REJECTED="$(awk '$0 == "CANCEL_REJECTED" { count++ } END { print count + 0 }' "$OUT"/cancel-*.out)"
+CANCEL_ERRORS="$(awk 'index($0, "ERROR") == 1 { count++ } END { print count + 0 }' "$OUT"/cancel-*.out)"
 RESULT="$(php tests/Concurrency/count-operator-refund-result.php "$BOOKING_ID")"
 BOOKING_STATUS="$(echo "$RESULT" | sed -n '1p')"
 REFUND_COUNT="$(echo "$RESULT" | sed -n '2p')"
@@ -56,10 +56,10 @@ DISPUTE_PID=$!
 wait "$CONFIRM_PID" || true
 wait "$DISPUTE_PID" || true
 
-CONFIRMED="$(grep -hxc '^CONFIRMED$' "$OUT"/decision-*.out | awk '{sum += $1} END {print sum + 0}')"
-DISPUTED="$(grep -hxc '^DISPUTED$' "$OUT"/decision-*.out | awk '{sum += $1} END {print sum + 0}')"
-DECISION_REJECTED="$(grep -hxc '^DECISION_REJECTED$' "$OUT"/decision-*.out | awk '{sum += $1} END {print sum + 0}')"
-DECISION_ERRORS="$(grep -hc '^ERROR' "$OUT"/decision-*.out | awk '{sum += $1} END {print sum + 0}')"
+CONFIRMED="$(awk '$0 == "CONFIRMED" { count++ } END { print count + 0 }' "$OUT"/decision-*.out)"
+DISPUTED="$(awk '$0 == "DISPUTED" { count++ } END { print count + 0 }' "$OUT"/decision-*.out)"
+DECISION_REJECTED="$(awk '$0 == "DECISION_REJECTED" { count++ } END { print count + 0 }' "$OUT"/decision-*.out)"
+DECISION_ERRORS="$(awk 'index($0, "ERROR") == 1 { count++ } END { print count + 0 }' "$OUT"/decision-*.out)"
 RESULT="$(php tests/Concurrency/count-operator-refund-result.php "$BOOKING_ID")"
 BOOKING_STATUS="$(echo "$RESULT" | sed -n '1p')"
 REFUND_COUNT="$(echo "$RESULT" | sed -n '2p')"
