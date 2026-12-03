@@ -41,16 +41,16 @@ class BookingPaymentController extends Controller
 
         try {
             $result = DB::transaction(function () use ($id, $validated, $user): array {
-            $booking = Booking::query()->lockForUpdate()->findOrFail($id);
-            $isMarketplaceCash = $booking->payment_method === 'operator_cash'
+                $booking = Booking::query()->lockForUpdate()->findOrFail($id);
+                $isMarketplaceCash = $booking->payment_method === 'operator_cash'
                 && $booking->confirmation_mode === 'operator';
 
-            if ($isMarketplaceCash) {
+                    if ($isMarketplaceCash) {
                 if ($booking->operator_confirmation_status !== 'accepted'
                     || ! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::Boarded], true)) {
                     throw new \DomainException('The operator must accept the booking before collecting ticket money.');
                 }
-            } elseif ($booking->payment_method === 'pay_later') {
+                } elseif ($booking->payment_method === 'pay_later') {
                 if ($booking->status !== BookingStatus::Pending) {
                     throw new \DomainException('Only pending pay-later bookings can receive installments.');
                 }
@@ -63,21 +63,21 @@ class BookingPaymentController extends Controller
                 throw new \DomainException('This booking does not accept manual cash collection.');
             }
 
-            $amount = (int) $validated['amount'];
-            $remaining = $booking->total_amount - $booking->paid_amount;
+                $amount = (int) $validated['amount'];
+                $remaining = $booking->total_amount - $booking->paid_amount;
 
-            if ($amount > $remaining) {
+                if ($amount > $remaining) {
                 throw new \DomainException("Amount must not exceed the remaining {$remaining} piastres.");
             }
 
-            $installment = PaymentInstallment::query()->create([
+                $installment = PaymentInstallment::query()->create([
                 'booking_id' => $booking->id,
                 'amount' => $amount,
                 'method' => 'cash',
                 'received_by' => $user->getKey(),
             ]);
 
-            $newPaid = $booking->paid_amount + $amount;
+                $newPaid = $booking->paid_amount + $amount;
             $booking->paid_amount = $newPaid;
 
             if ($isMarketplaceCash) {
@@ -103,10 +103,10 @@ class BookingPaymentController extends Controller
                 }
             }
 
-            return [
-                'installment' => $installment,
-                'booking' => $booking->fresh() ?? $booking,
-            ];
+                return [
+                    'installment' => $installment,
+                    'booking' => $booking->fresh() ?? $booking,
+                ];
             });
         } catch (\DomainException $exception) {
             return $this->respondError($exception->getMessage(), 409);
