@@ -425,8 +425,6 @@
     "Past": "Past",
     "Pax": "Pax",
     "Pay Online": "Pay Online",
-    "Pay now from your balance": "Pay now from your balance",
-    "Pay on boarding": "Pay on boarding",
     "Pay securely online or at one of our stations.": "Pay securely online or at one of our stations.",
     "Pay-later cutoff": "Pay-later cutoff",
     "Payment": "Payment",
@@ -554,7 +552,6 @@
     "Seat Grid": "Seat Grid",
     "Seat Layout": "Seat Layout",
     "Seat Layouts": "Seat Layouts",
-    "Seat is held until the cutoff": "Seat is held until the cutoff",
     "Seat: :seat": "Seat: :seat",
     "Seats": "Seats",
     "Seats Sold": "Seats Sold",
@@ -915,5 +912,11 @@
     "The operator did not respond in time to booking :ref.": "The operator did not respond in time to booking :ref.",
     "The status of booking :ref has changed.": "The status of booking :ref has changed.",
     "Pay the operator directly at the station or on boarding.": "Pay the operator directly at the station or on boarding.",
-    "Amount payable to operator: :amount": "Amount payable to operator: :amount"
+    "Amount payable to operator: :amount": "Amount payable to operator: :amount",
+    "Accept booking request": "Accept booking request",
+    "Booking request accepted": "Booking request accepted",
+    "Could not accept booking request": "Could not accept booking request",
+    "Reject booking request": "Reject booking request",
+    "Booking request rejected": "Booking request rejected",
+    "Could not reject booking request": "Could not reject booking request"
 }
