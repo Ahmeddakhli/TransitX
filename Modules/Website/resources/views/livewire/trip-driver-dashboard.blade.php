@@ -140,7 +140,7 @@
                     <p class="text-sm mt-1">{{ $scanResult['name'] }} · {{ __('Seat') }} {{ $scanResult['seat'] }} · <span dir="ltr">{{ $scanResult['reference'] }}</span></p>
                 @endif
                 @if ($scanResult['outcome'] === 'payment_due')
-                    <button type="button" wire:click="scan(@js($scanResult['reference']), true)"
+                    <button type="button" wire:click="scan(@js($scanResult['reference']), true, true)"
                             wire:confirm="{{ __('Confirm you received :amount in cash?', ['amount' => $egp($scanResult['amount_due'])]) }}"
                             class="mt-3 px-4 py-2 rounded-lg text-sm font-semibold bg-warning text-navy min-h-[44px]">
                         {{ __('Cash received — board passenger') }}
@@ -244,7 +244,7 @@
                                                 <span class="text-xs font-semibold text-warning-strong">{{ __('Awaiting operator confirmation') }}</span>
                                             @else
                                                 <span class="text-xs font-semibold text-warning-strong">{{ __('To pay') }}: {{ $egp($passenger['amount_due']) }}</span>
-                                                <button type="button" wire:click="scan(@js($passenger['reference_number']), true)"
+                                                <button type="button" wire:click="scan(@js($passenger['reference_number']), true, true)"
                                                         wire:confirm="{{ __('Confirm you received :amount in cash?', ['amount' => $egp($passenger['amount_due'])]) }}"
                                                         class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-warning text-navy">{{ __('Collect & board') }}</button>
                                             @endif
@@ -257,7 +257,7 @@
                                                         class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-warning text-navy">{{ __('Collect & board') }}</button>
                                             @else
                                                 <span class="text-xs text-text-muted">{{ __('Paid · waiting') }}</span>
-                                                <button type="button" wire:click="scan(@js($passenger['reference_number']))"
+                                                <button type="button" wire:click="scan(@js($passenger['reference_number']), false, true)"
                                                         class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand text-white">{{ __('Board') }}</button>
                                             @endif
                                             @break
@@ -352,7 +352,7 @@
                             const code = await this.session.result;
                             this.scanning = false;
                             if (navigator.vibrate) navigator.vibrate(80);
-                            this.$wire.scan(code);
+                            this.$wire.scan(code, false, true);
                         } catch (e) {
                             this.scanning = false;
 
@@ -370,7 +370,7 @@
                         if (code === '') return;
 
                         this.$refs.manual.value = '';
-                        this.$wire.scan(code);
+                        this.$wire.scan(code, false, false);
                     },
 
                     close() {
