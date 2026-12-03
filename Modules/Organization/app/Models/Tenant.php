@@ -19,6 +19,7 @@ use Modules\Organization\Enums\TenantStatus;
  * @property int $platform_fee_value
  * @property TenantStatus $status
  * @property MarketplaceApprovalStatus $marketplace_status
+ * @property string|null $marketplace_review_reason
  * @property Carbon|null $trial_ends_at
  */
 class Tenant extends BaseModel
@@ -56,12 +57,12 @@ class Tenant extends BaseModel
                 return;
             }
 
-            $newStatus = $tenant->marketplace_status;
+            $newStatus = $tenant->marketplace_status->value;
 
             MarketplaceReviewLog::query()->create([
                 'tenant_id' => $tenant->id,
                 'previous_status' => $tenant->getRawOriginal('marketplace_status'),
-                'new_status' => $newStatus instanceof MarketplaceApprovalStatus ? $newStatus->value : null,
+                'new_status' => $newStatus,
                 'reason' => $tenant->marketplace_review_reason,
                 'reviewed_by' => auth()->id(),
                 'created_at' => now(),
