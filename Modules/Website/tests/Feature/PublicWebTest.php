@@ -430,7 +430,7 @@ function checkoutReadyToSubmit(\Modules\Operations\Models\Trip $trip, string $se
     $checkout->lastName = 'User';
     $checkout->email = $email;
     $checkout->phone = '01000000999';
-    $checkout->paymentMethod = 'pay_later';
+    $checkout->paymentMethod = 'operator_cash';
 
     return $checkout;
 }
