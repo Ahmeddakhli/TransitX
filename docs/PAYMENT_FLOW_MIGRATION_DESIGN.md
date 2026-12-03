@@ -1,6 +1,6 @@
 # Marketplace MVP payment-flow migration design
 
-**Status:** investigation and design only; no finance/payment code changed  
+**Status:** pilot payment decision approved; implementation in progress on draft PR #11  
 **Scope:** P0-04 — move the approved marketplace MVP to passenger-to-operator payment without breaking the existing tenant wallet/finance product.
 
 ## 1. Non-negotiable MVP rule
@@ -64,6 +64,14 @@ The target must keep these ledgers and responsibilities separate:
 
 A successful booking request, operator acceptance, QR generation, passenger redirect, or uploaded receipt is not by itself proof of payment.
 
+### Approved pilot payment mode
+
+- **Selected:** `pay_operator_at_station` / on boarding, cash-only for the initial pilot.
+- The passenger submits a provisional booking request; the operator must accept it before a confirmed ticket/QR is issued.
+- After acceptance, the passenger pays the operator at the station or on boarding. Authorized operator staff records the cash receipt in TransitX as an immutable installment.
+- TransitX does not debit a passenger wallet, receive ticket funds, settle operator payouts, or issue refunds for money it never received.
+- Operator-owned payment links and online gateways are deferred; do not add them to the pilot without a separate decision and verification.
+
 ### Possible operator payment modes to evaluate
 
 - pay_operator_at_station: passenger reserves/requests the seat and pays the operator at the terminal or on boarding; operator staff records collection.
@@ -87,7 +95,14 @@ Do not select one mode for every operator without evidence. The pilot contract a
 
 These are business, legal and accounting decisions; code inspection cannot settle them. Qualified Egyptian legal/accounting review is required before commercial use.
 
-## 5. Safe migration sequence
+## 5. Implementation progress
+
+- Public website checkout and passenger booking API now default to `operator_cash` and reject wallet/pay-later methods for new marketplace requests.
+- The AI booking tool now creates the same provisional operator request rather than claiming immediate confirmation.
+- `BookingPaymentController` records cash only after operator acceptance for `operator_cash`, under a booking row lock, with staff identity and installment evidence. Legacy `pay_later` installment behavior remains separate.
+- This implementation is still under CI/security review; the 15-minute response window is a configurable development default that must be confirmed with pilot operators.
+
+## 6. Safe migration sequence
 
 1. Preserve all existing Payment, Wallet, WalletTransaction, PaymentInstallment and booking rows unchanged.
 2. Introduce an explicit booking payment-collection mode for new marketplace bookings only, after decisions above are approved.
@@ -100,7 +115,7 @@ These are business, legal and accounting decisions; code inspection cannot settl
 9. Run migration tests against SQLite and PostgreSQL, plus end-to-end scenarios for each enabled operator payment mode.
 10. Deploy only after a staging-like migration/rollback drill and explicit owner approval. No production migration or payment-mode switch is authorized by this document.
 
-## 6. Acceptance criteria
+## 7. Acceptance criteria
 
 - New marketplace bookings never debit or credit a TransitX passenger wallet for ticket funds.
 - TransitX never receives or holds operator ticket proceeds in the MVP.
@@ -112,6 +127,6 @@ These are business, legal and accounting decisions; code inspection cannot settl
 - Reports distinguish ticket value, tax, operator-collected money, TransitX commission accrued, commission collected, refunds and disputed amounts.
 - Real provider sandbox verification is completed only for the operator-owned payment methods actually selected for the pilot.
 
-## 7. Explicit non-goals
+## 8. Explicit non-goals
 
 This design does not implement escrow, a TransitX marketplace wallet, card acquiring, split payments, payouts, automatic tax/legal conclusions, or a production payment migration. It does not authorize disabling existing tenant wallet functionality.
