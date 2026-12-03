@@ -89,10 +89,19 @@ class CreateBookingAction
         ): Booking {
             // ── Load trip with relationships ───────────────────────
             $trip = Trip::query()
-                ->with(['vehicle', 'tripStops', 'route.routeStops'])
+                ->with(['vehicle', 'tripStops', 'route.routeStops', 'tenant'])
                 ->findOrFail($tripId);
 
             $tenantId = $trip->tenant_id;
+
+            // This shared action is used by website, API, group and counter
+            // booking paths. Never trust public search or checkout as the
+            // authorization boundary: re-check approval inside the transaction.
+            if (! $trip->tenant?->isMarketplacePublishable()) {
+                throw new InvalidArgumentException(
+                    'This operator is not approved for marketplace bookings.',
+                );
+            }
 
             // ── Refuse trips that are no longer on sale ─────────────
             // Nothing else checked this. TripSearchController lists only

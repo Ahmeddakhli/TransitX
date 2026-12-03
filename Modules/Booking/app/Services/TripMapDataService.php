@@ -37,6 +37,7 @@ class TripMapDataService
 
         // Get trips with their routes to count per origin station
         $trips = Trip::query()
+            ->marketplacePublishable()
             ->whereDate('scheduled_departure', $departureDate)
             ->where('status', '!=', 'cancelled')
             ->with('route:id,origin_station_id')
@@ -83,6 +84,7 @@ class TripMapDataService
     public function getTripsByOriginStation(string $departureDate): array
     {
         $trips = Trip::query()
+            ->marketplacePublishable()
             ->whereDate('scheduled_departure', $departureDate)
             ->where('status', '!=', 'cancelled')
             ->with([
@@ -167,6 +169,9 @@ class TripMapDataService
      */
     public function getTripRouteCoordinates(string $tripId): array
     {
+        // This route geometry is used by the authenticated, booking-authorized
+        // trip-tracking page. Existing passengers must retain access even if
+        // the operator is later suspended from new marketplace sales.
         $trip = Trip::query()
             ->with(['tripStops.station'])
             ->findOrFail($tripId);

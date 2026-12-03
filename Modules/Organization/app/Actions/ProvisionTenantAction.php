@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Identity\Enums\RoleName;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Company;
@@ -38,6 +39,7 @@ class ProvisionTenantAction
                 'slug' => $this->uniqueSlug($companyName),
                 'plan' => $plan,
                 'status' => TenantStatus::Trial,
+                'marketplace_status' => MarketplaceApprovalStatus::PendingReview,
                 'trial_ends_at' => now()->addDays(14),
             ]);
 

@@ -9,6 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
 use Modules\Organization\Models\Tenant;
 
@@ -33,6 +34,12 @@ class TenantForm
                     ->options(TenantStatus::class)
                     ->default('trial')
                     ->required(),
+                Select::make('marketplace_status')
+                    ->label(__('Marketplace approval'))
+                    ->options(MarketplaceApprovalStatus::class)
+                    ->default(MarketplaceApprovalStatus::PendingReview->value)
+                    ->required()
+                    ->helperText(__('Only platform administrators can approve an operator for public marketplace listings.')),
                 DatePicker::make('trial_ends_at')
                     ->label(__('Trial ends at')),
                 Select::make('platform_fee_type')

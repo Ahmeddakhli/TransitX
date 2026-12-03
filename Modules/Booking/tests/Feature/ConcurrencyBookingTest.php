@@ -28,6 +28,7 @@ beforeEach(function (): void {
     );
 
     $this->tenant = $this->t['tenant'];
+    $this->tenant->update(['marketplace_status' => \Modules\Organization\Enums\MarketplaceApprovalStatus::Approved]);
     $this->branch = $this->t['branch'];
 
     // Geography chain (minimal: 1 country, 1 governorate, 1 city, 2 stations)

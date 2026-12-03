@@ -82,6 +82,7 @@ class TripSearchController extends Controller
         // of SeatAvailabilityService re-fetching trip/vehicle/seats for
         // each one individually below.
         $trips = Trip::query()
+            ->marketplacePublishable()
             ->with(['vehicle.vehicleType', 'vehicle.seats:id,vehicle_id', 'tripStops'])
             ->whereIn('route_id', $matchingRouteIds)
             ->whereDate('departure_date', $departureDate)

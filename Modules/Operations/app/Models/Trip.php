@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace Modules\Operations\Models;
 
 use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Booking\Models\Booking;
 use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Vehicle;
-use Modules\Operations\Enums\TripStatus;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 use Modules\Organization\Models\Concerns\HasBranchScope;
+use Modules\Organization\Models\Tenant;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -31,7 +32,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property \Carbon\Carbon $scheduled_arrival
  * @property \Carbon\Carbon|null $actual_departure
  * @property \Carbon\Carbon|null $actual_arrival
- * @property TripStatus $status
+ * @property \Modules\Operations\Enums\TripStatus $status
  * @property string|null $cancellation_reason
  * @property \Carbon\Carbon|null $cancelled_at
  * @property string|null $trip_template_id
@@ -52,6 +53,18 @@ class Trip extends BaseModel
             ->logOnly(['status', 'actual_departure', 'actual_arrival', 'cancellation_reason'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
+    }
+
+    /**
+     * Limit public marketplace discovery to explicitly approved, operational
+     * operators. Internal operations queries must not use this scope.
+     *
+     * @param Builder<Trip> $query
+     * @return Builder<Trip>
+     */
+    public function scopeMarketplacePublishable(Builder $query): Builder
+    {
+        return $query->whereIn('tenant_id', Tenant::marketplacePublishableQuery()->select('id'));
     }
 
     protected $fillable = [
@@ -76,7 +89,7 @@ class Trip extends BaseModel
     protected function casts(): array
     {
         return [
-            'status' => TripStatus::class,
+            'status' => \Modules\Operations\Enums\TripStatus::class,
             'departure_date' => 'date',
             'scheduled_departure' => 'datetime',
             'scheduled_arrival' => 'datetime',

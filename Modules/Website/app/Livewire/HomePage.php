@@ -9,6 +9,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Geography\Models\Station;
 use Modules\Operations\Models\Route;
+use Modules\Organization\Models\Tenant;
 use Modules\Website\Models\BlogPost;
 
 #[Layout('website::layouts.public')]
@@ -36,6 +37,7 @@ class HomePage extends Component
             ->get();
 
         $popularRoutes = Route::query()
+            ->whereIn('tenant_id', Tenant::marketplacePublishableQuery()->select('id'))
             ->with(['originStation', 'destinationStation'])
             ->where('is_active', true)
             ->limit(8)
@@ -43,7 +45,7 @@ class HomePage extends Component
 
         $totalTrips = \Modules\Operations\Models\Trip::query()->count();
         $totalStations = Station::query()->where('is_active', true)->count();
-        $totalRoutes = Route::query()->where('is_active', true)->count();
+        $totalRoutes = Route::query()->whereIn('tenant_id', Tenant::marketplacePublishableQuery()->select('id'))->where('is_active', true)->count();
         $totalBookings = \Modules\Booking\Models\Booking::query()->count();
 
         return view('website::livewire.home-page', [

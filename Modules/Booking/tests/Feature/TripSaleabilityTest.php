@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Modules\Booking\Models\Booking;
 use Modules\Operations\Enums\TripStatus;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 
 /**
  * Which trips may still be sold.
@@ -81,4 +82,16 @@ it('still sells a seat on a delayed trip', function (): void {
     $fx['trip']->forceFill(['status' => TripStatus::Delayed])->save();
 
     saleAttempt($fx)->assertCreated();
+});
+
+it('refuses direct booking when the operator has not been approved for the marketplace', function (): void {
+    $fx = tenantBookingFixture('notappr');
+    $fx['tenant']->update([
+        'marketplace_status' => MarketplaceApprovalStatus::PendingReview,
+    ]);
+
+    saleAttempt($fx)->assertStatus(422);
+
+    expect(Booking::query()->withoutGlobalScopes()->count())
+        ->toBe(0, 'a booking bypassed operator marketplace approval');
 });

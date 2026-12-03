@@ -44,6 +44,15 @@ final class DemoDataSeeder extends Seeder
     public function run(): void
     {
         $this->tenant = Tenant::firstOrFail();
+
+        if (app()->environment(['local', 'testing'])) {
+            // All tenants seeded into the local demo environment are fixtures,
+            // not real operators awaiting verification.
+            Tenant::query()->update([
+                'marketplace_status' => \Modules\Organization\Enums\MarketplaceApprovalStatus::Approved,
+            ]);
+        }
+
         $this->branch = Branch::where('tenant_id', $this->tenant->id)->firstOrFail();
         $this->admin = User::where('email', 'demo@transitx.test')->firstOrFail();
 

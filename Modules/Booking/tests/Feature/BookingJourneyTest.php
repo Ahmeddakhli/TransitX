@@ -16,6 +16,7 @@ use Modules\Operations\Actions\ScheduleTripAction;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
 use Modules\Organization\Actions\ProvisionTenantAction;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 
 beforeEach(function (): void {
     $this->t = (new ProvisionTenantAction())->execute(
@@ -26,6 +27,7 @@ beforeEach(function (): void {
     );
 
     $this->tenant = $this->t['tenant'];
+    $this->tenant->update(['marketplace_status' => \Modules\Organization\Enums\MarketplaceApprovalStatus::Approved]);
     $this->branch = $this->t['branch'];
     $this->admin = $this->t['admin'];
 
@@ -111,6 +113,21 @@ beforeEach(function (): void {
         'created_at' => Carbon::now()->toDateTimeString(),
     ]);
     $this->wallet = \Modules\Finance\Models\Wallet::query()->find($walletId);
+});
+
+test('API trip search hides operators pending marketplace review', function (): void {
+    $this->tenant->update([
+        'marketplace_status' => MarketplaceApprovalStatus::PendingReview,
+    ]);
+
+    $response = $this->withToken($this->token)
+        ->json('GET', '/api/v1/trips', [
+            'origin_station_id' => $this->originStation->id,
+            'destination_station_id' => $this->destStation->id,
+            'departure_date' => Carbon::tomorrow()->toDateString(),
+        ]);
+
+    $response->assertOk()->assertJsonPath('data.trips', []);
 });
 
 test('full booking journey via API', function (): void {

@@ -38,6 +38,10 @@ class TenantsTable
                     ->label(__('Status'))
                     ->badge()
                     ->searchable(),
+                TextColumn::make('marketplace_status')
+                    ->label(__('Marketplace approval'))
+                    ->badge()
+                    ->searchable(),
                 TextColumn::make('trial_ends_at')
                     ->label(__('Trial ends at'))
                     ->date()

@@ -13,6 +13,7 @@ use Modules\Booking\Services\TripMapDataService;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
 use Modules\Operations\Models\Trip;
+use Modules\Organization\Models\Tenant;
 
 #[Layout('website::layouts.public')]
 class BookingSearch extends Component
@@ -92,6 +93,7 @@ class BookingSearch extends Component
     {
         // Load available stations from route stops
         $this->stations = RouteStop::query()
+            ->whereHas('route', fn ($query) => $query->whereIn('tenant_id', Tenant::marketplacePublishableQuery()->select('id')))
             ->with('station:id,name,name_ar')
             ->get()
             ->pluck('station')
@@ -101,9 +103,11 @@ class BookingSearch extends Component
             ->toArray();
 
         // Pre-compute route default segments (first → last stop with fare)
-        $routes = Route::with(['routeStops.station', 'routeStops' => function ($q) {
-            $q->orderBy('sequence_order');
-        }])->get();
+        $routes = Route::query()
+            ->whereIn('tenant_id', Tenant::marketplacePublishableQuery()->select('id'))
+            ->with(['routeStops.station', 'routeStops' => function ($q) {
+                $q->orderBy('sequence_order');
+            }])->get();
         foreach ($routes as $route) {
             $stops = $route->routeStops;
             $first = $stops->first();
@@ -139,6 +143,7 @@ class BookingSearch extends Component
         $seatAvailability = app(SeatAvailabilityService::class);
 
         $trips = Trip::query()
+            ->marketplacePublishable()
             ->whereDate('scheduled_departure', $this->departureDate)
             ->where('status', '!=', 'cancelled')
             ->with([
@@ -273,6 +278,7 @@ class BookingSearch extends Component
         $seatAvailability = app(SeatAvailabilityService::class);
 
         $trips = Trip::query()
+            ->marketplacePublishable()
             ->whereIn('route_id', $matchingRouteIds)
             ->whereDate('scheduled_departure', $date)
             ->where('status', '!=', 'cancelled')
