@@ -92,6 +92,7 @@ class BookingSearch extends Component
     {
         // Load available stations from route stops
         $this->stations = RouteStop::query()
+            ->whereHas('route', fn ($query) => $query->whereHas('tenant', fn ($tenantQuery) => $tenantQuery->marketplacePublishable()))
             ->with('station:id,name,name_ar')
             ->get()
             ->pluck('station')
@@ -101,9 +102,11 @@ class BookingSearch extends Component
             ->toArray();
 
         // Pre-compute route default segments (first → last stop with fare)
-        $routes = Route::with(['routeStops.station', 'routeStops' => function ($q) {
-            $q->orderBy('sequence_order');
-        }])->get();
+        $routes = Route::query()
+            ->whereHas('tenant', fn ($tenantQuery) => $tenantQuery->marketplacePublishable())
+            ->with(['routeStops.station', 'routeStops' => function ($q) {
+                $q->orderBy('sequence_order');
+            }])->get();
         foreach ($routes as $route) {
             $stops = $route->routeStops;
             $first = $stops->first();
