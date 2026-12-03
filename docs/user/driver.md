@@ -60,7 +60,7 @@ cash still to collect on board) and a **Scan ticket** button.
 |---|---|
 | Confirmed (paid) | Boarded |
 | Pending (pay on boarding) | Shows the amount due; **Cash received — board passenger** marks it paid and boards it in one step |
-| Boarded | Got off — booking completed |
+| Boarded | A repeated scan is idempotent and reports already on board; use the explicit **Got off** row action to complete the booking |
 | Completed / cancelled / refunded / other trip | Refused, with the reason |
 
 The camera uses the browser's native `BarcodeDetector` where available (Chrome
