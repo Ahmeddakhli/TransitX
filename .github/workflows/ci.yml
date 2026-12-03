@@ -19,6 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Prepare environment file
+        run: cp .env.example .env
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -63,6 +66,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Prepare environment file
+        run: cp .env.example .env
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -126,8 +132,9 @@ jobs:
       # Schema migrations invalidate permission/cache state; use an isolated
       # in-memory cache in CI rather than requiring a Redis service.
       CACHE_STORE: array
-      SESSION_DRIVER: array
+      SESSION_DRIVER: file
       QUEUE_CONNECTION: sync
+      SCOUT_DRIVER: collection
       # Turns every PostGIS skip into a failure for this job only. Without it
       # the spatial tests are free to skip here exactly as they do on SQLite,
       # which is the failure mode this job exists to prevent.

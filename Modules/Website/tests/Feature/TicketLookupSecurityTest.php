@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Carbon\Carbon;
 use Livewire\Livewire;
+use Modules\Website\Livewire\BookingConfirmation;
 use Modules\Website\Livewire\TicketLookup;
 
 /**
@@ -211,4 +212,22 @@ it('still reports an unknown reference as not found', function (): void {
 
     expect($component->get('notFound'))->toBeTrue()
         ->and($component->get('booking'))->toBeNull();
+});
+
+
+it('does not expose passenger identity or contact details on the public confirmation page', function (): void {
+    $fixture = tenantBookingFixture('privacy');
+    $booking = bookFixtureSeat($fixture);
+
+    $component = Livewire::test(BookingConfirmation::class, ['bookingId' => $booking->id]);
+    $snapshot = (string) json_encode($component->snapshot);
+
+    expect($component->get('booking'))->not->toHaveKeys([
+        'passenger_name',
+        'passenger_email',
+        'passenger_phone',
+    ])->and($snapshot)->not->toContain($fixture['user']->email)
+        ->and($snapshot)->not->toContain((string) $fixture['user']->phone)
+        ->and($component->html())->not->toContain($fixture['user']->email)
+        ->and($component->html())->not->toContain((string) $fixture['user']->phone);
 });
