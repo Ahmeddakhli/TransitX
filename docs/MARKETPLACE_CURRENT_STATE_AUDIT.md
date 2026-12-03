@@ -402,7 +402,28 @@ two concurrent requests; do not claim exactly-once boarding from the client
 check alone.
 
 
-## 16. Public booking confirmation privacy change — PR #9
+
+## 16. CI run #29 — current verification snapshot
+
+Run #29 (`47012044100`), triggered by CI environment commit
+`0836ced526cd4250210e15190473d15b5de98c1f`, has produced these results:
+
+| Job | Result at latest inspection |
+|---|---|
+| Frontend build | **Passed** |
+| Lint, static analysis, SQLite tests | **Passed** — Pint, PHPStan and test command completed successfully; test output reported 23 passed and 885 warnings |
+| Coverage gate | **Failed** — measured line coverage **20.9%** against the unchanged 80% threshold; job is configured `continue-on-error: true` |
+| PostgreSQL 16 + PostGIS | **Passed** — fresh schema, PostGIS extension/column/index assertions, 907 passed / 1 skipped / 0 failed |
+| Browser end-to-end | Still running; no final result yet |
+
+The coverage output is materially below the historical 61.1% figure recorded on
+2026-09-12. It also reports a very large number of test warnings, so do not
+interpret the 20.9% figure as a simple regression without first understanding
+the warning causes and comparing the executed test set. The threshold was not
+lowered. This audit does not claim CI is green until PostgreSQL and browser
+jobs finish.
+
+## 17. Public booking confirmation privacy change — PR #9
 
 Current source inspection confirmed that the public route
 `/{locale}/booking/confirmation/{bookingId}` loaded passenger name, email and
@@ -429,7 +450,7 @@ existing cross-trip regression test remains the relevant server-side guard.
 
 PR #9 remains a draft and is not merged or deployed.
 
-## 17. CI verification after targeted corrections — 2026-12-03
+## 18. CI verification after targeted corrections — 2026-12-03
 
 Observed PR workflow run #22 (`47011256113`) reported:
 
@@ -447,7 +468,7 @@ The next branch commits made two targeted E2E changes after run #22 had started:
 
 Those latest E2E changes require a fresh run before being considered verified. The PR is not green yet.
 
-## 18. Tracked marketplace follow-up
+## 19. Tracked marketplace follow-up
 
 - [Issue #4 — Composer/npm dependency advisory triage](https://github.com/Ahmeddakhli/TransitX/issues/4)
 - [Issue #5 — Operator application and verification](https://github.com/Ahmeddakhli/TransitX/issues/5)
@@ -456,3 +477,4 @@ Those latest E2E changes require a fresh run before being considered verified. T
 - [Issue #8 — Raise measured application coverage to 80%](https://github.com/Ahmeddakhli/TransitX/issues/8)
 
 These issues describe follow-up work only; they do not imply operator agreements, legal approval, payment integrations, or production readiness.
+
