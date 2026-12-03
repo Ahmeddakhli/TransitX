@@ -26,7 +26,7 @@
 ## 3. Remaining verification
 
 - Run the focused QR, replay, manual-reference, driver authorization and cash receipt tests on both SQLite and PostgreSQL.
-- **Passed on PostgreSQL run #47081002438:** 12 simultaneous board/cash scans produced exactly one boarding, 11 replays and one cash receipt.
+- **Passed on PostgreSQL run #47082185971:** 12 simultaneous board/cash scans produced exactly one boarding, 11 replays and one cash receipt.
 - **Passed on PostgreSQL run #47081002438:** concurrent board-versus-passenger-cancel produced one consistent outcome. Cancellation won, scan was rejected, and no cash was recorded.
 - Exercise credential rotation/revocation after ticket reissue and confirm the previous QR is rejected.
 - Define a time-bounded backfill/reissue policy for pre-migration unsigned tickets before production rollout.
