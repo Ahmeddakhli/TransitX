@@ -47,8 +47,6 @@ function holdFixture(string $tenantId, string $branchId): array
         ['is_active' => true],
     );
 
-    $stationCodeSuffix = substr(hash('sha256', $slug), 0, 12);
-
     $origin = \Modules\Geography\Models\Station::query()->create([
         'city_id' => $city->id, 'name' => 'Sched Origin', 'code' => 'SCH-O',
         'type' => 'terminal', 'is_active' => true, 'sort_order' => 1,
@@ -145,6 +143,8 @@ function tenantBookingFixture(string $slug): array
         ['governorate_id' => $gov->id, 'name' => 'Cairo'],
         ['is_active' => true, 'sort_order' => 1],
     );
+
+    $stationCodeSuffix = substr(hash('sha256', $slug), 0, 12);
 
     $origin = \Modules\Geography\Models\Station::query()->create([
         'city_id' => $city->id, 'name' => "Origin {$slug}", 'code' => "ORG-{$stationCodeSuffix}",
