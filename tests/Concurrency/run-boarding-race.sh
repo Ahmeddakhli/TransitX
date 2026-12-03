@@ -4,8 +4,9 @@
 # one process must board and create one cash receipt; all others are replays.
 set -euo pipefail
 
-CONCURRENCY="$1"
-if [ -z "$CONCURRENCY" ]; then
+if [ "$#" -gt 0 ]; then
+    CONCURRENCY="$1"
+else
     CONCURRENCY=12
 fi
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
