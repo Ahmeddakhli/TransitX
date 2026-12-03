@@ -226,6 +226,9 @@ jobs:
       - name: Race concurrent boarding against pay-later expiry
         run: bash tests/Concurrency/run-paylater-expiry-race.sh
 
+      - name: Race concurrent operator refund cancellation and decisions
+        run: bash tests/Concurrency/run-operator-refund-races.sh
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
