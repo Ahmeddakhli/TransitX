@@ -413,7 +413,7 @@ Run #29 (`47012044100`), triggered by CI environment commit
 | Frontend build | **Passed** |
 | Lint, static analysis, SQLite tests | **Passed** — Pint, PHPStan and test command completed successfully; test output reported 23 passed and 885 warnings |
 | Coverage gate | **Failed** — measured line coverage **20.9%** against the unchanged 80% threshold; job is configured `continue-on-error: true` |
-| PostgreSQL 16 + PostGIS | Still running; no final result yet |
+| PostgreSQL 16 + PostGIS | **Passed** — fresh schema, PostGIS extension/column/index assertions, 907 passed / 1 skipped / 0 failed |
 | Browser end-to-end | Still running; no final result yet |
 
 The coverage output is materially below the historical 61.1% figure recorded on
