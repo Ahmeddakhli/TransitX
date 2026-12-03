@@ -1,5 +1,11 @@
 name: CI
 
+# CI must be hermetic: no real application secret and no external search daemon.
+# The fixed key is test-only and must never be reused by a deployed environment.
+env:
+  APP_KEY: 0123456789abcdef0123456789abcdef
+  SCOUT_DRIVER: collection
+
 on:
   push:
     branches: [main, master]
@@ -26,6 +32,17 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Build frontend assets for view tests
+        run: |
+          npm ci
+          npm run build
 
       - name: Code style (Pint)
         run: vendor/bin/pint --test
@@ -62,6 +79,17 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Build frontend assets for view tests
+        run: |
+          npm ci
+          npm run build
 
       - name: Tests with coverage gate (Constitution V)
         run: php artisan test --coverage --min=80
@@ -104,7 +132,7 @@ jobs:
       # Schema migrations invalidate permission/cache state; use an isolated
       # in-memory cache in CI rather than requiring a Redis service.
       CACHE_STORE: array
-      SESSION_DRIVER: array
+      SESSION_DRIVER: file
       QUEUE_CONNECTION: sync
       SCOUT_DRIVER: collection
       # Turns every PostGIS skip into a failure for this job only. Without it
@@ -123,6 +151,17 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Build frontend assets for view tests
+        run: |
+          npm ci
+          npm run build
 
       - name: Confirm PostGIS is actually present
         # Asserted before anything else runs. If the image ever changes back to
@@ -201,9 +240,8 @@ jobs:
       DB_CONNECTION: sqlite
       DB_DATABASE: database/database.sqlite
       CACHE_STORE: array
-      SESSION_DRIVER: file
+      SESSION_DRIVER: array
       QUEUE_CONNECTION: sync
-      SCOUT_DRIVER: collection
 
     # These exist because two production defects here were invisible to the PHP
     # suite and surfaced only by opening a page: four View screens that rendered
