@@ -136,3 +136,23 @@ it('keeps existing operator refund obligations actionable after the operator is 
     expect(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
         ->toBe('operator_confirmed');
 });
+
+
+it('does not allow counter staff from another operator to respond to a refund', function (): void {
+    $ownerFixture = tenantBookingFixture('oprefunda');
+    $booking = createPaidOperatorCashCancellation($ownerFixture);
+    requestOperatorCashRefund($ownerFixture, $booking);
+
+    $foreignFixture = tenantBookingFixture('oprefundb');
+    $foreignStaff = operatorRefundCounterStaff($foreignFixture);
+    Sanctum::actingAs($foreignStaff);
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
+        'decision' => 'confirm',
+        'operator_reference' => 'FOREIGN-REF-001',
+        'evidence_note' => 'Attempted cross-operator refund update.',
+    ])->assertNotFound();
+
+    expect(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
+        ->toBe('requested');
+});
