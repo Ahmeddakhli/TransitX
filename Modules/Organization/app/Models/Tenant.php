@@ -81,7 +81,7 @@ class Tenant extends BaseModel
     /** @return Builder<Tenant> */
     public static function marketplacePublishableQuery(): Builder
     {
-        return static::query()
+        return self::query()
             ->where('marketplace_status', MarketplaceApprovalStatus::Approved->value)
             ->where(function (Builder $operational): void {
                 $operational->where('status', TenantStatus::Active->value)
