@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Organization\Models;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Models\User;
 use LogicException;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 
