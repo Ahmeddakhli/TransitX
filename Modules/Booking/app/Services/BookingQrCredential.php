@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Booking\Services;
 
+use Illuminate\Support\Str;
 use Modules\Booking\Models\Booking;
 use RuntimeException;
 
@@ -62,7 +63,7 @@ class BookingQrCredential
             || preg_match('/^[a-f0-9]{64}$/', $payload['token']) !== 1
             || preg_match('/^[a-f0-9]{64}$/', $payload['signature']) !== 1
             || preg_match('/^TX-BK-\\d{8}-\\d{4}$/', $payload['reference']) !== 1
-            || ! \\Illuminate\\Support\\Str::isUuid($payload['booking_id'])) {
+            || ! Str::isUuid($payload['booking_id'])) {
             return null;
         }
 
