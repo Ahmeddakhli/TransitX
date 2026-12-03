@@ -196,6 +196,9 @@ jobs:
       - name: Race concurrent boarding and operator cash collection
         run: bash tests/Concurrency/run-boarding-race.sh 12
 
+      - name: Race concurrent boarding against passenger cancellation
+        run: bash tests/Concurrency/run-board-cancel-race.sh
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
