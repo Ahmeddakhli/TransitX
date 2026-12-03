@@ -172,3 +172,32 @@ it('prevents passengers from creating internal notes and enforces reasoned suppo
     expect(\Modules\Booking\Models\BookingSupportCaseStatusLog::query()
         ->where('support_case_id', $caseId)->count())->toBe(2);
 });
+
+it('keeps booking support access available after the operator is suspended', function (): void {
+    $fixture = tenantBookingFixture('support-suspended');
+    $booking = bookFixtureSeat($fixture);
+    $fixture['tenant']->update([
+        'status' => \Modules\Organization\Enums\TenantStatus::Suspended,
+    ]);
+
+    \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
+
+    $response = $this->postJson("/api/v1/bookings/{$booking->id}/support-cases", [
+        'category' => 'trip_cancellation',
+        'subject' => 'Need help with a cancelled trip',
+        'description' => 'Please confirm the support path for this existing booking.',
+    ])->assertCreated();
+
+    $caseId = (string) $response->json('data.case.id');
+
+    $this->getJson("/api/v1/support-cases/{$caseId}")
+        ->assertOk()
+        ->assertJsonPath('data.case.status', 'open');
+
+    $staff = bookingSupportCounterStaff($fixture);
+    \Laravel\Sanctum\Sanctum::actingAs($staff);
+
+    $this->getJson('/api/v1/support-cases')
+        ->assertOk()
+        ->assertJsonPath('data.cases.0.id', $caseId);
+});
