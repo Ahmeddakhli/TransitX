@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+use Modules\Booking\Actions\CancelBookingAction;
+use Modules\Booking\Actions\CreateBookingAction;
+use Modules\Booking\Enums\BookingStatus;
+use Modules\Identity\Enums\RoleName;
+use Modules\Organization\Models\Employee;
+
+function createPaidOperatorCashCancellation(array $fixture): \Modules\Booking\Models\Booking
+{
+    $trip = $fixture['trip'];
+    $booking = app(CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'operator_cash',
+    );
+
+    $booking->operator_confirmation_status = 'accepted';
+    $booking->payment_collection_status = 'paid';
+    $booking->paid_amount = $booking->total_amount;
+    $booking->transitionStatus(BookingStatus::Confirmed);
+
+    return $booking->fresh();
+}
+
+function operatorRefundCounterStaff(array $fixture): User
+{
+    $staff = User::query()->create([
+        'name' => 'Refund Counter Staff',
+        'email' => 'refund-counter-' . str()->uuid() . '@test.test',
+        'password' => bcrypt('password'),
+    ]);
+
+    Employee::query()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'branch_id' => $fixture['branch']->id,
+        'user_id' => $staff->id,
+        'title' => 'Counter',
+    ]);
+
+    setPermissionsTeamId($fixture['tenant']->id);
+    $staff->assignRole(RoleName::Dispatcher->value);
+
+    return $staff;
+}
+
+function requestOperatorCashRefund(array $fixture, \Modules\Booking\Models\Booking $booking): void
+{
+    Sanctum::actingAs($fixture['user']);
+
+    app(CancelBookingAction::class)->execute(
+        bookingId: $booking->id,
+        reason: 'Passenger cancellation after cash collection.',
+    );
+}
+
+it('lets authorized operator staff record evidence for a physical cash refund', function (): void {
+    $fixture = tenantBookingFixture('operator-refund-confirm');
+    $booking = createPaidOperatorCashCancellation($fixture);
+    requestOperatorCashRefund($fixture, $booking);
+    $staff = operatorRefundCounterStaff($fixture);
+
+    Sanctum::actingAs($staff);
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
+        'decision' => 'confirm',
+        'operator_reference' => 'CASH-REFUND-2026-001',
+        'evidence_note' => 'Cash returned to passenger at the operator counter.',
+    ])->assertOk()
+        ->assertJsonPath('data.refund.status', 'operator_confirmed')
+        ->assertJsonPath('data.refund.operator_reference', 'CASH-REFUND-2026-001');
+
+    expect(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
+        ->toBe('operator_confirmed')
+        ->and(DB::table('booking_operator_refund_logs')->where('booking_id', $booking->id)->count())->toBe(2)
+        ->and($booking->fresh()->payment_collection_status)->toBe('operator_refund_reported');
+});
+
+it('requires evidence before an operator can confirm a refund', function (): void {
+    $fixture = tenantBookingFixture('operator-refund-evidence');
+    $booking = createPaidOperatorCashCancellation($fixture);
+    requestOperatorCashRefund($fixture, $booking);
+    Sanctum::actingAs(operatorRefundCounterStaff($fixture));
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
+        'decision' => 'confirm',
+    ])->assertStatus(409);
+
+    expect(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
+        ->toBe('requested');
+});
+
+it('does not allow passengers to confirm an operator refund', function (): void {
+    $fixture = tenantBookingFixture('operator-refund-forbid');
+    $booking = createPaidOperatorCashCancellation($fixture);
+    requestOperatorCashRefund($fixture, $booking);
+
+    Sanctum::actingAs($fixture['user']);
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
+        'decision' => 'confirm',
+        'operator_reference' => 'UNAUTHORIZED-REF',
+    ])->assertForbidden();
+
+    expect(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
+        ->toBe('requested');
+});
