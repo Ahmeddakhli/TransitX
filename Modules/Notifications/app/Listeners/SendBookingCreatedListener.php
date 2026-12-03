@@ -61,5 +61,35 @@ class SendBookingCreatedListener implements ShouldQueue
             awaitingOperatorConfirmation: $booking->operator_confirmation_status === 'pending',
             tenant: (string) $booking->tenant_id,
         ));
+
+        if ($booking->operator_confirmation_status === 'pending') {
+            $registrar = app(PermissionRegistrar::class);
+            $previousTeamId = $registrar->getPermissionsTeamId();
+
+            try {
+                $registrar->setPermissionsTeamId($booking->tenant_id);
+                $operatorRecipients = Employee::withoutGlobalScopes()
+                    ->where('tenant_id', $booking->tenant_id)
+                    ->with('user')
+                    ->get()
+                    ->pluck('user')
+                    ->filter(fn ($employeeUser): bool => $employeeUser !== null
+                        && RoleName::isCounterStaff($employeeUser))
+                    ->values();
+            } finally {
+                $registrar->setPermissionsTeamId($previousTeamId);
+            }
+
+            if ($operatorRecipients->isNotEmpty()) {
+                Notification::send($operatorRecipients, new OperatorBookingRequestNotification(
+                    bookingId: $booking->id,
+                    referenceNumber: $booking->reference_number,
+                    route: $booking->trip->route->name ?? ($fromStop . ' → ' . $toStop),
+                    seatLabel: $booking->seat->label ?? '—',
+                    dueAt: $booking->operator_confirmation_due_at?->format('Y-m-d H:i') ?? '—',
+                    tenant: (string) $booking->tenant_id,
+                ));
+            }
+        }
     }
 }
