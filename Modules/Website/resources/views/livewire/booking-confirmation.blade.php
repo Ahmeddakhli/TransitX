@@ -1,7 +1,7 @@
 <div class="min-h-screen bg-background">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <!-- Booking state banner -->
-        <div class="{{ $booking['status'] === 'confirmed' ? 'bg-success-soft border-success-soft' : 'bg-brand-soft border-brand' }} border rounded-lg p-6 mb-6 text-center">
+        <div class="{{ in_array($booking['status'], ['confirmed', 'boarded', 'completed'], true) ? 'bg-success-soft border-success-soft' : 'bg-brand-soft border-brand' }} border rounded-lg p-6 mb-6 text-center">
             <svg class="mx-auto h-12 w-12 {{ $booking['status'] === 'confirmed' ? 'text-success' : 'text-brand' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 @if($booking['status'] === 'confirmed')
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
