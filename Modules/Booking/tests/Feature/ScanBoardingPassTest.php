@@ -306,3 +306,30 @@ it('rejects unsigned legacy QR payloads for newly issued wallet tickets', functi
         ->and(scan($fixture, $booking->qr_code)['outcome'])->toBe(ScanBoardingPassAction::BOARDED);
 });
 
+it('refuses direct board and alight actions from a user who is not the assigned driver', function (): void {
+    $fixture = tenantBookingFixture('wrong-driver-action');
+    $booking = bookFixtureSeat($fixture);
+    $intruder = User::query()->create([
+        'name' => 'Unassigned User',
+        'email' => 'unassigned-'.str()->uuid().'@test.test',
+        'password' => bcrypt('password'),
+    ]);
+
+    expect(fn () => app(ScanBoardingPassAction::class)->execute(
+        $fixture['trip']->id,
+        $booking->qr_code,
+        false,
+        $intruder,
+    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+
+    $assigned = driverForFixture($fixture);
+    expect(scan($fixture, $booking->qr_code, actor: $assigned)['outcome'])->toBe(ScanBoardingPassAction::BOARDED);
+
+    expect(fn () => app(ScanBoardingPassAction::class)->alight(
+        $fixture['trip']->id,
+        $booking->id,
+        $intruder,
+    ))->toThrow(\Symfony\Component\HttpKernel\Exception\HttpException::class)
+        ->and($booking->fresh()->status->value)->toBe('boarded');
+});
+
