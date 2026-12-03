@@ -6,7 +6,7 @@ use Livewire\Livewire;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Website\Livewire\TripTracking;
 
-it('rechecks trip access when a mounted passenger refreshes tracking after their booking is cancelled', function (): void {
+it('blocks tracking refresh after passenger access is revoked', function (): void {
     $fixture = tenantBookingFixture('tracking-refresh-revoked');
     $booking = bookFixtureSeat($fixture);
 
