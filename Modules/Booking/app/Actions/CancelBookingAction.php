@@ -112,8 +112,11 @@ class CancelBookingAction
             // this, a card or Fawry booking was cancelled and the money simply
             // kept — the refund branch only ever ran for 'wallet'.
             $wasWalletPayment = $booking->payment_method === 'wallet';
+            $isPhysicalCash = in_array($booking->payment_method, ['cash', 'pay_later', 'operator_cash'], true);
             $willRefund = $wasWalletPayment && $booking->total_amount > 0;
+            $needsOperatorRefund = $isPhysicalCash && $booking->paid_amount > 0;
             $needsProviderRefund = ! $wasWalletPayment
+                && ! $isPhysicalCash
                 && $booking->total_amount > 0
                 && $currentStatus !== BookingStatus::Pending;
             $isReservedOnly = $currentStatus === BookingStatus::Pending;
@@ -186,6 +189,43 @@ class CancelBookingAction
                     referenceNumber: $booking->reference_number,
                     refundAmount: $refundAmount,
                 );
+            }
+
+            // Physical cash is refunded by the operator, never through a
+            // TransitX wallet or a gateway that did not receive the funds.
+            if ($needsOperatorRefund) {
+                $refundId = (string) str()->uuid();
+                $refundReason = $reason ?? 'Cancelled physical-cash booking requires an operator refund.';
+
+                DB::table('booking_operator_refunds')->insert([
+                    'id' => $refundId,
+                    'booking_id' => $booking->id,
+                    'tenant_id' => $booking->tenant_id,
+                    'requested_amount' => $booking->paid_amount,
+                    'currency' => $booking->currency,
+                    'status' => 'requested',
+                    'reason' => $refundReason,
+                    'requested_by' => auth()->id(),
+                    'requested_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('booking_operator_refund_logs')->insert([
+                    'id' => (string) str()->uuid(),
+                    'operator_refund_id' => $refundId,
+                    'booking_id' => $booking->id,
+                    'tenant_id' => $booking->tenant_id,
+                    'actor_user_id' => auth()->id(),
+                    'previous_status' => null,
+                    'new_status' => 'requested',
+                    'reason' => $refundReason,
+                    'external_reference' => null,
+                    'created_at' => now(),
+                ]);
+
+                $booking->payment_collection_status = 'refund_requested';
+                $booking->save();
             }
 
             // ── Provider refund for non-wallet payments ──────────────
