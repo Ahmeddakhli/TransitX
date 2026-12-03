@@ -248,22 +248,35 @@ class CancelBookingAction
     private function refundThroughProvider(Booking $booking, ?string $reason): void
     {
         /** @var Payment|null $payment */
+        // A passenger can have several successful gateway payments. Select
+        // only the payment explicitly linked to THIS booking; choosing the
+        // latest payment on the passenger's wallet can refund another trip.
         $payment = Payment::query()
             ->where('tenant_id', $booking->tenant_id)
+            ->where('booking_id', $booking->getKey())
             ->whereIn('status', PaymentStatus::refundable())
             ->whereHas('wallet', fn ($q) => $q
                 ->where('owner_type', 'passenger')
                 ->where('owner_id', $booking->passenger_id))
-            ->orderByDesc('created_at')
+            ->lockForUpdate()
             ->first();
 
         if ($payment === null) {
-            // Cash, or a booking taken outside the gateway. Nothing to call.
+            // Never guess which charge belongs to this booking. Keep the
+            // cancellation, but expose the missing association for operations.
+            $booking->payment_collection_status = 'refund_unavailable';
+            $booking->save();
+
+            Log::error('No refundable gateway payment is linked to cancelled booking', [
+                'booking_id' => $booking->getKey(),
+                'tenant_id' => $booking->tenant_id,
+            ]);
+
             return;
         }
 
         try {
-            $this->refundPayment->execute(
+            $refundedPayment = $this->refundPayment->execute(
                 paymentId: $payment->getKey(),
                 amount: min($booking->total_amount, $payment->amount - $payment->refunded_amount),
                 reason: $reason ?? 'Booking cancelled',
@@ -272,19 +285,35 @@ class CancelBookingAction
                 idempotencyKey: 'booking-refund-' . $booking->getKey(),
             );
 
-            $booking->refunded_amount += $booking->total_amount;
-            $booking->transitionStatus(BookingStatus::Refunded);
-            $booking->save();
+            // Provider refunds are asynchronous. A submitted or rejected
+            // refund is NOT proof that money reached the passenger.
+            if ($refundedPayment->status === PaymentStatus::Refunded
+                && $refundedPayment->refunded_amount >= $booking->total_amount) {
+                $booking->refunded_amount = min($booking->total_amount, $refundedPayment->refunded_amount);
+                $booking->transitionStatus(BookingStatus::Refunded);
+                $booking->payment_collection_status = 'refunded';
+                $booking->save();
 
-            BookingRefunded::dispatch(
-                bookingId: $booking->id,
-                tenantId: $booking->tenant_id,
-                tripId: $booking->trip_id,
-                passengerId: $booking->passenger_id,
-                seatId: $booking->seat_id,
-                referenceNumber: $booking->reference_number,
-                refundAmount: $booking->total_amount,
-            );
+                BookingRefunded::dispatch(
+                    bookingId: $booking->id,
+                    tenantId: $booking->tenant_id,
+                    tripId: $booking->trip_id,
+                    passengerId: $booking->passenger_id,
+                    seatId: $booking->seat_id,
+                    referenceNumber: $booking->reference_number,
+                    refundAmount: $booking->total_amount,
+                );
+            } elseif ($refundedPayment->status === PaymentStatus::RefundPending) {
+                $booking->payment_collection_status = 'refund_pending';
+                $booking->save();
+            } elseif ($refundedPayment->status === PaymentStatus::RefundFailed) {
+                $booking->payment_collection_status = 'refund_failed';
+                $booking->save();
+            } elseif ($refundedPayment->status === PaymentStatus::PartiallyRefunded) {
+                $booking->refunded_amount = min($booking->total_amount, $refundedPayment->refunded_amount);
+                $booking->payment_collection_status = 'refund_partial';
+                $booking->save();
+            }
         } catch (\Throwable $e) {
             Log::error('Provider refund failed for cancelled booking', [
                 'booking_id' => $booking->getKey(),
