@@ -13,6 +13,7 @@ use Modules\Booking\Services\TripMapDataService;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
 use Modules\Operations\Models\Trip;
+use Modules\Organization\Models\Tenant;
 
 #[Layout('website::layouts.public')]
 class BookingSearch extends Component
@@ -90,20 +91,30 @@ class BookingSearch extends Component
 
     public function mount(): void
     {
-        // Load available stations from route stops
+        // Public marketplace state must not expose stations or fare defaults from
+        // operators that have not passed platform review (or are not operational).
+        $publishableRouteIds = Route::query()
+            ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
+            ->select('id');
+
         $this->stations = RouteStop::query()
+            ->whereIn('route_id', $publishableRouteIds)
             ->with('station:id,name,name_ar')
             ->get()
             ->pluck('station')
+            ->filter()
             ->unique('id')
             ->map(fn ($s) => ['id' => $s->id, 'name' => $s->display_name])
             ->values()
             ->toArray();
 
-        // Pre-compute route default segments (first → last stop with fare)
-        $routes = Route::with(['routeStops.station', 'routeStops' => function ($q) {
-            $q->orderBy('sequence_order');
-        }])->get();
+        // Pre-compute defaults only for routes whose operator is publishable.
+        $routes = Route::query()
+            ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
+            ->with(['routeStops.station', 'routeStops' => function ($q) {
+                $q->orderBy('sequence_order');
+            }])
+            ->get();
         foreach ($routes as $route) {
             $stops = $route->routeStops;
             $first = $stops->first();
