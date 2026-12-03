@@ -113,7 +113,9 @@ class SecurityHeaders
         $headers->set('X-Frame-Options', 'SAMEORIGIN');
         $headers->set(
             'Referrer-Policy',
-            $request->routeIs('website.booking.confirmation') ? 'no-referrer' : 'strict-origin-when-cross-origin',
+            ($request->is('booking/confirmation/*') || $request->is('*/booking/confirmation/*'))
+                ? 'no-referrer'
+                : 'strict-origin-when-cross-origin',
         );
         $headers->set(
             'Permissions-Policy',
