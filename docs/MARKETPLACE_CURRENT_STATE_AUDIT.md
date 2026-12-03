@@ -263,3 +263,41 @@ workflow. It also currently sits inside the wallet-funded booking flow, not
 the approved direct-to-operator payment model. Keep the fee calculation, but
 do not treat the aggregate report as proof that commission has been collected.
 
+
+
+## 13. Public supply visibility and operator approval gate
+
+A deeper trace of the public search and tenant provisioning paths found a
+specific marketplace gap:
+
+- `ProvisionTenantAction` creates a tenant with `TenantStatus::Trial` and a
+  14-day trial, then provisions the company, HQ branch, admin employee and
+  roles. This is internal provisioning, not a public operator application or
+  evidence review.
+- The tenant status enum contains only `active`, `suspended` and `trial`.
+  There is no distinct marketplace verification/publishing state in the
+  inspected tenant model.
+- Public `BookingSearch::searchTrips()` queries route stops and trips without
+  an explicit tenant status or operator verification predicate. Its trip
+  filter excludes `cancelled` only; it does not establish that the supplying
+  operator has passed TransitX review or that the tenant is active.
+- `TenantOwnedScope` is intentionally inactive without a bound tenant. The
+  public multi-operator search is therefore cross-tenant, as intended, but
+  must apply a positive publishability filter rather than relying on tenant
+  isolation.
+
+**Assessment:** public search and route supply exist, but the current public
+visibility contract is not aligned with the approved verified-operator
+marketplace. A suspended or unverified tenant's non-cancelled trips may be
+returned by this inspected query path. This is a **pilot-blocking supply
+visibility issue**, not proof that a live suspended operator is currently
+listed in production data.
+
+Minimal safe design direction (not yet implemented): introduce an explicit
+operator marketplace state (for example, draft / pending_review / approved /
+rejected / suspended) separate from subscription/billing status; gate public
+route/trip search and booking creation on approved + operational status; keep
+platform-admin provisioning and company operations separate; add regression
+tests proving unapproved/suspended supply is invisible even when the public
+query intentionally spans tenants.
+
