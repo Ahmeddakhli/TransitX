@@ -229,9 +229,7 @@ class ScanBoardingPassAction
 
         $booking->paid_amount = $booking->total_amount;
 
-        if ($booking->payment_method === 'operator_cash') {
-            $booking->payment_collection_status = 'paid';
-        }
+        $booking->payment_collection_status = 'paid';
 
         $booking->save();
     }
