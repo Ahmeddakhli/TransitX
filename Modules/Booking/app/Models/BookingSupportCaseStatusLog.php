@@ -6,6 +6,7 @@ namespace Modules\Booking\Models;
 
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 
 /**
@@ -22,6 +23,24 @@ class BookingSupportCaseStatusLog extends BaseModel
     use BelongsToTenant;
 
     public $timestamps = false;
+
+    protected function casts(): array
+    {
+        return [
+            'created_at' => 'immutable_datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw new LogicException('Booking support case status history is append-only.');
+        });
+
+        static::deleting(static function (): never {
+            throw new LogicException('Booking support case status history is append-only.');
+        });
+    }
 
     protected $fillable = [
         'tenant_id',
