@@ -9,6 +9,7 @@ use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Finance\Enums\PaymentStatus;
 use Modules\Finance\Models\Payment;
+use Modules\Fleet\Models\Seat;
 
 function confirmedOperatorCashBooking(array $fixture, bool $paid = true): \Modules\Booking\Models\Booking
 {
@@ -114,7 +115,7 @@ it('never refunds another booking payment when the cancelled booking has no link
     $booking->paid_amount = $booking->total_amount;
     $booking->transitionStatus(BookingStatus::Confirmed);
 
-    $otherSeatId = \Modules\Fleet\Models\Seat::query()
+    $otherSeatId = Seat::query()
         ->where('vehicle_id', $trip->vehicle_id)
         ->where('id', '!=', $fixture['seat']->id)
         ->value('id');
