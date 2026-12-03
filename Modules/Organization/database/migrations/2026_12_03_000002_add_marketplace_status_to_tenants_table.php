@@ -23,7 +23,7 @@ return new class () extends Migration {
     {
         Schema::table('tenants', function (Blueprint $table): void {
             $table->dropIndex(['marketplace_status']);
-            $table->dropColumn('marketplace_status');
+            $table->dropColumn(['marketplace_status', 'marketplace_review_reason']);
         });
     }
 };
