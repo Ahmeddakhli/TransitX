@@ -18,14 +18,14 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string $subject
  * @property string $status
  * @property string $priority
- * @property \\Illuminate\\Support\\Carbon|null $created_at
- * @property \\Illuminate\\Support\\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property-read Booking|null $booking
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, BookingSupportCaseMessage> $messages
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, BookingSupportCaseStatusLog> $statusLogs
  */
 class BookingSupportCase extends BaseModel
 {
-    /** @var list<string> */
-    protected $with = [];
-
     use BelongsToTenant;
 
     protected $fillable = [
