@@ -114,7 +114,7 @@ it('never refunds another booking payment when the cancelled booking has no link
     $booking->paid_amount = $booking->total_amount;
     $booking->transitionStatus(BookingStatus::Confirmed);
 
-    $otherSeatId = \\Modules\\Fleet\\Models\\Seat::query()
+    $otherSeatId = \Modules\Fleet\Models\Seat::query()
         ->where('vehicle_id', $trip->vehicle_id)
         ->where('id', '!=', $fixture['seat']->id)
         ->value('id');
