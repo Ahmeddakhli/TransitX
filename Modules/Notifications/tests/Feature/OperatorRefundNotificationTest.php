@@ -114,6 +114,8 @@ it('notifies the passenger and only the owning operator counter staff when a cas
         ->and($passengerNotice['action_label'])->toBe('Track refund')
         ->and($operatorNotice)->not->toBeNull()
         ->and($operatorNotice['body'])->toContain($booking->reference_number)
+        ->and($operatorNotice['action_url'])->toContain('/company/bookings')
+        ->and($operatorNotice['action_label'])->toBe('Review refund request')
         ->and($operatorNotice['meta']['status'])->toBe('refund_requested')
         ->and($foreignNotifications)->toBeEmpty()
         ->and($accountantNotifications)->toBeEmpty();
