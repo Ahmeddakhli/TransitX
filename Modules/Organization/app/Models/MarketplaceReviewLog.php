@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
+use LogicException;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 
 /**
@@ -34,6 +35,17 @@ class MarketplaceReviewLog extends Model
     }
 
     protected $table = 'marketplace_review_logs';
+
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw new LogicException('Marketplace review history is append-only.');
+        });
+
+        static::deleting(static function (): never {
+            throw new LogicException('Marketplace review history is append-only.');
+        });
+    }
 
     /** @return BelongsTo<User, $this> */
     public function reviewer(): BelongsTo
