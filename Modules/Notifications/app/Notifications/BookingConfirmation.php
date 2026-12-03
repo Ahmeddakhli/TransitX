@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Notifications\Notifications;
 
+use Illuminate\Support\Facades\URL;
 use Illuminate\Notifications\Messages\MailMessage;
 use Modules\Notifications\Contracts\HasFcmMessage;
 use Modules\Notifications\Enums\NotificationPriority;
@@ -80,7 +81,7 @@ class BookingConfirmation extends TransitXNotification implements HasFcmMessage
 
     public function actionUrl(mixed $notifiable): ?string
     {
-        return route('website.booking.confirmation', [
+        return URL::temporarySignedRoute('website.booking.confirmation', now()->addDays(30), [
             'locale' => app()->getLocale(),
             'bookingId' => $this->bookingId,
         ]);
