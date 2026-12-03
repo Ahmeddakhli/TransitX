@@ -150,7 +150,8 @@ class BookingsTable
                     ->label(__('Accept booking request'))
                     ->color('success')
                     ->requiresConfirmation()
-                    ->visible(fn (Booking $record): bool => $record->payment_method === 'operator_cash'
+                    ->visible(fn (Booking $record): bool => $record->status === BookingStatus::Pending
+                        && $record->payment_method === 'operator_cash'
                         && $record->operator_confirmation_status === 'pending'
                         && self::canRespondToOperatorRequests())
                     ->action(function (Booking $record): void {
