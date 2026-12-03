@@ -907,5 +907,11 @@
     "Operator response": "رد شركة النقل",
     "Amount payable to operator": "المبلغ المستحق لشركة النقل",
     "New booking request needs your decision": "طلب حجز جديد في انتظار قرارك",
-    "Booking :ref for :route, seat :seat, is waiting for your response by :deadline.": "الحجز :ref على خط :route، المقعد :seat، ينتظر ردك قبل :deadline."
+    "Booking :ref for :route, seat :seat, is waiting for your response by :deadline.": "الحجز :ref على خط :route، المقعد :seat، ينتظر ردك قبل :deadline.",
+    "The operator could not accept your booking": "لم تتمكن شركة النقل من قبول حجزك",
+    "Your booking request expired": "انتهت مهلة طلب الحجز",
+    "Your booking request was updated": "تم تحديث حالة طلب الحجز",
+    "The operator rejected booking :ref.": "رفضت شركة النقل الحجز :ref.",
+    "The operator did not respond in time to booking :ref.": "لم ترد شركة النقل في الوقت المحدد على الحجز :ref.",
+    "The status of booking :ref has changed.": "تم تغيير حالة الحجز :ref."
 }
