@@ -39,8 +39,9 @@
 ## P1 — Required for a reliable pilot
 
 ### P1-01 — Operator application and verification workflow
-- Public company application, document upload, review queue, approve/reject reason, resubmission, audit trail and operator notifications.
-- Acceptance: only platform-authorized reviewers can change approval; every decision is auditable; no applicant can publish supply before approval.
+- **Design completed:** `docs/OPERATOR_APPLICATION_AND_VERIFICATION.md` separates pre-tenant applications from provisioned tenants; defines applicant verification, private evidence storage, revisioned review, approval transaction, idempotent provisioning and audit trail.
+- **Current gap:** no public application/document workflow exists; ProvisionTenantAction is internal and currently marks the admin email verified during provisioning.
+- **Implementation status:** design only. Confirm Egyptian operator evidence requirements and retention with qualified counsel before collecting real documents. Build the workflow only after P0-02 approval controls are stable.
 
 ### P1-02 — Inventory source and external-sales policy
 - Define whether each operator uses TransitX as the authoritative seat inventory or supplies seats through an external/manual source. Add reconciliation and an explicit no-double-booking operating procedure.
