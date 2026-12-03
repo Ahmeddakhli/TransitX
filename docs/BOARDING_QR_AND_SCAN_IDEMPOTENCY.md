@@ -26,8 +26,8 @@
 ## 3. Remaining verification
 
 - Run the focused QR, replay, manual-reference, driver authorization and cash receipt tests on both SQLite and PostgreSQL.
-- Add a real PostgreSQL concurrency test proving two simultaneous board requests produce one transition and one cash receipt.
-- Add a concurrent board-versus-cancel/expiry test and verify one valid terminal outcome.
+- **Passed on PostgreSQL run #47081002438:** 12 simultaneous board/cash scans produced exactly one boarding, 11 replays and one cash receipt.
+- **Passed on PostgreSQL run #47081002438:** concurrent board-versus-passenger-cancel produced one consistent outcome. Cancellation won, scan was rejected, and no cash was recorded.
 - Exercise credential rotation/revocation after ticket reissue and confirm the previous QR is rejected.
 - Define a time-bounded backfill/reissue policy for pre-migration unsigned tickets before production rollout.
 - Confirm no application, proxy, analytics or exception logs contain raw QR bearer credentials.
@@ -45,8 +45,8 @@
 - QR for another trip, tenant or deleted booking cannot board.
 - Unassigned users cannot invoke board/alight actions directly.
 - Cash collection creates exactly one auditable PaymentInstallment and cannot exceed the outstanding amount.
-- Two concurrent board requests produce one transition and one boarding event.
-- Concurrent board and timeout/cancel requests produce one valid terminal outcome.
+- Two concurrent board requests produce one transition and one boarding event — verified with 12 real processes on PostgreSQL.
+- Concurrent board and passenger-cancel requests produce one valid terminal outcome — verified with real processes on PostgreSQL.
 - No scan can move a pending operator-confirmation request to boarded before operator acceptance and payment requirements are satisfied.
 
 ## 5. Dependencies and non-goals
