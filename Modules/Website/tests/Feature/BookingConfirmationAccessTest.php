@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
-use Modules\\Booking\\Models\\Booking;
-use Modules\\Booking\\Services\\BookingReceiptCapability;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Modules\Booking\Models\Booking;
+use Modules\Booking\Services\BookingReceiptCapability;
 
 it('refuses a booking UUID without a guest receipt capability', function (): void {
     $fixture = tenantBookingFixture('receipt-no-token');
