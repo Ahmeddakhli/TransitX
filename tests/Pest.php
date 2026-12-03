@@ -125,6 +125,8 @@ function tenantBookingFixture(string $slug): array
     );
 
     $tenant = $provisioned['tenant'];
+    // Fixtures represent operators already approved for public-marketplace tests.
+    $tenant->update(['marketplace_status' => 'approved']);
     $branch = $provisioned['branch'];
 
     $country = \Modules\Geography\Models\Country::query()->firstOrCreate(
