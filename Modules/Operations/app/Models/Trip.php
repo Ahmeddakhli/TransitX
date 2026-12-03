@@ -55,7 +55,7 @@ class Trip extends BaseModel
      */
     public function scopeMarketplacePublishable(Builder $query): Builder
     {
-        return $query->whereHas('tenant', fn (Builder<Tenant> $tenant): Builder => $tenant->marketplacePublishable());
+        return $query->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'));
     }
 
     public function getActivitylogOptions(): LogOptions
