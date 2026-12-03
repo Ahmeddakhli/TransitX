@@ -7,6 +7,7 @@ namespace Modules\Booking\Actions;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Modules\Booking\Enums\BookingChannel;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Events\BookingCreated;
@@ -70,6 +71,7 @@ class CreateBookingAction
         ?string $bookedBy = null,
         ?string $salesAgentId = null,
         ?int $roundTripDiscountPercent = null,
+        BookingChannel $channel = BookingChannel::Marketplace,
     ): Booking {
         return DB::transaction(function () use (
             $tripId,
@@ -86,6 +88,7 @@ class CreateBookingAction
             $bookedBy,
             $salesAgentId,
             $roundTripDiscountPercent,
+            $channel,
         ): Booking {
             // ── Load trip with relationships ───────────────────────
             $trip = Trip::query()
@@ -95,10 +98,15 @@ class CreateBookingAction
             $tenantId = $trip->tenant_id;
             $tenant = $trip->tenant;
 
-            // The shared booking action is the final enforcement point for API,
-            // website, group and counter entry points. Subscription status alone
-            // is never evidence of marketplace approval.
-            if ($tenant === null || ! $tenant->isMarketplacePublishable()) {
+            // Public marketplace demand requires explicit marketplace approval.
+            // An operator's authenticated counter sale is a separate channel and
+            // remains available while that tenant is operational.
+            $canSell = $tenant !== null && match ($channel) {
+                BookingChannel::Marketplace => $tenant->isMarketplacePublishable(),
+                BookingChannel::OperatorCounter => $tenant->isOperational(),
+            };
+
+            if (! $canSell) {
                 throw new InvalidArgumentException(
                     'This operator is not approved for marketplace bookings.',
                 );
