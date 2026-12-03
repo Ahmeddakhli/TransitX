@@ -148,5 +148,9 @@ The marketplace product direction is documented separately from the engineering 
 - [`docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md`](docs/BOARDING_QR_AND_SCAN_IDEMPOTENCY.md) — online QR trust, separate board/alight actions and cash collection audit.
 - [`docs/INVENTORY_AUTHORITY_AND_RECONCILIATION.md`](docs/INVENTORY_AUTHORITY_AND_RECONCILIATION.md) — per-trip inventory authority, external-sales sync and overbooking response.
 - [`docs/OPERATOR_APPLICATION_AND_VERIFICATION.md`](docs/OPERATOR_APPLICATION_AND_VERIFICATION.md) — private operator application, evidence review, resubmission and idempotent tenant provisioning.
+- [`docs/DIRECT_OPERATOR_CANCELLATION_REFUND_POLICY.md`](docs/DIRECT_OPERATOR_CANCELLATION_REFUND_POLICY.md) — direct-to-operator cancellation, refund evidence and responsibility.
+- [`docs/COMMISSION_RECEIVABLE_AND_OPERATOR_STATEMENTS.md`](docs/COMMISSION_RECEIVABLE_AND_OPERATOR_STATEMENTS.md) — commission accrual, collection and operator statements.
+- [`docs/BOOKING_LINKED_SUPPORT_AND_DISPUTES.md`](docs/BOOKING_LINKED_SUPPORT_AND_DISPUTES.md) — support cases, tenant-safe evidence and escalation.
+- [`docs/LEGAL_PRIVACY_AND_OPERATOR_READINESS_CHECKLIST.md`](docs/LEGAL_PRIVACY_AND_OPERATOR_READINESS_CHECKLIST.md) — legal, privacy and pilot readiness checklist.
 - [`docs/PRODUCT_DECISIONS.md`](docs/PRODUCT_DECISIONS.md) — decisions, conflicts, and open evidence.
 - [`docs/PRODUCT_ROADMAP.md`](docs/PRODUCT_ROADMAP.md) — next stages and delivery gates.
