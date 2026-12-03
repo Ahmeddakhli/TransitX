@@ -61,7 +61,7 @@ class Booking extends BaseModel
     {
         return LogOptions::defaults()
             ->useLogName('booking')
-            ->logOnly(['status', 'paid_amount', 'refunded_amount', 'payment_method', 'total_amount'])
+            ->logOnly(['status', 'paid_amount', 'refunded_amount', 'payment_method', 'total_amount', 'operator_confirmation_status', 'operator_responded_at', 'payment_collection_status'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -97,6 +97,13 @@ class Booking extends BaseModel
         'completed_at',
         'cancelled_at',
         'cancellation_reason',
+        'confirmation_mode',
+        'operator_confirmation_status',
+        'operator_confirmation_due_at',
+        'operator_responded_at',
+        'operator_responded_by',
+        'operator_response_reason',
+        'payment_collection_status',
     ];
 
     protected function casts(): array
@@ -113,6 +120,8 @@ class Booking extends BaseModel
             'status' => BookingStatus::class,
             'pay_later_expires_at' => 'datetime',
             'receipt_token_expires_at' => 'datetime',
+            'operator_confirmation_due_at' => 'datetime',
+            'operator_responded_at' => 'datetime',
             'boarded_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
