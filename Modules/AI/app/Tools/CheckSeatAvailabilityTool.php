@@ -46,7 +46,7 @@ class CheckSeatAvailabilityTool implements Tool
 
         $pickupStop = $trip->tripStops->firstWhere('sequence_order', $fromStopSequence);
         $dropoffStop = $trip->tripStops->firstWhere('sequence_order', $toStopSequence);
-        $pickupRouteStop = $trip->route?->routeStops->firstWhere('sequence_order', $fromStopSequence);
+        $pickupRouteStop = $trip->route->routeStops->firstWhere('sequence_order', $fromStopSequence);
         $dropoffRouteStop = $trip->route?->routeStops->firstWhere('sequence_order', $toStopSequence);
 
         if ($pickupStop === null
