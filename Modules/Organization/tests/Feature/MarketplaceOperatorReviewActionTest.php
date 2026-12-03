@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 use InvalidArgumentException;
 use Modules\Organization\Actions\ReviewMarketplaceOperatorAction;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
@@ -142,4 +143,27 @@ it('returns a rejected operator to pending review without granting public access
 
     expect($pending->marketplace_status)->toBe(MarketplaceApprovalStatus::PendingReview)
         ->and($pending->isMarketplacePublishable())->toBeFalse();
+});
+
+
+it('prevents marketplace review history from being updated or deleted', function (): void {
+    $fixture = tenantBookingFixture('review-append');
+    $admin = marketplacePlatformAdmin();
+    $this->actingAs($admin);
+
+    app(ReviewMarketplaceOperatorAction::class)->execute(
+        tenantId: $fixture['tenant']->id,
+        actor: $admin,
+        nextStatus: MarketplaceApprovalStatus::Suspended,
+        reason: 'Verification evidence expired.',
+    );
+
+    $log = $fixture['tenant']->fresh()->marketplaceReviewLogs()->firstOrFail();
+
+    expect(fn () => $log->update(['reason' => 'Tampered audit entry.']))
+        ->toThrow(LogicException::class, 'append-only')
+        ->and(fn () => $log->delete())
+        ->toThrow(LogicException::class, 'append-only')
+        ->and(DB::table('marketplace_review_logs')->where('id', $log->id)->exists())
+        ->toBeTrue();
 });
