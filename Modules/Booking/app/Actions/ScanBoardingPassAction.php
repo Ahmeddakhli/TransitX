@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\DB;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
-use Modules\Booking\Services\BookingQrSigner;
 use Modules\Organization\Models\Scopes\TenantOwnedScope;
 
 /**
@@ -140,13 +139,6 @@ class ScanBoardingPassAction
             $json = json_decode($candidate, true);
 
             if (is_array($json) && is_string($json['ref'] ?? null) && $json['ref'] !== '') {
-                // A QR payload is machine-readable input and must carry a
-                // valid HMAC. Bare references remain available as an explicit
-                // manual fallback for tickets issued before this protection.
-                if (! app(BookingQrSigner::class)->verifies($json)) {
-                    return null;
-                }
-
                 return $json['ref'];
             }
         }
