@@ -16,8 +16,10 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Booking\Actions\CancelBookingAction;
+use Modules\Booking\Actions\RespondToBookingRequestAction;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
+use App\Models\User;
 use Modules\Identity\Enums\RoleName;
 
 class BookingsTable
@@ -39,6 +41,17 @@ class BookingsTable
             RoleName::CompanyAdmin->value,
             RoleName::BranchManager->value,
             RoleName::Accountant->value,
+        ]);
+    }
+
+    protected static function canRespondToOperatorRequests(): bool
+    {
+        $roles = auth()->user()?->panelRoles() ?? [];
+
+        return (bool) array_intersect($roles, [
+            RoleName::CompanyAdmin->value,
+            RoleName::BranchManager->value,
+            RoleName::Dispatcher->value,
         ]);
     }
 
@@ -121,6 +134,67 @@ class BookingsTable
             ])
             ->recordActions([
                 ViewAction::make(),
+
+                Action::make('accept_operator_request')
+                    ->label(__('Accept booking request'))
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->visible(fn (Booking $record): bool => $record->payment_method === 'operator_cash'
+                        && $record->operator_confirmation_status === 'pending'
+                        && self::canRespondToOperatorRequests())
+                    ->action(function (Booking $record): void {
+                        $actor = auth()->user();
+
+                        if (! $actor instanceof User) {
+                            return;
+                        }
+
+                        try {
+                            app(RespondToBookingRequestAction::class)->execute(
+                                bookingId: $record->getKey(),
+                                actor: $actor,
+                                accepted: true,
+                            );
+
+                            Notification::make()->title(__('Booking request accepted'))->success()->send();
+                        } catch (\Throwable $exception) {
+                            Notification::make()->title(__('Could not accept booking request'))
+                                ->body($exception->getMessage())->danger()->send();
+                        }
+                    }),
+
+                Action::make('reject_operator_request')
+                    ->label(__('Reject booking request'))
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->schema([
+                        Textarea::make('reason')->label(__('Reason'))->required()->maxLength(500),
+                    ])
+                    ->visible(fn (Booking $record): bool => $record->payment_method === 'operator_cash'
+                        && $record->operator_confirmation_status === 'pending'
+                        && self::canRespondToOperatorRequests())
+                    ->action(function (Booking $record, array $data): void {
+                        $actor = auth()->user();
+
+                        if (! $actor instanceof User) {
+                            return;
+                        }
+
+                        try {
+                            app(RespondToBookingRequestAction::class)->execute(
+                                bookingId: $record->getKey(),
+                                actor: $actor,
+                                accepted: false,
+                                reason: $data['reason'],
+                            );
+
+                            Notification::make()->title(__('Booking request rejected'))->success()->send();
+                        } catch (\Throwable $exception) {
+                            Notification::make()->title(__('Could not reject booking request'))
+                                ->body($exception->getMessage())->danger()->send();
+                        }
+                    }),
+
 
                 // Cancellation goes through the domain Action so the refund,
                 // seat release and BookingCancelled event all happen.
