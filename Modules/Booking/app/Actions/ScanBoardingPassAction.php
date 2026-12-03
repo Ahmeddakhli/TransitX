@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Services\BookingQrSigner;
 use Modules\Organization\Models\Scopes\TenantOwnedScope;
 
 /**
