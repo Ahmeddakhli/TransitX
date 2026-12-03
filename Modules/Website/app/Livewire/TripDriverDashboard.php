@@ -226,6 +226,7 @@ class TripDriverDashboard extends Component
                 'status',
                 'payment_method',
                 'operator_confirmation_status',
+                'payment_collection_status',
                 DB::raw('booked_by IS NOT NULL as at_counter'),
                 DB::raw('COUNT(*) as n'),
                 DB::raw('COALESCE(SUM(total_amount), 0) as total'),
