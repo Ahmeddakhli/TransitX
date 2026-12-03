@@ -35,7 +35,7 @@ it('regenerates only seat cells with stable labels and correct multi-column posi
 
     $created = app(\Modules\Fleet\Actions\GenerateSeatMapAction::class)->execute($vehicle, $grid);
 
-    expect($created)->toHaveCount(7)
+    expect($created)->toHaveCount(6)
         ->and($created->pluck('label')->all())->toBe(['1A', '1B', '1C', 'CUSTOM', '2A', '2B'])
         ->and($created->pluck('position')->all())->toBe([
             'window',
