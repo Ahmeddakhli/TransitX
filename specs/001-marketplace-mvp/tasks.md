@@ -29,7 +29,7 @@
 
 ### P0-04 — Resolve MVP payment direction before changing finance code
 - **Decision approved:** passenger pays the operator in cash at the station or on boarding; TransitX does not hold ticket funds. See `docs/PAYMENT_FLOW_MIGRATION_DESIGN.md`.
-- **Implementation in progress:** website/API/AI marketplace booking uses `operator_cash`; no TransitX wallet debit. Operator cash is recorded by authorized staff only after acceptance, with a locked booking and immutable `PaymentInstallment` evidence. Existing `pay_later` installments and tenant wallet functionality remain separate.
+- **Implementation in progress:** website/API/AI marketplace booking uses `operator_cash`; no TransitX wallet debit. Operator cash is recorded by authorized staff only after acceptance, with a locked booking, immutable `PaymentInstallment` evidence and a unique UUID idempotency key to make retries safe. Existing `pay_later` installments and tenant wallet functionality remain separate.
 - **Deferred:** operator-owned online checkout links, gateway callbacks, refund workflow, commission receivable and tax/accounting rules remain separate workstreams. Qualified Egyptian legal/accounting review is still required before commercial use.
 
 ### P0-05 — Make boarding idempotent and define QR trust
