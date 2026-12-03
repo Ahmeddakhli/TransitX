@@ -25,6 +25,7 @@ use Modules\Operations\Models\Trip;
 use Modules\Operations\Models\TripStop;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Employee;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Models\Tenant;
 use Modules\Sales\Models\SalesAgent;
 use Modules\Website\Models\BlogPost;
@@ -44,6 +45,13 @@ final class DemoDataSeeder extends Seeder
     public function run(): void
     {
         $this->tenant = Tenant::firstOrFail();
+
+        if (app()->environment(['local', 'testing'])) {
+            $this->tenant->update([
+                'marketplace_status' => MarketplaceApprovalStatus::Approved,
+            ]);
+        }
+
         $this->branch = Branch::where('tenant_id', $this->tenant->id)->firstOrFail();
         $this->admin = User::where('email', 'demo@transitx.test')->firstOrFail();
 
