@@ -314,7 +314,7 @@ class TripDriverDashboard extends Component
 
         $this->scanResult = [
             'outcome' => $result['outcome'],
-            'code' => $code,
+            'code' => '',
             'reference' => $booking !== null ? (string) $booking->reference_number : '',
             'name' => $name,
             'seat' => $seat !== null ? $seat->label : '',
