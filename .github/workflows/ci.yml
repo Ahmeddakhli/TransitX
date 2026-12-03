@@ -196,6 +196,7 @@ jobs:
       CACHE_STORE: array
       SESSION_DRIVER: array
       QUEUE_CONNECTION: sync
+      SCOUT_DRIVER: collection
 
     # These exist because two production defects here were invisible to the PHP
     # suite and surfaced only by opening a page: four View screens that rendered
