@@ -83,13 +83,12 @@
         </div>
     </section>
 
-    {{-- Ticket scanner. One scan boards a passenger; scanning a boarded
-         passenger again records that they got off. --}}
+    {{-- Ticket scanner. A scan boards once; alighting is a separate explicit action. --}}
     <section x-data="ticketScanner()" class="bg-surface rounded-xl shadow-lg border border-border p-4 mb-6" aria-labelledby="scan-heading">
         <div class="flex flex-col sm:flex-row sm:items-end gap-3">
             <div class="flex-1">
                 <h2 id="scan-heading" class="text-base font-semibold text-text">{{ __('Board and drop off passengers') }}</h2>
-                <p class="text-xs text-text-muted mt-0.5">{{ __('Scan the QR code on the e-ticket. Scan again when the passenger gets off.') }}</p>
+                <p class="text-xs text-text-muted mt-0.5">{{ __('Scan the QR code to board. Use the separate alighting action when the passenger gets off.') }}</p>
             </div>
             <button type="button" x-on:click="open()" x-show="!scanning"
                     class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-brand text-white hover:opacity-90 min-h-[48px]">
@@ -129,6 +128,7 @@
                     'alighted' => __('Got off — trip completed for this passenger'),
                     'payment_due' => __('Not paid yet — collect :amount before boarding', ['amount' => $egp($scanResult['amount_due'])]),
                     'operator_confirmation_pending' => __('The operator has not accepted this booking yet.'),
+                    'already_boarded' => __('This passenger is already on board'),
                     'already_completed' => __('This passenger has already got off'),
                     'not_travelling' => __('This ticket is cancelled or refunded'),
                     default => __('No ticket with this code on this trip'),
@@ -250,13 +250,21 @@
                                             @endif
                                             @break
                                         @case('confirmed')
-                                            <span class="text-xs text-text-muted">{{ __('Paid · waiting') }}</span>
-                                            <button type="button" wire:click="scan(@js($passenger['reference_number']))"
-                                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand text-white">{{ __('Board') }}</button>
+                                            @if($passenger['payment_method'] === 'operator_cash' && $passenger['payment_collection_status'] !== 'paid')
+                                                <span class="text-xs font-semibold text-warning-strong">{{ __('To collect') }}: {{ $egp($passenger['amount_due']) }}</span>
+                                                <button type="button" wire:click="scan(@js($passenger['reference_number']), true)"
+                                                        wire:confirm="{{ __('Confirm you received :amount in cash?', ['amount' => $egp($passenger['amount_due'])]) }}"
+                                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-warning text-navy">{{ __('Collect & board') }}</button>
+                                            @else
+                                                <span class="text-xs text-text-muted">{{ __('Paid · waiting') }}</span>
+                                                <button type="button" wire:click="scan(@js($passenger['reference_number']))"
+                                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand text-white">{{ __('Board') }}</button>
+                                            @endif
                                             @break
                                         @case('boarded')
                                             <span class="text-xs font-semibold text-success-strong">{{ __('On board') }}</span>
-                                            <button type="button" wire:click="scan(@js($passenger['reference_number']))"
+                                            <button type="button" wire:click="alight(@js($passenger['id']))"
+                                                    wire:confirm="{{ __('Confirm this passenger has got off?') }}"
                                                     class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-muted text-text border border-border">{{ __('Got off') }}</button>
                                             @break
                                         @default
