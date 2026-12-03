@@ -46,7 +46,9 @@ final class DemoDataSeeder extends Seeder
         $this->tenant = Tenant::firstOrFail();
 
         if (app()->environment(['local', 'testing'])) {
-            $this->tenant->update([
+            // All tenants seeded into the local demo environment are fixtures,
+            // not real operators awaiting verification.
+            Tenant::query()->update([
                 'marketplace_status' => \Modules\Organization\Enums\MarketplaceApprovalStatus::Approved,
             ]);
         }
