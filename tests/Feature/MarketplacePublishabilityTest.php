@@ -8,8 +8,7 @@ use Modules\Operations\Models\Trip;
 use Modules\Organization\Actions\ProvisionTenantAction;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
-use Modules\Organization\Models\Tenant;
-use Spatie\Activitylog\Models\Activity;
+use Modules\Organization\Models\MarketplaceReviewLog;
 
 it('provisions new operators as pending marketplace review by default', function (): void {
     $result = app(ProvisionTenantAction::class)->execute(
@@ -99,14 +98,14 @@ it('records marketplace approval transitions and their review reason in the acti
         'marketplace_review_reason' => 'Operator documents require re-verification.',
     ]);
 
-    $activity = Activity::query()
-        ->where('log_name', 'operator_marketplace_review')
-        ->where('subject_type', Tenant::class)
-        ->where('subject_id', $fixture['tenant']->id)
-        ->orderByDesc('created_at')
+    $review = MarketplaceReviewLog::query()
+        ->where('tenant_id', $fixture['tenant']->id)
+        ->latest('id')
         ->firstOrFail();
 
-    expect($activity->log_name)->toBe('operator_marketplace_review');
+    expect($review->previous_status)->toBe(MarketplaceApprovalStatus::Approved->value)
+        ->and($review->new_status)->toBe(MarketplaceApprovalStatus::Rejected->value)
+        ->and($review->reason)->toBe('Operator documents require re-verification.');
 });
 
 
