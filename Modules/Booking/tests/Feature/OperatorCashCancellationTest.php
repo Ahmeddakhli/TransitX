@@ -92,4 +92,3 @@ it('does not allow a passenger to cancel a booking after the driver boards them'
         ->and($booking->fresh()->status)->toBe(BookingStatus::Boarded)
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
 });
-
