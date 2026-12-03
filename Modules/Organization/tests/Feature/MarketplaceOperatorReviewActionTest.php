@@ -63,7 +63,7 @@ it('requires a reason to reject or suspend an operator', function (): void {
 });
 
 it('only permits valid marketplace review state transitions', function (): void {
-    $fixture = tenantBookingFixture('review-transition');
+    $fixture = tenantBookingFixture('review-trans');
     $admin = marketplacePlatformAdmin();
     $this->actingAs($admin);
 
@@ -128,7 +128,7 @@ it('allows a suspended operator to be re-approved after a successful review', fu
 
 
 it('returns a rejected operator to pending review without granting public access', function (): void {
-    $fixture = tenantBookingFixture('review-resubmit-pending');
+    $fixture = tenantBookingFixture('review-retry');
     $fixture['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::Rejected]);
     $admin = marketplacePlatformAdmin();
     $this->actingAs($admin);
