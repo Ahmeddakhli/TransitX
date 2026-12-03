@@ -425,3 +425,30 @@ the warning causes and comparing the executed test set. The threshold was not
 lowered. This audit does not claim CI is green until PostgreSQL and browser
 jobs finish.
 
+
+
+## 17. Browser E2E run #29 — root causes and remediation
+
+The Playwright artifact for run #29 was downloaded and inspected, rather than
+stopping at the six failure names. It showed two shared causes:
+
+1. **Five failures were downstream of non-persistent sessions.** The E2E job
+   set `SESSION_DRIVER=array`. Browser requests span separate HTTP requests;
+   the array driver discards the CSRF session between page render and the
+   Livewire submit. The company login returned HTTP 419 and the Livewire map
+   toggle never completed, so all four map tests waited for a container that
+   was never rendered. Commit `f05afcc02283a5eb354de069f3661111ea2c8550`
+   changes only the E2E job to `SESSION_DRIVER=file`.
+
+2. **The FAQ test had no fixture data.** The FAQ page correctly rendered its
+   empty state because `DemoDataSeeder` seeded no `Faq` rows, while the
+   browser test expected an accordion. Commit
+   `106b8ed56cca368f5f2a7556ff8b50f0f33accf8` adds three bilingual, idempotent
+   demo FAQ entries and calls the seeder from `DemoDataSeeder`.
+
+The Playwright artifact showed no evidence that the map layer itself was
+broken; the map container was absent because the Livewire session update had
+failed. The two remediations are committed to `main`, and CI run #45
+(`47013403272`) was queued at inspection time. No E2E pass is claimed until
+that run completes.
+
