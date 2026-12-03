@@ -15,25 +15,11 @@
             <h2 class="text-lg font-semibold text-text mb-4">{{ __('E-Ticket') }}</h2>
 
             <div class="border rounded-lg p-4 bg-background">
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <p class="text-sm text-text-muted">{{ __('Passenger') }}</p>
-                        <p class="font-medium">{{ $booking['passenger_name'] }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-text-muted">{{ __('Email') }}</p>
-                        <p class="font-medium">{{ $booking['passenger_email'] }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-text-muted">{{ __('Phone') }}</p>
-                        <p class="font-medium">{{ $booking['passenger_phone'] }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-text-muted">{{ __('Status') }}</p>
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-soft text-success-strong">
-                            {{ ucfirst($booking['status']) }}
-                        </span>
-                    </div>
+                <div>
+                    <p class="text-sm text-text-muted">{{ __('Status') }}</p>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-soft text-success-strong">
+                        {{ ucfirst($booking['status']) }}
+                    </span>
                 </div>
             </div>
 
