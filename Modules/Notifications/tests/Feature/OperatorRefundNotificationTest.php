@@ -76,6 +76,16 @@ it('notifies the passenger and only the owning operator counter staff when a cas
     $other = tenantBookingFixture('refundnoticeforeign');
     $foreignCounterStaff = refundNotificationCounterStaff($other);
 
+    $accountant = User::factory()->create(['locale' => 'en']);
+    Employee::query()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'branch_id' => $fixture['branch']->id,
+        'user_id' => $accountant->id,
+        'title' => 'Accountant',
+    ]);
+    setPermissionsTeamId($fixture['tenant']->id);
+    $accountant->assignRole(RoleName::Accountant->value);
+
     // Provisioning the second fixture changes the ambient tenant context.
     // Restore the booking's operator before exercising tenant-scoped actions.
     app()->instance('currentTenant', $fixture['tenant']);
@@ -88,6 +98,7 @@ it('notifies the passenger and only the owning operator counter staff when a cas
     $passengerNotifications = refundNotificationPayloads($fixture['user']);
     $operatorNotifications = refundNotificationPayloads($counterStaff);
     $foreignNotifications = refundNotificationPayloads($foreignCounterStaff);
+    $accountantNotifications = refundNotificationPayloads($accountant);
 
     $passengerNotice = collect($passengerNotifications)->firstWhere(
         'type',
@@ -104,7 +115,8 @@ it('notifies the passenger and only the owning operator counter staff when a cas
         ->and($operatorNotice)->not->toBeNull()
         ->and($operatorNotice['body'])->toContain($booking->reference_number)
         ->and($operatorNotice['meta']['status'])->toBe('refund_requested')
-        ->and($foreignNotifications)->toBeEmpty();
+        ->and($foreignNotifications)->toBeEmpty()
+        ->and($accountantNotifications)->toBeEmpty();
 });
 
 it('notifies the passenger after an operator reports or disputes a cash refund', function (): void {
@@ -137,4 +149,34 @@ it('notifies the passenger after an operator reports or disputes a cash refund',
         ->and($decisionNotice['body'])->toContain('not independently verified')
         ->and($decisionNotice['action_label'])->toBe('Track refund')
         ->and($decisionNotice['meta']['status'])->toBe('operator_confirmed');
+});
+
+it('notifies the passenger when the operator disputes a cash refund', function (): void {
+    $fixture = tenantBookingFixture('refunddisputenotice');
+    $booking = paidOperatorCashBookingForRefundNotification($fixture);
+    $staff = refundNotificationCounterStaff($fixture);
+
+    app()->instance('currentTenant', $fixture['tenant']);
+
+    app(CancelBookingAction::class)->execute(
+        bookingId: $booking->id,
+        reason: 'Passenger cancellation before departure.',
+    );
+
+    Sanctum::actingAs($staff);
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
+        'decision' => 'dispute',
+        'reason' => 'The operator disputes that cash was collected.',
+    ])->assertOk();
+
+    $decisionNotice = collect(refundNotificationPayloads($fixture['user']))->firstWhere(
+        'type',
+        PassengerOperatorRefundDecisionNotification::notificationType(),
+    );
+
+    expect($decisionNotice)->not->toBeNull()
+        ->and($decisionNotice['title'])->toContain('disputed')
+        ->and($decisionNotice['body'])->toContain('Contact support')
+        ->and($decisionNotice['meta']['status'])->toBe('disputed');
 });
