@@ -8,7 +8,7 @@ use Modules\Booking\Models\Booking;
 use Modules\Booking\Services\BookingReceiptCapability;
 
 it('refuses a booking UUID without a guest receipt capability', function (): void {
-    $fixture = tenantBookingFixture('receipt-no-token');
+    $fixture = tenantBookingFixture('rcpt1');
     $booking = bookFixtureSeat($fixture);
 
     $this->get("/en/booking/confirmation/{$booking->id}")
@@ -16,7 +16,7 @@ it('refuses a booking UUID without a guest receipt capability', function (): voi
 });
 
 it('renders a minimal ticket with a valid guest receipt capability', function (): void {
-    $fixture = tenantBookingFixture('receipt-valid');
+    $fixture = tenantBookingFixture('rcpt2');
     $booking = bookFixtureSeat($fixture);
     $token = app(BookingReceiptCapability::class)->issue($booking);
     $url = route('website.booking.confirmation', [
@@ -36,7 +36,7 @@ it('renders a minimal ticket with a valid guest receipt capability', function ()
 });
 
 it('refuses an expired guest receipt capability', function (): void {
-    $fixture = tenantBookingFixture('receipt-expired');
+    $fixture = tenantBookingFixture('rcpt3');
     $booking = bookFixtureSeat($fixture);
     $token = app(BookingReceiptCapability::class)->issue($booking);
 
@@ -50,7 +50,7 @@ it('refuses an expired guest receipt capability', function (): void {
 });
 
 it('invalidates the previous capability when a receipt token is rotated', function (): void {
-    $fixture = tenantBookingFixture('receipt-rotation');
+    $fixture = tenantBookingFixture('rcpt4');
     $booking = bookFixtureSeat($fixture);
     $capability = app(BookingReceiptCapability::class);
 
@@ -65,7 +65,7 @@ it('invalidates the previous capability when a receipt token is rotated', functi
 });
 
 it('revokes a guest receipt capability', function (): void {
-    $fixture = tenantBookingFixture('receipt-revocation');
+    $fixture = tenantBookingFixture('rcpt5');
     $booking = bookFixtureSeat($fixture);
     $capability = app(BookingReceiptCapability::class);
     $token = $capability->issue($booking);
@@ -77,8 +77,8 @@ it('revokes a guest receipt capability', function (): void {
 });
 
 it('does not reveal another passenger ticket through a shared group reference', function (): void {
-    $firstFixture = tenantBookingFixture('receipt-group-first');
-    $secondFixture = tenantBookingFixture('receipt-group-second');
+    $firstFixture = tenantBookingFixture('grp1');
+    $secondFixture = tenantBookingFixture('grp2');
     $first = bookFixtureSeat($firstFixture);
     $second = bookFixtureSeat($secondFixture);
     $groupReference = 'GRP-'.Str::uuid();
