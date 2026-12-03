@@ -109,6 +109,6 @@ class BookingConfirmation extends Component
     public function render(): View
     {
         return view('website::livewire.booking-confirmation')
-            ->title($this->booking['status'] === 'confirmed' ? __('Booking Confirmed') : __('Waiting for operator confirmation'));
+            ->title(in_array($this->booking['status'], ['confirmed', 'boarded', 'completed'], true) ? __('Booking Confirmed') : __('Waiting for operator confirmation'));
     }
 }
