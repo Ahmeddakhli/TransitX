@@ -235,7 +235,9 @@ jobs:
       DB_CONNECTION: sqlite
       DB_DATABASE: database/database.sqlite
       CACHE_STORE: array
-      SESSION_DRIVER: array
+      # Livewire submits span separate HTTP requests; the array driver loses
+      # the session (including CSRF state) between those requests.
+      SESSION_DRIVER: file
       QUEUE_CONNECTION: sync
 
     # These exist because two production defects here were invisible to the PHP
