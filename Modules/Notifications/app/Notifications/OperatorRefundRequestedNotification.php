@@ -6,6 +6,7 @@ namespace Modules\Notifications\Notifications;
 
 use App\Support\Money;
 use Modules\Notifications\Enums\NotificationPriority;
+use Modules\Organization\Models\Tenant;
 
 class OperatorRefundRequestedNotification extends TransitXNotification
 {
@@ -54,7 +55,16 @@ class OperatorRefundRequestedNotification extends TransitXNotification
 
     public function actionUrl(mixed $notifiable): ?string
     {
+        $tenant = Tenant::withoutGlobalScopes()
+            ->whereKey($this->tenant)
+            ->first();
+
+        if ($tenant?->slug === null) {
+            return null;
+        }
+
         return route('filament.company.resources.bookings.index', [
+            'tenant' => $tenant->slug,
             'tableFilters' => [
                 'payment_collection_status' => ['values' => ['refund_requested']],
             ],
