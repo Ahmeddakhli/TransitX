@@ -70,6 +70,7 @@ class SendBookingConfirmationListener implements ShouldQueue
             toStop: $toStop,
             seatLabel: $seatLabel,
             totalAmount: $booking->total_amount,
+            payAtOperator: $booking->payment_method === 'operator_cash',
             tenant: (string) $booking->tenant_id,
         );
 
