@@ -1004,3 +1004,65 @@ test('trip result filters apply vehicle, fare and time constraints and expose di
     expect($filtered)->toHaveCount(1)
         ->and($filtered[0]['id'])->toBe('a');
 });
+
+
+test('guest checkout creates a booking linked to the email account and does not issue a ticket before operator acceptance', function (): void {
+    $seat = Seat::query()
+        ->where('vehicle_id', $this->vehicle->id)
+        ->where('label', '2B')
+        ->firstOrFail();
+
+    $checkout = checkoutReadyToSubmit($this->trip, $seat->id, email: 'guest-checkout@test.test');
+    app()->call([$checkout, 'submit']);
+
+    $user = \App\Models\User::query()
+        ->where('email', 'guest-checkout@test.test')
+        ->firstOrFail();
+    $passenger = \Modules\Booking\Models\Passenger::query()
+        ->withoutGlobalScopes()
+        ->where('user_id', $user->id)
+        ->firstOrFail();
+    $booking = \Modules\Booking\Models\Booking::query()
+        ->withoutGlobalScopes()
+        ->where('trip_id', $this->trip->id)
+        ->where('seat_id', $seat->id)
+        ->firstOrFail();
+
+    expect($booking->passenger_id)->toBe($passenger->id)
+        ->and($booking->payment_method)->toBe('operator_cash')
+        ->and($booking->status)->toBe(\Modules\Booking\Enums\BookingStatus::Pending)
+        ->and($booking->operator_confirmation_status)->toBe('pending')
+        ->and($booking->qr_code)->toBe('');
+});
+
+test('checkout coupon preview rejects empty and unknown codes and removal resets its totals', function (): void {
+    $seat = Seat::query()
+        ->where('vehicle_id', $this->vehicle->id)
+        ->where('label', '2B')
+        ->firstOrFail();
+    $checkout = checkoutReadyToSubmit($this->trip, $seat->id, email: 'coupon-preview@test.test');
+    $checkout->tenantId = $this->tenant->id;
+    $checkout->perSeatFare = 10000;
+    $checkout->fareAmount = 10000;
+
+    $checkout->couponCode = '';
+    $checkout->applyCoupon();
+    expect($checkout->couponApplied)->toBeFalse()
+        ->and($checkout->couponMessage)->toBe(__('Please enter a coupon code.'));
+
+    $checkout->couponCode = 'NOT-A-REAL-COUPON';
+    $checkout->applyCoupon();
+    expect($checkout->couponApplied)->toBeFalse()
+        ->and($checkout->discountAmount)->toBe(0)
+        ->and($checkout->couponMessage)->toBe(__('This coupon is invalid, expired, or no longer available.'));
+
+    $checkout->couponCode = 'STALE-CODE';
+    $checkout->discountAmount = 1000;
+    $checkout->couponApplied = true;
+    $checkout->removeCoupon();
+
+    expect($checkout->couponCode)->toBe('')
+        ->and($checkout->couponApplied)->toBeFalse()
+        ->and($checkout->discountAmount)->toBe(0)
+        ->and($checkout->couponMessage)->toBe('');
+});
