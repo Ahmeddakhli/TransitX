@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use InvalidArgumentException;
 use Modules\Booking\Actions\GroupBookingAction;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\Passenger;
