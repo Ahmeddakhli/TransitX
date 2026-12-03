@@ -77,7 +77,8 @@ class ScanBoardingPassAction
                 return ['outcome' => self::NOT_FOUND, 'booking' => null];
             }
 
-            if ($booking->payment_method === 'operator_cash' && $credential === null && ! $manualReference) {
+            if (! $manualReference && $credential === null
+                && ($booking->payment_method === 'operator_cash' || $booking->qr_credential_hash !== null)) {
                 return ['outcome' => self::NOT_FOUND, 'booking' => null];
             }
 
