@@ -84,6 +84,7 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, gd, intl, redis
           coverage: pcov
+          ini-values: pcov.directory=app,Modules
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
