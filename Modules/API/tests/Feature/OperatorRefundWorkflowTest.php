@@ -195,3 +195,26 @@ it('treats an identical operator refund confirmation retry as idempotent', funct
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
         ->toBe('operator_confirmed');
 });
+
+it('treats an identical operator refund dispute retry as idempotent', function (): void {
+    $fixture = tenantBookingFixture('oprefdisi');
+    $booking = createPaidOperatorCashCancellation($fixture);
+    requestOperatorCashRefund($fixture, $booking);
+    Sanctum::actingAs(operatorRefundCounterStaff($fixture));
+
+    $payload = [
+        'decision' => 'dispute',
+        'reason' => 'Operator records show a previous cash repayment.',
+    ];
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", $payload)->assertOk();
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", $payload)->assertOk();
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
+        'decision' => 'dispute',
+        'reason' => 'A different and conflicting reason.',
+    ])->assertStatus(409);
+
+    expect(DB::table('booking_operator_refund_logs')->where('booking_id', $booking->id)->count())->toBe(2)
+        ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
+        ->toBe('disputed');
+});
