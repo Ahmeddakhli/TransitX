@@ -15,8 +15,8 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string|null $author_user_id
  * @property string $audience
  * @property string $body
- * @property \\Illuminate\\Support\\Carbon|null $created_at
- * @property \\Illuminate\\Support\\Carbon|null $updated_at
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class BookingSupportCaseMessage extends BaseModel
 {
