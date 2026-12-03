@@ -29,7 +29,7 @@ The most important mismatch is financial: the current booking implementation is 
 | Operator trip maintenance | Company panel, trips, routes, stations, vehicles and staff resources exist. | Implemented for tenant operations; public supply publishing workflow unverified |
 | Passenger payment | Wallet and pay-later are supported in current checkout; checkout validation explicitly permits `wallet,pay_later`. | Implemented, but conflicts with approved MVP payment model |
 | Direct-to-operator payment | No verified flow found for passenger payment directly to the operator with TransitX outside the funds path. | Missing |
-| Marketplace commission | Existing sales-agent commissions and finance ledger are documented; marketplace commission on completed journeys under signed operator terms is not established. | Partial / unverified |
+| Marketplace commission | Per-tenant fixed/percentage fee is snapshotted on each booking; platform commission report aggregates confirmed/boarded/completed bookings. No receivable/settlement ledger or operator reconciliation flow was evidenced. | Implemented calculation/report; settlement partial / unverified |
 | QR ticket | Digital QR ticket and online boarding flow are present. | Implemented; security and replay controls require current verification |
 | QR cryptographic protection | 2026-09-12 report marked unsigned QR as open; later report must be reconciled against current code before pilot. | Unverified / potential blocker |
 | Cancellations | Staff cancellation and refund flows exist. 2026-09-19 audit reports passenger self-cancellation missing from web. | Partial |
@@ -57,9 +57,9 @@ Existing tenant provisioning is an internal platform-admin/company setup flow. T
 
 The existing system manages seats internally and supports seat holds. The marketplace model allows instant confirmation only when reliable inventory evidence exists. For operators who also sell through counters, phone/WhatsApp, or other platforms, TransitX cannot promise no double-selling without an authoritative sync or a deliberately reserved allocation. The product must support a pending/manual path for these operators.
 
-### C-04 — Public tracking privacy
+### C-04 — Tracking privacy (historical finding; current code appears remediated)
 
-The 2026-09-19 security report identifies unauthenticated live-location access and anonymous booking-confirmation PII as business-decision findings. The approved marketplace MVP does not require public live tracking. These surfaces should be disabled or access-restricted for pilot unless a documented privacy decision and security review explicitly accepts the risk.
+The 2026-09-19 security report described unauthenticated live-location access. Current-head inspection on 2026-12-03 found `routes/api/v1/locations.php` protected by `auth:sanctum`; `TripLocationController` delegates access to `TripLocationAccess`, which requires a relationship to the trip; and the website tracking page is inside the authenticated route group and repeats the same access check. The old unauthenticated-read finding therefore appears remediated in current code, pending current CI/regression verification. The separate anonymous booking-confirmation PII exposure remains open and pilot-blocking.
 
 ### C-05 — QR integrity
 
@@ -75,7 +75,7 @@ The 2026-09-19 readiness report listed these production blockers:
 3. Maps/geocoding/routing defaulted to public demo services unsuitable for production.
 4. Horizon allow-list was empty, preventing queue visibility.
 
-The same report documented unauthenticated public live-location access and UTC reporting without a per-tenant timezone. The security report also listed anonymous booking-confirmation PII as requiring a business decision.
+The 2026-09-19 report documented unauthenticated live-location access and UTC reporting without a per-tenant timezone. Current route/controller inspection indicates the live-location access issue has since been addressed with authentication and a shared trip-access policy; this needs regression confirmation. The anonymous booking-confirmation PII exposure remains visible in current code.
 
 **Pilot gate:** verify current deployment configuration and environment, close or explicitly accept security findings, verify QR integrity, and demonstrate queue/expiry behavior in the actual deployment. Do not rely on historical green test counts as proof of current readiness.
 
@@ -151,6 +151,217 @@ Two narrowly scoped workflow corrections were committed to `main`:
 **Dependency security follow-up:** do not run blanket `npm audit fix --force` or Composer updates. First capture full advisory details, map each vulnerable package to runtime/build usage, check available patched versions against Laravel 12 / Filament 5 / Vite 7, and update in small lockfile-only increments with the complete test matrix.
 
 
+## 10. CI run #12 follow-up — 2026-12-03
+
+The first CI workflow fixes were followed by a new push run on commit
+`20901ae1fec40861d0460a9a33277612ba6c13ef` (run #12,
+`47008799225`). The run completed with **failure**; the job-level evidence
+shows:
+
+| Job | Result | Observed failure |
+|---|---|---|
+| Frontend build | Passed | Composer/Filament dependencies were available before Vite. |
+| Pint | Passed | No style failure. |
+| PHPStan level 8 | Passed | No static-analysis failure. |
+| SQLite suite | Failed | 421 failed / 23 passed; repeated `MissingAppKeyException` because CI did not provide `APP_KEY`. |
+| PostgreSQL suite | Failed | 387 failed / 520 passed / 1 skipped; repeated Meilisearch connection failures while test setup/fixtures indexed stations against `127.0.0.1:7700`. |
+| Browser E2E | Failed during preparation | Geography seeding attempted Meilisearch at `127.0.0.1:7700`; browser and accessibility steps were skipped. |
+| Coverage | Failed | Same missing application key blocked tests before meaningful coverage measurement. |
+
+### CI environment correction committed
+
+Commit `51752d7052341c1e13997643e120d241b97de7b8` adds two workflow-wide,
+CI-only environment values:
+
+- A deterministic 32-byte `APP_KEY` for ephemeral test execution. It is not
+  a production secret and must never be copied into a deployed environment.
+- `SCOUT_DRIVER=collection`, so automated tests use Scout's in-process
+  collection driver instead of requiring a Meilisearch daemon for unrelated
+  application tests and database seeders.
+
+The workflow file was re-fetched from GitHub and the new values were verified
+on `main`. At the time this audit update was written, GitHub had not yet
+reported a push run for this commit. Therefore this is a **committed
+remediation awaiting CI verification**, not a claimed green build.
+
+The PostgreSQL log also contains expected duplicate-key messages from tests
+exercising notification deduplication; those log lines alone are not evidence
+of a failing production invariant. Reassess the test summary after the
+environment correction before treating them as defects.
+
+
+
+## 11. Current-head security trace — QR and public confirmation
+
+The current code was traced beyond the historical reports:
+
+### QR / boarding path
+
+- `CreateBookingAction` creates `qr_code` as Base64-encoded JSON containing
+  the booking reference, trip, seat, segment sequence and timestamp. No
+  signature or MAC is applied at creation.
+- `BookingConfirmation` embeds the stored QR payload in an SVG QR image.
+- The current API boarding endpoint is
+  `POST /api/v1/bookings/{id}/board`; it receives a booking ID in the URL,
+  not the QR payload. Its route is inside `auth:sanctum`,
+  `tenant.scope` and `tenant.operational`. The controller checks that the
+  caller is the booking owner, the assigned driver, or authorized company
+  operations staff, and only accepts `confirmed` bookings.
+- Therefore the unsigned QR is **not itself accepted as a boarding credential
+  by this inspected API path**. The QR remains readable and forgeable, and the
+  actual mobile scanner-to-API integration has not been traced end to end.
+  Do not claim cryptographic QR verification exists. Before pilot, define the
+  scanner contract and add a signed, booking-bound token or prove the scanner
+  obtains a booking ID through an authenticated and authorized flow; test
+  duplicate/replayed scans and idempotent boarding.
+
+### Public booking confirmation / passenger data
+
+- The route `/{locale}/booking/confirmation/{bookingId}` is outside the
+  authenticated route group in `Modules/Website/routes/web.php`.
+- `BookingConfirmation::mount()` loads a booking by its ID and places
+  passenger name, email, phone, route, departure, arrival, seat and station
+  details into public Livewire component state.
+- This confirms the historical report's public-confirmation PII concern is
+  still relevant on the inspected code path. The route uses a booking ID as
+  the lookup key and no owner/contact proof is visible in the component.
+  Treat this as a **pilot-blocking privacy/security issue** until a safe
+  guest receipt token with expiry/rotation or authenticated owner check is
+  implemented and tested. Do not assume UUID opacity is authorization.
+
+### Tenant scope caveat
+
+`TenantOwnedScope` intentionally leaves queries unscoped when no
+`currentTenant` is bound. That behavior supports console/platform operations,
+but it means public marketplace queries must explicitly constrain visibility
+to active, approved, publishable supply. Do not remove the scope or assume it
+automatically filters public pages.
+
+
+
+## 12. Platform commission — code-level refinement
+
+The earlier gap row understated what already exists. Current code inspection
+found:
+
+- `Tenant::platformFeeFor()` calculates a fixed amount per passenger or a
+  percentage in basis points, rounded half up and capped at the ticket total.
+- `CreateBookingAction` snapshots that value into `bookings.platform_fee`
+  at booking creation.
+- `PlatformCommissionReport` aggregates the snapshot for confirmed, boarded
+  and completed bookings, excludes pending/cancelled/refunded bookings, and
+  attributes the fee to the booking creation period.
+- `PlatformCommissionTest` covers percentage/fixed calculations, snapshot
+  immutability after rate changes, report inclusion/exclusion and platform
+  admin access.
+
+This is a real platform-fee calculation and reporting foundation. It is **not
+yet evidence of a complete marketplace receivable/settlement process**:
+the inspected report aggregates amounts but does not create a payable ledger,
+invoice, operator statement, collection/reconciliation record, or dispute
+workflow. It also currently sits inside the wallet-funded booking flow, not
+the approved direct-to-operator payment model. Keep the fee calculation, but
+do not treat the aggregate report as proof that commission has been collected.
+
+
+
+## 13. Public supply visibility and operator approval gate
+
+A deeper trace of the public search and tenant provisioning paths found a
+specific marketplace gap:
+
+- `ProvisionTenantAction` creates a tenant with `TenantStatus::Trial` and a
+  14-day trial, then provisions the company, HQ branch, admin employee and
+  roles. This is internal provisioning, not a public operator application or
+  evidence review.
+- The tenant status enum contains only `active`, `suspended` and `trial`.
+  There is no distinct marketplace verification/publishing state in the
+  inspected tenant model.
+- Public `BookingSearch::searchTrips()` queries route stops and trips without
+  an explicit tenant status or operator verification predicate. Its trip
+  filter excludes `cancelled` only; it does not establish that the supplying
+  operator has passed TransitX review or that the tenant is active.
+- `TenantOwnedScope` is intentionally inactive without a bound tenant. The
+  public multi-operator search is therefore cross-tenant, as intended, but
+  must apply a positive publishability filter rather than relying on tenant
+  isolation.
+
+**Assessment:** public search and route supply exist, but the current public
+visibility contract is not aligned with the approved verified-operator
+marketplace. A suspended or unverified tenant's non-cancelled trips may be
+returned by this inspected query path. This is a **pilot-blocking supply
+visibility issue**, not proof that a live suspended operator is currently
+listed in production data.
+
+Minimal safe design direction (not yet implemented): introduce an explicit
+operator marketplace state (for example, draft / pending_review / approved /
+rejected / suspended) separate from subscription/billing status; gate public
+route/trip search and booking creation on approved + operational status; keep
+platform-admin provisioning and company operations separate; add regression
+tests proving unapproved/suspended supply is invisible even when the public
+query intentionally spans tenants.
+
+
+
+**Additional enforcement finding:** the public website booking routes do not
+carry the API's `tenant.operational` middleware. The inspected
+`CreateBookingAction` loads the trip and rejects only cancelled/completed trip
+statuses; it does not check the owning tenant's operational status or a
+marketplace approval state. Thus the issue is not limited to what search cards
+display: the public web booking path lacks the same tenant-operational gate
+used by the authenticated API. Add the guard inside the shared booking action
+(or a shared domain policy invoked by every booking entry point), so direct
+requests cannot bypass it. Tests must cover both public web and API entry
+points, active/trial policy, expired trial, suspended tenant, and unapproved
+operator.
+
+
+
+## 14. CI run #23 follow-up — Vite asset dependency
+
+Run #23 (commit `51752d7052341c1e13997643e120d241b97de7b8`) confirmed that
+the first environment correction removed the previous missing-key and
+Meilisearch failures from the SQLite suite, but exposed a separate test
+environment dependency:
+
+- Pint and PHPStan completed successfully.
+- Frontend build completed successfully.
+- SQLite suite: **23 passed, 5 failed**. All five failures were view tests
+  returning HTTP 500 because `public/build/manifest.json` was absent; the
+  quality job had not built frontend assets.
+- The browser job passed application preparation and progressed into
+  Playwright tests.
+- PostgreSQL and coverage jobs were still running when inspected; no final
+  conclusion is recorded here.
+
+Commit `0836ced526cd4250210e15190473d15b5de98c1f` adds Node setup,
+`npm ci`, and `npm run build` to the quality, coverage and PostgreSQL jobs
+before their tests. The update was committed to `main`; workflow run #29
+(`47012044100`) was queued at inspection time. This is another
+**pending-verification** correction, not a green CI claim.
+
+
+
+## 15. Live-location security — historical finding reconciled against current code
+
+The earlier readiness report was not current enough to establish that live
+location remained unauthenticated. Current source inspection found:
+
+- `routes/api/v1/locations.php` applies `auth:sanctum` to read/share/unshare.
+- `TripLocationController::index()` calls
+  `TripLocationAccess::canView()` and returns 404 for unauthorized callers.
+- `TripLocationAccess` centralizes the rule for REST, Livewire and broadcast
+  access; passengers need a travelling booking on the trip, drivers must be
+  assigned, and operational staff/platform admins have explicit paths.
+- The website `/tracking/{tripId}` route is inside the authenticated group,
+  and `TripTracking::mount()` independently calls the same access service.
+
+**Revised status:** the historical anonymous live-location read finding
+appears **implemented/remediated in current source**, not an open blocker on
+the evidence inspected. Do not disable this feature solely because of the
+stale report. Confirm the current access regression tests in the pending CI
+run. This does not resolve the separate anonymous booking-confirmation page,
+which still exposes passenger contact details.
 ## 10. Ticket security follow-up — 2026-12-03
 
 A direct read of the current booking and scanning actions confirmed that the boarding QR was still plain Base64-encoded JSON with no integrity signature. The scan action trusted the embedded booking reference. The public confirmation Livewire component also loaded passenger name, email and phone into public component state, and the view rendered all three.
@@ -173,3 +384,4 @@ The observed run #8 completed with all five jobs failing:
 - Dependency install output: Composer reported 80 security advisories across 21 packages; npm reported 11 vulnerabilities (3 moderate, 6 high, 2 critical).
 
 The workflow and PHPUnit fixes are committed but remain **unverified** until a new run executes against the updated branch. Dependency advisories need package-level triage; no mass upgrades were applied.
+
