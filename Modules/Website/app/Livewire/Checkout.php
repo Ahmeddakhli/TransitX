@@ -7,13 +7,13 @@ namespace Modules\Website\Livewire;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Actions\CreateHoldAction;
 use Modules\Booking\Actions\GroupBookingAction;
+use Modules\Booking\Services\BookingReceiptCapability;
 use Modules\Booking\Models\Passenger;
 use Modules\Booking\Models\SeatHold;
 use Modules\Operations\Models\Trip;
@@ -580,9 +580,12 @@ class Checkout extends Component
                 $this->releaseHolds();
 
                 if ($firstBooking !== null) {
-                    $this->redirect(URL::temporarySignedRoute('website.booking.confirmation', now()->addDays(30), [
+                    $receiptToken = app(BookingReceiptCapability::class)->issue($firstBooking);
+
+                    $this->redirect(route('website.booking.confirmation', [
                         'locale' => app()->getLocale(),
                         'bookingId' => $firstBooking->id,
+                        'token' => $receiptToken,
                     ]), navigate: true);
                 }
 
@@ -619,9 +622,12 @@ class Checkout extends Component
                 // Redirect to first booking's confirmation
                 $firstBooking = $bookings[0] ?? null;
                 if ($firstBooking) {
-                    $this->redirect(URL::temporarySignedRoute('website.booking.confirmation', now()->addDays(30), [
+                    $receiptToken = app(BookingReceiptCapability::class)->issue($firstBooking);
+
+                    $this->redirect(route('website.booking.confirmation', [
                         'locale' => app()->getLocale(),
                         'bookingId' => $firstBooking->id,
+                        'token' => $receiptToken,
                     ]), navigate: true);
                 }
             } else {
@@ -650,9 +656,12 @@ class Checkout extends Component
                 // The booking row blocks the seat from here on.
                 $this->releaseHolds();
 
-                $this->redirect(URL::temporarySignedRoute('website.booking.confirmation', now()->addDays(30), [
+                $receiptToken = app(BookingReceiptCapability::class)->issue($booking);
+
+                $this->redirect(route('website.booking.confirmation', [
                     'locale' => app()->getLocale(),
                     'bookingId' => $booking->id,
+                    'token' => $receiptToken,
                 ]), navigate: true);
             }
 
