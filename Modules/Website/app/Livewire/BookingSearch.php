@@ -13,6 +13,7 @@ use Modules\Booking\Services\TripMapDataService;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
 use Modules\Operations\Models\Trip;
+use Modules\Organization\Models\Tenant;
 
 #[Layout('website::layouts.public')]
 class BookingSearch extends Component
@@ -92,7 +93,7 @@ class BookingSearch extends Component
     {
         // Load available stations from route stops
         $this->stations = RouteStop::query()
-            ->whereHas('route', fn ($query) => $query->whereHas('tenant', fn ($tenantQuery) => $tenantQuery->marketplacePublishable()))
+            ->whereHas('route', fn ($query) => $query->whereIn('tenant_id', Tenant::marketplacePublishableQuery()->select('id')))
             ->with('station:id,name,name_ar')
             ->get()
             ->pluck('station')
@@ -103,7 +104,7 @@ class BookingSearch extends Component
 
         // Pre-compute route default segments (first → last stop with fare)
         $routes = Route::query()
-            ->whereHas('tenant', fn ($tenantQuery) => $tenantQuery->marketplacePublishable())
+            ->whereIn('tenant_id', Tenant::marketplacePublishableQuery()->select('id'))
             ->with(['routeStops.station', 'routeStops' => function ($q) {
                 $q->orderBy('sequence_order');
             }])->get();
