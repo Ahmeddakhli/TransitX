@@ -92,3 +92,62 @@ it('does not allow a passenger to cancel a booking after the driver boards them'
         ->and($booking->fresh()->status)->toBe(BookingStatus::Boarded)
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
 });
+
+it('never refunds another booking payment when the cancelled booking has no linked gateway payment', function (): void {
+    $fixture = tenantBookingFixture('provider-refund-scope');
+    $trip = $fixture['trip'];
+
+    $booking = app(CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'card',
+    );
+    $booking->operator_confirmation_status = 'accepted';
+    $booking->payment_collection_status = 'paid';
+    $booking->paid_amount = $booking->total_amount;
+    $booking->transitionStatus(BookingStatus::Confirmed);
+
+    $otherSeatId = \\Modules\\Fleet\\Models\\Seat::query()
+        ->where('vehicle_id', $trip->vehicle_id)
+        ->where('id', '!=', $fixture['seat']->id)
+        ->value('id');
+
+    $otherBooking = app(CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $otherSeatId,
+        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'card',
+    );
+
+    $walletId = DB::table('wallets')
+        ->where('owner_type', 'passenger')
+        ->where('owner_id', $fixture['passenger']->id)
+        ->value('id');
+
+    $unrelatedPayment = Payment::query()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'wallet_id' => $walletId,
+        'booking_id' => $otherBooking->id,
+        'amount' => $booking->total_amount,
+        'gateway' => 'fake',
+        'gateway_reference' => 'unrelated-booking-payment',
+        'status' => PaymentStatus::Success,
+    ]);
+
+    $cancelled = app(CancelBookingAction::class)->execute($booking->id, 'Cancel this trip.');
+
+    expect($cancelled->status)->toBe(BookingStatus::Cancelled)
+        ->and($cancelled->payment_collection_status)->toBe('refund_unavailable')
+        ->and($unrelatedPayment->fresh()->status)->toBe(PaymentStatus::Success)
+        ->and($unrelatedPayment->fresh()->refunded_amount)->toBe(0);
+});
+
