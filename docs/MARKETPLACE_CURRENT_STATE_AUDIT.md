@@ -401,3 +401,25 @@ transaction with row lock or a conditional atomic state transition and test
 two concurrent requests; do not claim exactly-once boarding from the client
 check alone.
 
+
+
+## 16. CI run #29 — current verification snapshot
+
+Run #29 (`47012044100`), triggered by CI environment commit
+`0836ced526cd4250210e15190473d15b5de98c1f`, has produced these results:
+
+| Job | Result at latest inspection |
+|---|---|
+| Frontend build | **Passed** |
+| Lint, static analysis, SQLite tests | **Passed** — Pint, PHPStan and test command completed successfully; test output reported 23 passed and 885 warnings |
+| Coverage gate | **Failed** — measured line coverage **20.9%** against the unchanged 80% threshold; job is configured `continue-on-error: true` |
+| PostgreSQL 16 + PostGIS | Still running; no final result yet |
+| Browser end-to-end | Still running; no final result yet |
+
+The coverage output is materially below the historical 61.1% figure recorded on
+2026-09-12. It also reports a very large number of test warnings, so do not
+interpret the 20.9% figure as a simple regression without first understanding
+the warning causes and comparing the executed test set. The threshold was not
+lowered. This audit does not claim CI is green until PostgreSQL and browser
+jobs finish.
+
