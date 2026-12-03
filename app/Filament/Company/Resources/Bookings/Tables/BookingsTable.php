@@ -102,6 +102,24 @@ class BookingsTable
                     ->label(__('Payment'))
                     ->badge()
                     ->sortable(),
+                TextColumn::make('payment_collection_status')
+                    ->label(__('Collection / refund'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'due' => __('Due'),
+                        'paid' => __('Paid'),
+                        'refund_requested' => __('Refund requested'),
+                        'operator_refund_reported' => __('Operator reported refund'),
+                        'refund_disputed' => __('Refund disputed'),
+                        default => __('Legacy / not tracked'),
+                    })
+                    ->color(fn (?string $state): string => match ($state) {
+                        'paid' => 'success',
+                        'due', 'refund_requested' => 'warning',
+                        'operator_refund_reported' => 'info',
+                        'refund_disputed' => 'danger',
+                        default => 'gray',
+                    }),
                 // Money is stored as integer piastres; never format it as a
                 // float (ENG money rule).
                 TextColumn::make('total_amount')
@@ -120,6 +138,16 @@ class BookingsTable
                     ->options(collect(BookingStatus::cases())
                         ->mapWithKeys(fn (BookingStatus $s): array => [$s->value => ucfirst(str_replace('_', ' ', $s->value))])
                         ->all())
+                    ->multiple(),
+                SelectFilter::make('payment_collection_status')
+                    ->label(__('Collection / refund'))
+                    ->options([
+                        'due' => __('Due'),
+                        'paid' => __('Paid'),
+                        'refund_requested' => __('Refund requested'),
+                        'operator_refund_reported' => __('Operator reported refund'),
+                        'refund_disputed' => __('Refund disputed'),
+                    ])
                     ->multiple(),
                 SelectFilter::make('payment_method')
                     ->options([
@@ -207,6 +235,88 @@ class BookingsTable
                         }
                     }),
 
+
+                Action::make('confirm_operator_refund')
+                    ->label(__('Record operator-reported refund'))
+                    ->color('success')
+                    ->schema([
+                        TextInput::make('operator_reference')
+                            ->label(__('Operator refund reference'))
+                            ->maxLength(128),
+                        Textarea::make('evidence_note')
+                            ->label(__('Evidence note'))
+                            ->maxLength(1000),
+                    ])
+                    ->visible(fn (Booking $record): bool => $record->payment_collection_status === 'refund_requested'
+                        && self::canRespondToOperatorRequests())
+                    ->action(function (Booking $record, array $data): void {
+                        $actor = auth()->user();
+
+                        if (! $actor instanceof User) {
+                            return;
+                        }
+
+                        try {
+                            app(RespondToOperatorRefundAction::class)->execute(
+                                bookingId: $record->getKey(),
+                                actor: $actor,
+                                decision: 'confirm',
+                                operatorReference: $data['operator_reference'] ?? null,
+                                evidenceNote: $data['evidence_note'] ?? null,
+                            );
+
+                            Notification::make()
+                                ->title(__('Operator refund report recorded'))
+                                ->body(__('This is an operator assertion and is not independently verified settlement.'))
+                                ->success()
+                                ->send();
+                        } catch (\Throwable $exception) {
+                            Notification::make()
+                                ->title(__('Could not record operator refund'))
+                                ->body($exception->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    }),
+
+                Action::make('dispute_operator_refund')
+                    ->label(__('Dispute refund request'))
+                    ->color('danger')
+                    ->schema([
+                        Textarea::make('reason')
+                            ->label(__('Reason'))
+                            ->required()
+                            ->maxLength(500),
+                    ])
+                    ->visible(fn (Booking $record): bool => $record->payment_collection_status === 'refund_requested'
+                        && self::canRespondToOperatorRequests())
+                    ->action(function (Booking $record, array $data): void {
+                        $actor = auth()->user();
+
+                        if (! $actor instanceof User) {
+                            return;
+                        }
+
+                        try {
+                            app(RespondToOperatorRefundAction::class)->execute(
+                                bookingId: $record->getKey(),
+                                actor: $actor,
+                                decision: 'dispute',
+                                reason: $data['reason'],
+                            );
+
+                            Notification::make()
+                                ->title(__('Refund request disputed'))
+                                ->success()
+                                ->send();
+                        } catch (\Throwable $exception) {
+                            Notification::make()
+                                ->title(__('Could not dispute refund request'))
+                                ->body($exception->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    }),
 
                 // Cancellation goes through the domain Action so the refund,
                 // seat release and BookingCancelled event all happen.
