@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Tenants\Schemas;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -39,6 +40,10 @@ class TenantForm
                     ->options(MarketplaceApprovalStatus::class)
                     ->default(MarketplaceApprovalStatus::PendingReview->value)
                     ->required(),
+                Textarea::make('marketplace_review_reason')
+                    ->label(__('Marketplace review reason'))
+                    ->rows(3)
+                    ->maxLength(2000),
                 DatePicker::make('trial_ends_at')
                     ->label(__('Trial ends at')),
                 Select::make('platform_fee_type')
