@@ -174,10 +174,10 @@ class Checkout extends Component
 
         // Parse comma-separated seat IDs
         $seatParam = $request->query('seat', '');
-        $this->seatIds = array_filter(
+        $this->seatIds = array_values(array_filter(
             array_map('trim', explode(',', $seatParam)),
-            fn (string $id) => $id !== '',
-        );
+            fn (string $id): bool => Str::isUuid($id),
+        ));
 
         // Parse genders param: seatId:gender,seatId:gender,...
         $gendersParam = $request->query('genders', '');
@@ -416,7 +416,7 @@ class Checkout extends Component
         $seatParam = (string) $request->query('r_seat', '');
         $this->returnSeatIds = array_values(array_filter(
             array_map('trim', explode(',', $seatParam)),
-            fn (string $id) => $id !== '',
+            fn (string $id): bool => Str::isUuid($id),
         ));
 
         $gendersParam = (string) $request->query('r_genders', '');
