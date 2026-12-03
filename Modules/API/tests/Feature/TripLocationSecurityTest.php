@@ -465,9 +465,14 @@ it('accepts the driver again after a reconnect', function (): void {
 });
 
 it('stamps the server clock, not a client-supplied time', function (): void {
+    $before = now()->timestamp;
     $entry = $this->service->storeDriverLocation($this->tripId, 30.0444, 31.2357, 'Mahmoud');
+    $after = now()->timestamp;
 
-    expect($entry['updated_at'])->toBe(now()->toIso8601String())
+    $storedAt = strtotime($entry['updated_at']);
+
+    expect($storedAt)->toBeGreaterThanOrEqualTo($before)
+        ->toBeLessThanOrEqualTo($after)
         ->and($entry)->not->toHaveKey('accuracy')
         ->and($entry)->not->toHaveKey('device_timestamp');
 });
