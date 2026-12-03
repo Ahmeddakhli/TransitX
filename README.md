@@ -129,3 +129,14 @@ error, and seat inventory silently stops being released.
 It is read to understand what operators expect from this category of product;
 it is never modified, and its implementation is not copied without judging it
 first.
+
+
+## Marketplace product foundation
+
+The marketplace product direction is documented separately from the engineering constitution:
+
+- [`docs/PRODUCT_CONSTITUTION.md`](docs/PRODUCT_CONSTITUTION.md) — approved product principles.
+- [`specs/001-marketplace-mvp/spec.md`](specs/001-marketplace-mvp/spec.md) — marketplace MVP specification.
+- [`specs/001-marketplace-mvp/acceptance-criteria.md`](specs/001-marketplace-mvp/acceptance-criteria.md) — testable acceptance criteria.
+- [`docs/PRODUCT_DECISIONS.md`](docs/PRODUCT_DECISIONS.md) — decisions, conflicts, and open evidence.
+- [`docs/PRODUCT_ROADMAP.md`](docs/PRODUCT_ROADMAP.md) — next stages and delivery gates.
