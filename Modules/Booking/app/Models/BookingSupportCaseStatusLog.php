@@ -17,7 +17,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string|null $previous_status
  * @property string $new_status
  * @property string $reason
- * @property \\Illuminate\\Support\\Carbon $created_at
+ * @property \Illuminate\Support\Carbon $created_at
  */
 class BookingSupportCaseStatusLog extends BaseModel
 {
