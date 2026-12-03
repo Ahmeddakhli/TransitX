@@ -188,6 +188,15 @@ class Booking extends BaseModel
         return $this->hasOne(Rating::class);
     }
 
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<BookingSupportCase, $this>
+     */
+    public function supportCases(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(BookingSupportCase::class);
+    }
+
     /**
      * Transition status with guard check.
      *
