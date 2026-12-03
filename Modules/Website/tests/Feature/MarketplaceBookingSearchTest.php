@@ -119,3 +119,63 @@ it('does not expose inactive stops as public station choices or route defaults',
         ->and($routeDefaults)
         ->not->toHaveKey($route->id);
 });
+
+it('does not allow checkout stop IDs taken from another trip', function (): void {
+    $fixture = tenantBookingFixture('checkout-own-trip');
+    $foreign = tenantBookingFixture('checkout-foreign-trip');
+
+    app()->instance('currentTenant', $fixture['tenant']);
+
+    $checkoutUrl = route('website.booking.checkout', [
+        'locale' => 'en',
+        'trip' => $fixture['trip']->id,
+        'seat' => $fixture['seat']->id,
+        'pickup' => $foreign['trip']->tripStops->firstWhere('sequence_order', 1)->id,
+        'dropoff' => $foreign['trip']->tripStops->firstWhere('sequence_order', 2)->id,
+        'from' => 1,
+        'to' => 2,
+    ]);
+
+    $this->get($checkoutUrl)->assertRedirect(route('website.booking.seats', [
+        'locale' => 'en',
+        'trip' => $fixture['trip']->id,
+    ]));
+
+    expect(\Modules\Booking\Models\SeatHold::query()->count())->toBe(0);
+});
+
+it('hides trips on inactive routes and inactive endpoint stations from public search', function (): void {
+    $inactiveRouteFixture = tenantBookingFixture('search-route-inactive');
+    $inactiveRoute = Route::withoutGlobalScopes()->findOrFail($inactiveRouteFixture['trip']->route_id);
+    $inactiveRoute->update(['is_active' => false]);
+
+    $inactiveStationFixture = tenantBookingFixture('search-station-inactive');
+    $inactiveStationRoute = Route::withoutGlobalScopes()->findOrFail($inactiveStationFixture['trip']->route_id);
+    $inactiveStationRoute->destinationStation->update(['is_active' => false]);
+
+    $component = Livewire::test(BookingSearch::class);
+    $stationIds = collect($component->get('stations'))->pluck('id')->all();
+    $routeDefaults = $component->get('routeDefaults');
+
+    expect($stationIds)
+        ->not->toContain($inactiveRoute->origin_station_id)
+        ->not->toContain($inactiveStationRoute->origin_station_id)
+        ->and(array_keys($routeDefaults))
+        ->not->toContain($inactiveRoute->id)
+        ->not->toContain($inactiveStationRoute->id);
+});
+
+it('does not list a disabled route or endpoint on the public homepage', function (): void {
+    $fixture = tenantBookingFixture('homepage-inactive-endpoint');
+    $route = Route::withoutGlobalScopes()->findOrFail($fixture['trip']->route_id);
+    $route->destinationStation->update(['is_active' => false]);
+
+    $component = Livewire::test(HomePage::class);
+    $stationIds = collect($component->viewData('stations'))->pluck('id')->all();
+    $routeIds = collect($component->viewData('popularRoutes'))->pluck('id')->all();
+
+    expect($stationIds)
+        ->not->toContain($route->origin_station_id)
+        ->not->toContain($route->destination_station_id)
+        ->and($routeIds)->not->toContain($route->id);
+});
