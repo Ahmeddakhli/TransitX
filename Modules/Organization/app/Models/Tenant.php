@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Organization\Models;
 
 use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Enums\TenantStatus;
 
 /**
@@ -15,7 +17,9 @@ use Modules\Organization\Enums\TenantStatus;
  * @property string $plan
  * @property string $platform_fee_type
  * @property int $platform_fee_value
- * @property TenantStatus $status\n * @property MarketplaceApprovalStatus $marketplace_status
+ * @property TenantStatus $status
+ * @property MarketplaceApprovalStatus $marketplace_status
+ * @property MarketplaceApprovalStatus $marketplace_status
  * @property Carbon|null $trial_ends_at
  */
 class Tenant extends BaseModel
@@ -31,13 +35,16 @@ class Tenant extends BaseModel
         'platform_fee_type',
         'platform_fee_value',
         'status',
+        'marketplace_status',
         'trial_ends_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'status' => TenantStatus::class,\n            'marketplace_status' => MarketplaceApprovalStatus::class,
+            'status' => TenantStatus::class,
+            'marketplace_status' => MarketplaceApprovalStatus::class,
+            'marketplace_status' => MarketplaceApprovalStatus::class,
             'trial_ends_at' => 'date',
             'platform_fee_value' => 'integer',
         ];
@@ -50,6 +57,31 @@ class Tenant extends BaseModel
         }
 
         return $this->status->isOperational();
+    }
+
+    public function isMarketplacePublishable(): bool
+    {
+        return $this->marketplace_status === MarketplaceApprovalStatus::Approved
+            && $this->isOperational();
+    }
+
+    /**
+     * Limit tenant queries to explicitly approved, operational operators.
+     */
+    public function scopeMarketplacePublishable(Builder $query): Builder
+    {
+        return $query
+            ->where('marketplace_status', MarketplaceApprovalStatus::Approved->value)
+            ->where(function (Builder $operational): void {
+                $operational->where('status', TenantStatus::Active->value)
+                    ->orWhere(function (Builder $trial): void {
+                        $trial->where('status', TenantStatus::Trial->value)
+                            ->where(function (Builder $expiry): void {
+                                $expiry->whereNull('trial_ends_at')
+                                    ->orWhereDate('trial_ends_at', '>=', now()->toDateString());
+                            });
+                    });
+            });
     }
 
     /**
