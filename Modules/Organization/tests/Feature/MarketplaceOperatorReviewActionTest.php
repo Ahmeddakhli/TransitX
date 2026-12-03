@@ -5,8 +5,8 @@ declare(strict_types=1);
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
-use LogicException;
 use InvalidArgumentException;
+use LogicException;
 use Modules\Organization\Actions\ReviewMarketplaceOperatorAction;
 use Modules\Organization\Enums\MarketplaceApprovalStatus;
 
