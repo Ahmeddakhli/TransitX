@@ -1,11 +1,11 @@
 # Booking-linked support and dispute lifecycle
 
-**Status:** design only; no support-case lifecycle implemented  
+**Status:** partial implementation on the hardening branch; full support/dispute lifecycle remains incomplete  
 **Scope:** P1-05 — replace the current generic contact/inquiry path with tenant-safe booking-linked cases.
 
 ## 1. Current gap
 
-The current website has a contact/inquiry form, but the audit found no booking-linked support case, operator response deadline, evidence thread, escalation or dispute lifecycle. A passenger cannot reliably track responsibility and resolution for a specific booking.
+The generic website contact/inquiry form remains separate. The branch now includes booking-linked support APIs for passenger-owned cases, a tenant-scoped operator queue, shared replies, operator-only internal notes and audited manual status transitions. Response deadlines, evidence attachments, assignment and automated escalation are not implemented.
 
 ## 2. Case model
 
@@ -74,7 +74,17 @@ Every booking lookup must constrain booking ownership and tenant. Attachments us
 - Resolved/refund cases retain evidence and cannot silently mutate closed financial records.
 - Arabic RTL and English case journeys pass mobile accessibility tests.
 
-## 8. Dependencies
+## 8. Implemented foundation on the hardening branch
+
+- Tenant-scoped case, message and status-history tables are linked to a booking.
+- A passenger may open and view cases only for their own booking; guessed IDs belonging to another tenant return not found.
+- Authorized operator counter staff can view only their tenant queue, reply to passengers and add internal notes. Internal notes and status reasons are not included in passenger responses.
+- Status transitions are row-locked, restricted to the documented lifecycle, require a reason and write append-only status logs.
+- Support routes remain available for existing bookings while the operator is operationally suspended; this does not reopen booking or sales routes.
+
+**Not implemented:** private attachments, malware scanning, attachment download authorization, responsible-party/assignment workflow, cross-tenant TransitX support role, response deadlines, notification/escalation automation, and passenger/company UI. The current `escalated` status is a manual operator action, not an SLA-triggered action. No response-time or evidence-retention promise is made before qualified Egyptian legal/privacy review and signed support terms.
+
+## 9. Dependencies
 
 - P0-01 secure ticket/receipt access.
 - P0-03 operator confirmation and response deadlines.
