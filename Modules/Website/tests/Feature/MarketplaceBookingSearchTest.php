@@ -179,3 +179,30 @@ it('does not list a disabled route or endpoint on the public homepage', function
         ->not->toContain($route->destination_station_id)
         ->and($routeIds)->not->toContain($route->id);
 });
+
+it('rejects a round-trip checkout whose return stops belong to another trip', function (): void {
+    $outbound = tenantBookingFixture('roundtrip-outbound');
+    $return = tenantBookingFixture('roundtrip-return');
+
+    app()->instance('currentTenant', $outbound['tenant']);
+
+    $url = route('website.booking.checkout', [
+        'locale' => 'en',
+        'trip' => $outbound['trip']->id,
+        'seat' => $outbound['seat']->id,
+        'pickup' => $outbound['trip']->tripStops->firstWhere('sequence_order', 1)->id,
+        'dropoff' => $outbound['trip']->tripStops->firstWhere('sequence_order', 2)->id,
+        'from' => 1,
+        'to' => 2,
+        'r_trip' => $return['trip']->id,
+        'r_seat' => $return['seat']->id,
+        'r_pickup' => $outbound['trip']->tripStops->firstWhere('sequence_order', 1)->id,
+        'r_dropoff' => $outbound['trip']->tripStops->firstWhere('sequence_order', 2)->id,
+        'r_from' => 1,
+        'r_to' => 2,
+    ]);
+
+    $this->get($url)->assertNotFound();
+
+    expect(\Modules\Booking\Models\SeatHold::query()->count())->toBe(0);
+});
