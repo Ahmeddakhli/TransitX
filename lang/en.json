@@ -954,5 +954,15 @@
     "Your trip :label has been cancelled.": "Your trip :label has been cancelled.",
     "Your trip :label now departs at :time.": "Your trip :label now departs at :time.",
     "Your Trip Was Cancelled": "Your Trip Was Cancelled",
-    "YouTube": "YouTube"
+    "YouTube": "YouTube",
+    "A passenger refund request needs your response": "A passenger refund request needs your response",
+    "Booking :ref has a cash refund request for :amount. Record evidence after returning the money, or dispute the request with a reason.": "Booking :ref has a cash refund request for :amount. Record evidence after returning the money, or dispute the request with a reason.",
+    "Your cash refund request was sent to the operator": "Your cash refund request was sent to the operator",
+    "A refund of :amount for booking :ref has been requested from the transport operator. TransitX did not collect this cash and cannot verify the repayment independently.": "A refund of :amount for booking :ref has been requested from the transport operator. TransitX did not collect this cash and cannot verify the repayment independently.",
+    "The operator reported that your refund was issued": "The operator reported that your refund was issued",
+    "The operator disputed your refund request": "The operator disputed your refund request",
+    "The operator reports that :amount for booking :ref was returned. TransitX has not independently verified settlement; contact support if you have not received it.": "The operator reports that :amount for booking :ref was returned. TransitX has not independently verified settlement; contact support if you have not received it.",
+    "The operator disputed the refund request for booking :ref. Contact support so the request can be reviewed.": "The operator disputed the refund request for booking :ref. Contact support so the request can be reviewed.",
+    "Track refund": "Track refund",
+    "Review refund request": "Review refund request"
 }
