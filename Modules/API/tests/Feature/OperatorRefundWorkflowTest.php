@@ -115,3 +115,24 @@ it('does not allow passengers to confirm an operator refund', function (): void 
     expect(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
         ->toBe('requested');
 });
+
+
+it('keeps existing operator refund obligations actionable after the operator is suspended', function (): void {
+    $fixture = tenantBookingFixture('oprefundsus');
+    $booking = createPaidOperatorCashCancellation($fixture);
+    requestOperatorCashRefund($fixture, $booking);
+    $staff = operatorRefundCounterStaff($fixture);
+    $fixture['tenant']->update(['status' => \Modules\Organization\Enums\TenantStatus::Suspended]);
+
+    Sanctum::actingAs($staff);
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
+        'decision' => 'confirm',
+        'operator_reference' => 'CASH-REFUND-SUSPENDED-001',
+        'evidence_note' => 'Existing passenger refund completed before operator reactivation.',
+    ])->assertOk()
+        ->assertJsonPath('data.refund.status', 'operator_confirmed');
+
+    expect(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->value('status'))
+        ->toBe('operator_confirmed');
+});
