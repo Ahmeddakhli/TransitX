@@ -14,8 +14,7 @@ use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use App\Filament\Tables\Table;
-use App\Filament\Resources\Tenants\RelationManagers\MarketplaceReviewLogsRelationManager;
+use Filament\Tables\Table;
 use Modules\Organization\Models\Tenant;
 
 class TenantResource extends Resource
