@@ -95,6 +95,9 @@ class BookingSearch extends Component
         // operators that have not passed platform review (or are not operational).
         $publishableRouteIds = Route::query()
             ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
+            ->where('is_active', true)
+            ->whereHas('originStation', fn ($query) => $query->where('is_active', true))
+            ->whereHas('destinationStation', fn ($query) => $query->where('is_active', true))
             ->select('id');
 
         $this->stations = RouteStop::query()
@@ -112,6 +115,9 @@ class BookingSearch extends Component
         // Pre-compute defaults only for routes whose operator is publishable.
         $routes = Route::query()
             ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
+            ->where('is_active', true)
+            ->whereHas('originStation', fn ($query) => $query->where('is_active', true))
+            ->whereHas('destinationStation', fn ($query) => $query->where('is_active', true))
             ->with(['routeStops.station', 'routeStops' => function ($q) {
                 $q->orderBy('sequence_order');
             }])
@@ -255,6 +261,7 @@ class BookingSearch extends Component
         // Find matching routes (same pattern as TripSearchController)
         $originRouteStops = RouteStop::query()
             ->where('station_id', $originStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('pickup_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin', 'child_fare_from_origin', 'special_fare_from_origin')
             ->get()
@@ -262,6 +269,7 @@ class BookingSearch extends Component
 
         $destinationRouteStops = RouteStop::query()
             ->where('station_id', $destinationStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('dropoff_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin')
             ->get()
