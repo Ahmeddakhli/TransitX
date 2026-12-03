@@ -48,7 +48,7 @@ return new class () extends Migration {
         Schema::create('booking_support_case_status_logs', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('tenant_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('support_case_id')->constrained('booking_support_cases')->cascadeOnDelete();
+            $table->uuid('support_case_id');
             $table->foreignUuid('actor_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('previous_status', 30)->nullable();
             $table->string('new_status', 30);
