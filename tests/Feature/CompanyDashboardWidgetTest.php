@@ -42,6 +42,7 @@ function dashboardTenant(string $name, string $email, string $plate, string $cod
         adminEmail: $email,
         adminPassword: 'password',
     );
+    $t['tenant']->update(['marketplace_status' => 'approved']);
 
     $country = Country::query()->firstOrCreate(['iso2' => 'EG'], ['name' => 'Egypt', 'iso3' => 'EGY', 'is_active' => true]);
     $gov = Governorate::query()->firstOrCreate(['country_id' => $country->id, 'name' => 'Cairo'], ['is_active' => true]);
