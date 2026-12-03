@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Modules\Booking\Enums\BookingStatus;
+use Modules\Booking\Enums\OperatorConfirmationStatus;
 use Modules\Booking\Events\BookingRefunded;
 use Modules\Booking\Models\Booking;
 use Modules\Finance\Actions\RefundPaymentAction;
