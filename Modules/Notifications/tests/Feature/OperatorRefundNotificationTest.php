@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-use App\\Models\\User;
-use Illuminate\\Support\\Facades\\DB;
-use Laravel\\Sanctum\\Sanctum;
-use Modules\\Booking\\Actions\\CancelBookingAction;
-use Modules\\Booking\\Actions\\CreateBookingAction;
-use Modules\\Booking\\Enums\\BookingStatus;
-use Modules\\Booking\\Models\\Booking;
-use Modules\\Identity\\Enums\\RoleName;
-use Modules\\Notifications\\Notifications\\OperatorRefundRequestedNotification;
-use Modules\\Notifications\\Notifications\\PassengerOperatorRefundDecisionNotification;
-use Modules\\Notifications\\Notifications\\PassengerOperatorRefundRequestedNotification;
-use Modules\\Organization\\Models\\Employee;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
+use Modules\Booking\Actions\CancelBookingAction;
+use Modules\Booking\Actions\CreateBookingAction;
+use Modules\Booking\Enums\BookingStatus;
+use Modules\Booking\Models\Booking;
+use Modules\Identity\Enums\RoleName;
+use Modules\Notifications\Notifications\OperatorRefundRequestedNotification;
+use Modules\Notifications\Notifications\PassengerOperatorRefundDecisionNotification;
+use Modules\Notifications\Notifications\PassengerOperatorRefundRequestedNotification;
+use Modules\Organization\Models\Employee;
 
 function refundNotificationCounterStaff(array $fixture): User
 {
