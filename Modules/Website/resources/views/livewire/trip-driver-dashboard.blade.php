@@ -116,7 +116,7 @@
         @if ($scanResult)
             @php
                 $tone = match ($scanResult['outcome']) {
-                    'boarded', 'alighted' => 'bg-success-soft border-success-soft text-success-strong',
+                    'boarded', 'alighted', 'already_boarded' => 'bg-success-soft border-success-soft text-success-strong',
                     'payment_due' => 'bg-warning-soft border-warning-soft text-warning-strong',
                     default => 'bg-danger-soft border-danger-soft text-danger',
                 };
