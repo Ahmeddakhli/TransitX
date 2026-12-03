@@ -10,7 +10,7 @@
 - When a physical-cash booking has a recorded paid_amount, cancellation creates one booking_operator_refunds request and an append-only booking_operator_refund_logs entry. The booking payment_collection_status becomes refund_requested.
 - Passenger/operator cancellation through CancelBookingAction is limited to pending or confirmed bookings. Once boarded, the passenger must use the alighting/incident workflow; a boarded ticket cannot be cancelled through the ordinary booking cancellation action.
 - Authorized counter staff can respond through POST /api/v1/bookings/{id}/operator-refund-decision and through the company Filament bookings table. The table exposes refund-request status and confirm/dispute actions. Confirmation requires an operator reference or evidence note; disputes require a reason.
-- After passenger cancellation, the passenger receives a clear message that the refund request was sent to the operator; a dedicated persistent passenger status view remains outstanding.
+- Passengers can track `refund_requested`, `operator_refund_reported` and `refund_disputed` in authenticated booking history and on a capability-protected guest booking receipt. The wording distinguishes an operator-reported refund from independently verified settlement.
 - operator_confirmed is an operator assertion, not independently verified provider settlement. The platform must not tell the passenger that a refund is independently verified solely from this status.
 - The operator response is tenant-scoped and audited. The endpoint remains available to authorized staff for existing refund obligations even while the operator is suspended; it does not reopen booking/sales routes, move money or credit a TransitX wallet.
 
@@ -95,7 +95,7 @@ A refund marked confirmed requires trusted evidence, not a checkbox without acto
 
 ## 8. Remaining implementation
 
-- Passenger-facing refund status and expected response deadline.
+- Agreed response deadlines and escalation policy, including the expected response deadline shown to passengers.
 - Operator refund queue/Filament view, attachment/evidence retention and dispute escalation.
 - Cancellation policy snapshots and scenario-specific amounts/deadlines.
 - Notification to passenger and operator on request, response and missed deadline.
