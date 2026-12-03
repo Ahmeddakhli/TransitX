@@ -30,6 +30,17 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Build frontend assets for view tests
+        run: |
+          npm ci
+          npm run build
+
       - name: Code style (Pint)
         run: vendor/bin/pint --test
 
@@ -62,6 +73,17 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Build frontend assets for view tests
+        run: |
+          npm ci
+          npm run build
 
       - name: Tests with coverage gate (Constitution V)
         run: php artisan test --coverage --min=80
@@ -122,6 +144,17 @@ jobs:
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Build frontend assets for view tests
+        run: |
+          npm ci
+          npm run build
 
       - name: Confirm PostGIS is actually present
         # Asserted before anything else runs. If the image ever changes back to
