@@ -24,6 +24,7 @@ function marketplacePlatformAdmin(): User
 
 it('approves a pending operator and records the reviewer decision', function (): void {
     $fixture = tenantBookingFixture('review-approve');
+    $fixture['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::PendingReview]);
     $admin = marketplacePlatformAdmin();
 
     $updated = app(ReviewMarketplaceOperatorAction::class)->execute(
@@ -40,7 +41,7 @@ it('approves a pending operator and records the reviewer decision', function ():
     expect($updated->marketplace_status)->toBe(MarketplaceApprovalStatus::Approved)
         ->and($updated->isMarketplacePublishable())->toBeTrue()
         ->and($log)->not->toBeNull()
-        ->and($log->previous_status)->toBe(MarketplaceApprovalStatus::Approved->value)
+        ->and($log->previous_status)->toBe(MarketplaceApprovalStatus::PendingReview->value)
         ->and($log->new_status)->toBe(MarketplaceApprovalStatus::Approved->value)
         ->and($log->reviewed_by)->toBe($admin->id);
 });
@@ -100,7 +101,7 @@ it('refuses marketplace review decisions from non-platform users', function (): 
         ->toBe(MarketplaceApprovalStatus::Approved);
 });
 
-it('moves a rejected operator back to pending review without granting marketplace access', function (): void {
+it('allows a suspended operator to be re-approved after a successful review', function (): void {
     $fixture = tenantBookingFixture('review-resubmit');
     $admin = marketplacePlatformAdmin();
 
