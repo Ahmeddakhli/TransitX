@@ -88,6 +88,16 @@ class BookingsTable
                         'refunded' => 'gray',
                         default => 'gray',
                     }),
+                TextColumn::make('operator_confirmation_status')
+                    ->label(__('Operator response'))
+                    ->badge()
+                    ->placeholder('—')
+                    ->color(fn (?string $state): string => match ($state) {
+                        'accepted' => 'success',
+                        'pending' => 'warning',
+                        'rejected', 'expired' => 'danger',
+                        default => 'gray',
+                    }),
                 TextColumn::make('payment_method')
                     ->label(__('Payment'))
                     ->badge()
@@ -117,6 +127,7 @@ class BookingsTable
                         'card' => 'Card',
                         'cash' => 'Cash',
                         'pay_later' => 'Pay later',
+                        'operator_cash' => 'Pay operator in cash',
                     ])
                     ->multiple(),
                 Filter::make('booked_between')
