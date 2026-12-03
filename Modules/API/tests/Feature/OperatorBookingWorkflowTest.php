@@ -159,10 +159,15 @@ it('records operator cash only after acceptance without changing booking confirm
     $staff = operatorDecisionStaff($fixture);
 
     Sanctum::actingAs($staff);
-    $this->postJson("/api/v1/bookings/{$booking->id}/payments", [
+    $idempotencyKey = (string) Str::uuid();
+    $paymentPayload = [
         'amount' => $booking->total_amount,
         'method' => 'cash',
-    ])->assertStatus(409);
+        'idempotency_key' => $idempotencyKey,
+    ];
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/payments", $paymentPayload)
+        ->assertStatus(409);
 
     $this->postJson("/api/v1/bookings/{$booking->id}/operator-decision", [
         'decision' => 'accept',
@@ -171,9 +176,16 @@ it('records operator cash only after acceptance without changing booking confirm
     $this->postJson("/api/v1/bookings/{$booking->id}/payments", [
         'amount' => $booking->total_amount,
         'method' => 'cash',
+        'idempotency_key' => $idempotencyKey,
     ])->assertCreated()
         ->assertJsonPath('data.payment_collection_status', 'paid')
         ->assertJsonPath('data.status', 'confirmed');
+
+    $this->postJson("/api/v1/bookings/{$booking->id}/payments", [
+        'amount' => $booking->total_amount,
+        'method' => 'cash',
+        'idempotency_key' => $idempotencyKey,
+    ])->assertCreated();
 
     expect($booking->fresh()->paid_amount)->toBe($booking->fresh()->total_amount)
         ->and($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
