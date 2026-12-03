@@ -69,15 +69,18 @@ The QR remains unsigned, but current mobile code shows it is decoded only to a r
 
 The latest detailed readiness/security documents inspected are dated 2026-09-19. They report historical test results (653 passing tests on the PostgreSQL/PostGIS baseline and clean PHPStan level 8), but they are not a current CI result.
 
-The 2026-09-19 readiness report listed these production blockers:
-1. Production PostgreSQL image lacked PostGIS.
-2. Reverb had no production container despite production configuration selecting it.
-3. Maps/geocoding/routing defaulted to public demo services unsuitable for production.
-4. Horizon allow-list was empty, preventing queue visibility.
+The 2026-09-19 readiness report listed four production blockers. A current-head configuration review changes their status:
 
-The 2026-09-19 report documented unauthenticated live-location access and UTC reporting without a per-tenant timezone. Current route/controller inspection indicates the live-location access issue has since been addressed with authentication and a shared trip-access policy; this needs regression confirmation. The anonymous booking-confirmation PII exposure remains visible in current code.
+| Historical issue | Current repository evidence | Revised status |
+|---|---|---|
+| PostgreSQL image lacked PostGIS | `docker-compose.prod.yml` now uses `postgis/postgis:16-3.4`; healthcheck requires `PostGIS_Version()`. Existing data volumes still need the documented one-time extension check. | Config implemented; live database unverified |
+| No Reverb production container | `docker-compose.prod.yml` now defines a `reverb` service, healthcheck, private exposed port and one-replica default. | Config implemented; credentials, TLS proxy and live WSS unverified |
+| Maps/geocoding/routing used public demo defaults | Production deployment docs require explicit `MAP_TILE_URL`, `MAP_GEOCODING_URL`, `MAP_ROUTING_URL` and `maps:verify` before traffic. | Guard/documentation implemented; actual provider endpoints/capacity unverified |
+| Empty Horizon allow-list blocked everyone | `docs/operations/horizon.md` documents `is_platform_admin` access and optional `HORIZON_ALLOWED_EMAILS`; an empty list now means platform admins only. | Code/config implemented; live access unverified |
 
-**Pilot gate:** verify current deployment configuration and environment, close or explicitly accept security findings, verify QR integrity, and demonstrate queue/expiry behavior in the actual deployment. Do not rely on historical green test counts as proof of current readiness.
+The 2026-09-19 report also documented UTC reporting without a per-tenant timezone; this still needs verification against current timezone code and reporting behavior. Current route/controller inspection indicates the live-location access issue has since been addressed with authentication and a shared trip-access policy; this needs regression confirmation. The anonymous booking-confirmation PII exposure remains visible in current code.
+
+**Pilot gate:** verify the live production-like deployment, provider credentials, map endpoints, reverse-proxy WebSocket path, backup/restore and queue/expiry behavior; resolve the booking-confirmation privacy issue; settle the QR identity-verification decision; and complete current CI. Do not rely on historical green test counts or configuration files alone as proof of runtime readiness.
 
 ## 5. Minimal implementation path
 
