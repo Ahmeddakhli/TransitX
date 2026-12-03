@@ -13,9 +13,9 @@ use Livewire\Component;
 use Modules\Booking\Actions\CreateBookingAction;
 use Modules\Booking\Actions\CreateHoldAction;
 use Modules\Booking\Actions\GroupBookingAction;
-use Modules\Booking\Services\BookingReceiptCapability;
 use Modules\Booking\Models\Passenger;
 use Modules\Booking\Models\SeatHold;
+use Modules\Booking\Services\BookingReceiptCapability;
 use Modules\Operations\Models\Trip;
 use Modules\Operations\Models\TripStop;
 
