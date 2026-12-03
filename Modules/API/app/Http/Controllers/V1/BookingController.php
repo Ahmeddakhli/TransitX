@@ -73,7 +73,7 @@ class BookingController extends Controller
             // cash / card / fawry_code are counter-sale methods: staff collect the
             // money and CreateCounterSaleAction confirms the booking. Accepting
             // them here handed passengers an unpaid booking.
-            'payment_method' => 'nullable|string|in:wallet,pay_later',
+            'payment_method' => 'nullable|string|in:operator_cash',
             'currency' => 'nullable|string|size:3',
             'coupon_code' => 'nullable|string|max:50',
         ]);
@@ -108,7 +108,7 @@ class BookingController extends Controller
                 dropoffStopId: $validated['dropoff_stop_id'],
                 fromStopSequence: $pickupStop->sequence_order,
                 toStopSequence: $dropoffStop->sequence_order,
-                paymentMethod: $validated['payment_method'] ?? 'wallet',
+                paymentMethod: $validated['payment_method'] ?? 'operator_cash',
                 currency: $validated['currency'] ?? 'EGP',
                 couponCode: $validated['coupon_code'] ?? null,
             );
@@ -130,9 +130,13 @@ class BookingController extends Controller
                 'tax_amount' => $booking->tax_amount,
                 'total_amount' => $booking->total_amount,
                 'currency' => $booking->currency,
-                'qr_code' => $qrDataUri,
+                'qr_code' => $booking->qr_code !== '' ? $qrDataUri : null,
+                'operator_confirmation_status' => $booking->operator_confirmation_status,
+                'operator_confirmation_due_at' => $booking->operator_confirmation_due_at,
             ],
-        ], 'Booking confirmed successfully', 201);
+        ], $booking->operator_confirmation_status === 'pending'
+            ? 'Booking request sent to the operator; your seat is not confirmed yet.'
+            : 'Booking confirmed successfully', 201);
     }
 
     /**
