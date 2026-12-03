@@ -30,7 +30,7 @@ it('only includes explicitly approved and operational operators in public trip q
     $rejected = tenantBookingFixture('rejected');
     $draft = tenantBookingFixture('draft');
     $suspended = tenantBookingFixture('market-suspended');
-    $operationalSuspended = tenantBookingFixture('operational-suspended');
+    $operationalSuspended = tenantBookingFixture('op-susp');
     $expired = tenantBookingFixture('expired-trial');
 
     $pending['tenant']->update(['marketplace_status' => MarketplaceApprovalStatus::PendingReview]);
