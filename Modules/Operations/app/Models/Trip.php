@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Booking\Models\Booking;
 use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Vehicle;
-use Modules\Operations\Enums\TripStatus;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 use Modules\Organization\Models\Concerns\HasBranchScope;
@@ -90,7 +89,7 @@ class Trip extends BaseModel
     protected function casts(): array
     {
         return [
-            'status' => TripStatus::class,
+            'status' => \Modules\Operations\Enums\TripStatus::class,
             'departure_date' => 'date',
             'scheduled_departure' => 'datetime',
             'scheduled_arrival' => 'datetime',
