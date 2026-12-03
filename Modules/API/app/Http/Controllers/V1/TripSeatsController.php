@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Modules\Booking\Services\SeatAvailabilityService;
 use Modules\Operations\Models\Trip;
+use Modules\Operations\Models\TripStop;
 
 class TripSeatsController extends Controller
 {
@@ -27,7 +28,7 @@ class TripSeatsController extends Controller
     public function show(string $id): JsonResponse
     {
         $trip = Trip::query()->marketplacePublishable()
-            ->with(['vehicle.seats', 'vehicle.vehicleType', 'tripStops'])
+            ->with(['vehicle.seats', 'vehicle.vehicleType', 'tripStops.station'])
             ->findOrFail($id);
 
         $vehicle = $trip->vehicle;
@@ -37,7 +38,10 @@ class TripSeatsController extends Controller
         }
 
         /** @var \Illuminate\Database\Eloquent\Collection<int, \Modules\Operations\Models\TripStop> $stops */
-        $stops = $trip->tripStops->sortBy('sequence_order');
+        $stops = $trip->tripStops
+            ->filter(fn (TripStop $stop): bool => $stop->station?->is_active === true)
+            ->sortBy('sequence_order')
+            ->values();
 
         if ($stops->count() < 2) {
             return $this->respondError('Trip has fewer than 2 stops.', 422);
