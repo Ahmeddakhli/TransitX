@@ -487,3 +487,18 @@ coverage gate remains at 20.9% and fails. Not merged or deployed. The raw token
 is shown only in the passenger's capability URL; expiry, rotation and
 revocation bound its use.
 
+---
+
+## Post-audit implementation delta — 2026-12-03
+
+This section records changes made after the baseline audit above. It does not replace the baseline findings and remains subject to current CI and human review.
+
+- **P0-01:** guest confirmation now requires a high-entropy receipt capability; only its hash is stored. Public ticket state excludes passenger email/phone and group sibling access is tenant/passenger constrained.
+- **P0-02:** marketplace approval is separate from subscription/operational state and is enforced at public discovery and booking entry points. New tenants default to pending review.
+- **P0-03:** marketplace bookings use a hybrid operator decision state machine with a response deadline, explicit accept/reject, audit history and expiry. Operator acceptance issues the passenger's QR.
+- **P0-04:** public website/API/group/AI marketplace checkout paths use direct operator cash for the pilot. Full remaining fare settlement is required; TransitX does not collect ticket money or credit its wallet. Authorized operator staff/assigned driver record cash evidence as installments.
+- **P0-05:** newly created tickets use signed HMAC QR credentials with hash-only token storage, rotation/revocation and assigned-driver checks. Boarding and alighting are distinct row-locked actions; manual references are explicitly audited.
+- **P1-03:** physical cash cancellation no longer calls a payment gateway. Paid physical-cash cancellations create a tenant-scoped operator refund request and append-only log; authorized counter staff can report a refund with evidence or dispute it. This is partial implementation; passenger status, SLA, attachments and independent evidence verification remain.
+- **Verification:** focused tests and a PostgreSQL real-process race harness have been added. Do not treat the changes as complete until the latest workflow finishes, including duplicate-board and board-vs-cancel race checks.
+- **Safety:** no production migration, production data change, PR merge or deployment has been performed.
+
