@@ -63,7 +63,7 @@ The 2026-09-19 security report described unauthenticated live-location access. C
 
 ### C-05 — QR integrity
 
-An earlier security audit identified an unsigned, forgeable boarding QR. The later security report focuses on other findings and does not by itself prove this QR issue was fixed. Inspect current QR creation and validation code, then require signature/MAC, expiry/booking binding, one-time or idempotent boarding, and replay tests before issuing live tickets.
+The QR remains unsigned, but current mobile code shows it is decoded only to a reference, matched against the driver's loaded manifest, then boarded through an authenticated API that verifies trip-level authorization and `confirmed` status. It is therefore a reference selector rather than a server-trusted bearer token. Before pilot, decide whether drivers must independently verify passenger identity/seat at the gate or whether the QR must prove possession via a signed, booking-bound token; add forged-reference, wrong-trip, duplicate-scan and replay tests.
 
 ## 4. Security and release gates
 
