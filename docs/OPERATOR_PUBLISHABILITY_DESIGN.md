@@ -30,7 +30,7 @@ The current branch implements the core predicate and these enforcement points; f
 1. `Trip::scopeMarketplacePublishable()` delegates to `Tenant::scopeMarketplacePublishable()` and requires explicit approval plus an operational tenant.
 2. Website search, today's public trips, map-backed public trip data, API trip search/seat maps and AI trip tools now use that predicate on the draft branch.
 3. Website checkout, seat selection and `CreateHoldAction` now use the scope before exposing details or creating holds.
-4. `CreateBookingAction` independently checks the tenant inside the transaction before seat/payment mutations, protecting shared API, website, group and counter calls.
+4. `CreateBookingAction` independently checks the booking channel inside the transaction: public marketplace/API/website/group requests require marketplace approval; authenticated operator counter sales remain available to an operational tenant through an explicit server-side `BookingChannel::OperatorCounter` value. No HTTP input can select this channel.
 5. Do not apply the public marketplace scope globally to `Trip`; internal operations dashboards and platform administration need to inspect unapproved supply.
 
 ## Review and audit
@@ -39,7 +39,7 @@ The current branch implements the core predicate and these enforcement points; f
 - Record every status transition with actor, previous/new status, timestamp, and optional reason. Reuse the existing activity-log infrastructure or a dedicated immutable review event; do not rely only on the mutable tenant row.
 - Database default sets existing and newly provisioned tenants to `pending_review`; the internal provisioning action does not auto-approve.
 - Approval requires an explicit platform-admin action. A trial or active subscription does not auto-approve.
-- Rejection/suspension immediately removes trips from public discovery and blocks new bookings; existing bookings remain visible to their owners and operations staff.
+- Rejection/suspension immediately removes trips from public discovery and blocks new marketplace bookings; authenticated operator counter sales may continue only while the tenant is operational. Existing bookings remain visible to their owners and operations staff.
 
 ## Migration and rollout
 
@@ -56,9 +56,9 @@ The current branch implements the core predicate and these enforcement points; f
 - Approved + expired trial tenant: hidden and not bookable.
 - Pending-review, draft, rejected, or marketplace-suspended tenant: hidden and not bookable.
 - Operationally suspended tenant: hidden and not bookable, even if marketplace-approved.
-- Direct trip-ID checkout/API/group/counter attempts cannot bypass the policy.
+- Direct trip-ID checkout/API/group requests cannot bypass marketplace approval; counter sales use a separate server-selected channel and still require an operational tenant.
 - A tenant cannot use another tenant's approval state or trip ID.
-- Internal operations can still inspect and manage unapproved trips without exposing them publicly.
+- Internal operations can still inspect/manage unapproved trips; an operational operator can continue its own counter sales without exposing trips publicly.
 
 ## Explicit non-goals
 
