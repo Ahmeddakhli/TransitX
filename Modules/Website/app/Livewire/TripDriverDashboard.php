@@ -194,7 +194,11 @@ class TripDriverDashboard extends Component
                 'from' => $fromStation !== null ? $fromStation->display_name : '',
                 'to' => $toStation !== null ? $toStation->display_name : '',
                 'status' => $b->status->value,
-                'amount_due' => $b->status === BookingStatus::Pending ? (int) $b->total_amount : 0,
+                'amount_due' => $b->status === BookingStatus::Pending && $b->payment_method === 'pay_later'
+                    ? (int) $b->total_amount
+                    : 0,
+                'payment_method' => $b->payment_method,
+                'operator_confirmation_status' => $b->operator_confirmation_status,
             ];
         })->toArray();
 
@@ -218,6 +222,7 @@ class TripDriverDashboard extends Component
             ->get([
                 'status',
                 'payment_method',
+                'operator_confirmation_status',
                 DB::raw('booked_by IS NOT NULL as at_counter'),
                 DB::raw('COUNT(*) as n'),
                 DB::raw('COALESCE(SUM(total_amount), 0) as total'),
@@ -225,7 +230,7 @@ class TripDriverDashboard extends Component
             ]);
 
         $s = array_fill_keys([
-            'capacity', 'booked', 'boarded', 'alighted', 'waiting',
+            'capacity', 'booked', 'boarded', 'alighted', 'waiting', 'operator_pending_count',
             'online_count', 'online_amount', 'counter_count', 'counter_amount',
             'collected_count', 'collected_amount', 'due_count', 'due_amount',
         ], 0);
@@ -245,6 +250,13 @@ class TripDriverDashboard extends Component
             $s['waiting'] += in_array($status, ['pending', 'confirmed'], true) ? $n : 0;
 
             if ($status === 'pending') {
+                if ($row->payment_method === 'operator_cash'
+                    && $row->operator_confirmation_status === 'pending') {
+                    $s['operator_pending_count'] += $n;
+
+                    continue;
+                }
+
                 $s['due_count'] += $n;
                 $s['due_amount'] += (int) $row->getAttribute('total');
 
