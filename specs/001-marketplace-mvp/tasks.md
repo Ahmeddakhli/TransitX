@@ -14,7 +14,7 @@
 ### P0-02 — Enforce operator publishability on every supply path
 - **Evidence:** Public search spans tenants and filters cancelled trips, but does not positively require approved/publishable and operational tenants. The shared booking action lacks the API's tenant-operational guard.
 - **Plan:** Add a marketplace operator state separate from subscription/billing status (draft, pending_review, approved, rejected, suspended). Centralize a publishability policy and invoke it from public search, checkout, API booking and the shared booking action.
-- **Implementation:** draft PR #18 adds the separate approval enum/column (default `pending_review`), tenant publishability predicate, Trip query scope, platform-admin status field, activity-log transitions, public search/map/homepage filters, checkout and shared booking-action guards, and regression tests. CI pending; not merged/deployed. Existing operators remain pending until explicitly reviewed.
+- **Implementation:** draft PR #19 adds the separate approval enum/column (default `pending_review`), tenant publishability predicate, Trip query scope, platform-admin status field, activity-log transitions, public search/map/homepage filters, checkout and shared booking-action guards, and regression tests. CI pending; not merged/deployed. Existing operators remain pending until explicitly reviewed.
 - **Acceptance:** Unapproved, rejected, suspended and non-operational tenants never appear in public results and cannot be booked through any entry point; active approved supply remains visible; tenant isolation tests cover cross-tenant requests.
 
 ### P0-03 — Define and implement booking confirmation modes
