@@ -987,9 +987,9 @@ test('map selection, directions and filter reset keep search state consistent', 
 test('trip result filters apply vehicle, fare and time constraints and expose distinct vehicle types', function (): void {
     $component = Livewire::test(\Modules\Website\Livewire\BookingSearch::class)
         ->set('trips', [
-            ['id' => 'a', 'vehicle_type' => 'Coach', 'fare_amount' => 12000, 'scheduled_departure' => '08:30', 'available_seats_count' => 3],
-            ['id' => 'b', 'vehicle_type' => 'Mini Bus', 'fare_amount' => 8000, 'scheduled_departure' => '13:30', 'available_seats_count' => 5],
-            ['id' => 'c', 'vehicle_type' => 'Coach', 'fare_amount' => 9000, 'scheduled_departure' => '18:30', 'available_seats_count' => 2],
+            ['id' => 'a', 'vehicle_type' => 'Coach', 'fare_amount' => 12000, 'scheduled_departure' => '08:30', 'scheduled_arrival' => '10:30', 'origin_name' => 'Cairo', 'destination_name' => 'Alexandria', 'from_sequence' => 1, 'to_sequence' => 2, 'available_seats_count' => 3],
+            ['id' => 'b', 'vehicle_type' => 'Mini Bus', 'fare_amount' => 8000, 'scheduled_departure' => '13:30', 'scheduled_arrival' => '15:30', 'origin_name' => 'Cairo', 'destination_name' => 'Alexandria', 'from_sequence' => 1, 'to_sequence' => 2, 'available_seats_count' => 5],
+            ['id' => 'c', 'vehicle_type' => 'Coach', 'fare_amount' => 9000, 'scheduled_departure' => '18:30', 'scheduled_arrival' => '20:30', 'origin_name' => 'Cairo', 'destination_name' => 'Alexandria', 'from_sequence' => 1, 'to_sequence' => 2, 'available_seats_count' => 2],
         ]);
 
     expect($component->instance()->getVehicleTypesProperty())->toBe(['Coach', 'Mini Bus']);
