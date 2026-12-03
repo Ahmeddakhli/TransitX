@@ -53,7 +53,7 @@
 
 ### P1-03 — Direct-payment cancellation and refund rules
 - **Design:** docs/DIRECT_OPERATOR_CANCELLATION_REFUND_POLICY.md defines policy snapshots, responsibility matrix, refund evidence, idempotency and legacy-wallet separation.
-- **Partial implementation:** physical cash methods (cash, pay_later, operator_cash) no longer call a provider refund. Paid physical-cash cancellations create a tenant-scoped booking_operator_refunds request plus append-only status log. Authorized counter staff can record operator confirmation with reference/evidence or dispute the request through a dedicated API.
+- **Partial implementation:** physical cash methods (cash, pay_later, operator_cash) no longer call a provider refund. Paid physical-cash cancellations create a tenant-scoped booking_operator_refunds request plus append-only status log. Authorized counter staff can record operator confirmation with reference/evidence or dispute the request through both the API and company Filament bookings table. Passengers receive an explicit post-cancellation message that the operator refund request was submitted.
 - **Safety semantics:** operator_confirmed means the operator asserts the refund was made; it is not independently verified settlement. No TransitX wallet credit or money movement occurs.
 - **Remaining:** passenger status UI, operator refund queue, response deadlines/escalation, policy snapshots, evidence attachments, notifications and cancellation/boarding concurrency tests. Qualified Egyptian legal review remains required.
 
