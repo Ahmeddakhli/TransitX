@@ -63,4 +63,12 @@ class BookingSupportCase extends BaseModel
     {
         return $this->hasMany(BookingSupportCaseStatusLog::class, 'support_case_id')->orderBy('created_at');
     }
+
+    /**
+     * @return HasMany<BookingSupportCaseAssignmentLog, $this>
+     */
+    public function assignmentLogs(): HasMany
+    {
+        return $this->hasMany(BookingSupportCaseAssignmentLog::class, 'support_case_id')->orderBy('created_at');
+    }
 }
