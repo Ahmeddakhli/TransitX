@@ -143,7 +143,7 @@
                         @endforeach
                         @foreach($selectedCase->assignmentLogs as $log)
                             <div class="border-l-2 border-border pl-3">
-                                <p class="font-medium text-gray-950 dark:text-white">{{ __('Assignment') }}: {{ $log->previous_assignee_user_id ?? __('Unassigned') }} → {{ $log->assigned_to_user_id ?? __('Unassigned') }}</p>
+                                <p class="font-medium text-gray-950 dark:text-white">{{ __('Assignment') }}: {{ $log->previousAssignee?->name ?? __('Unassigned') }} → {{ $log->assignedTo?->name ?? __('Unassigned') }}</p>
                                 <p class="text-xs text-text-muted">{{ $log->reason }} · {{ $log->created_at?->translatedFormat('d M Y, H:i') }}</p>
                             </div>
                         @endforeach
