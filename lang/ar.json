@@ -1026,5 +1026,16 @@
     "The assignee must be authorized staff of this operator.": "يجب أن يكون الشخص المعيّن من موظفي شركة النقل المصرح لهم.",
     "This support status transition is not allowed.": "تغيير حالة طلب الدعم هذا غير مسموح.",
     "Booking": "الحجز",
-    "Visible to passenger": "مرئي للمسافر"
+    "Visible to passenger": "مرئي للمسافر",
+    "A passenger opened a support request": "فتح أحد الركاب طلب دعم",
+    "A new support case for booking :ref needs review.": "يوجد طلب دعم جديد للحجز :ref يحتاج إلى المراجعة.",
+    "A passenger replied to a support request": "أضاف المسافر ردًا إلى طلب الدعم",
+    "A passenger added a message to the support case for booking :ref.": "أضاف المسافر رسالة إلى طلب الدعم للحجز :ref.",
+    "The transport operator replied to your support request": "ردت شركة النقل على طلب الدعم الخاص بك",
+    "There is a new reply on your support request for booking :ref. Open your request to read it.": "يوجد رد جديد على طلب الدعم للحجز :ref. افتح الطلب لقراءة الرد.",
+    "Your support request status changed": "تغيرت حالة طلب الدعم الخاص بك",
+    "The support request for booking :ref has a status update. Open your request to see the latest status.": "يوجد تحديث لحالة طلب الدعم للحجز :ref. افتح الطلب للاطلاع على آخر حالة.",
+    "There is a new update to the support request for booking :ref.": "يوجد تحديث جديد لطلب الدعم للحجز :ref.",
+    "Review support cases": "مراجعة طلبات الدعم",
+    "View support request": "عرض طلب الدعم"
 }
