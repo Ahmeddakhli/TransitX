@@ -22,7 +22,7 @@ return new class () extends Migration {
             $table->uuid('previous_assignee_user_id')->nullable();
             $table->uuid('assigned_to_user_id')->nullable();
             $table->uuid('assigned_by_user_id')->nullable();
-            $table->text('reason')->nullable();
+            $table->text('reason');
             $table->timestampTz('created_at')->useCurrent();
 
             $table->foreign(['tenant_id', 'support_case_id'], 'booking_support_assignment_case_tenant_fk')
