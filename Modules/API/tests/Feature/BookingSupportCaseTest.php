@@ -330,7 +330,7 @@ it('assigns support cases only to authorized staff of the same operator and audi
         ->assertJsonPath('data.case.assigned_to.name', $assignee->name)
         ->assertJsonCount(1, 'data.case.assignment_history');
 
-    $foreignProvisioned = (new \\Modules\\Organization\\Actions\\ProvisionTenantAction())->execute(
+    $foreignProvisioned = (new \Modules\Organization\Actions\ProvisionTenantAction())->execute(
         companyName: 'Fixture Co support-assignment-foreign',
         adminName: 'Admin support-assignment-foreign',
         adminEmail: 'fixture-admin-support-assignment-foreign@test.test',
