@@ -51,7 +51,7 @@ function trackingPositionTripData(array $overrides = []): array
 
 
 /**
- * @return list<array{latitude: float, longitude: float, name: string, scheduled_arrival: string}>
+ * @return list<array{latitude: float, longitude: float, name: string, scheduled_arrival: string, scheduled_departure: string}>
  */
 function trackingPositionStops(bool $midRoute = false): array
 {
@@ -61,12 +61,14 @@ function trackingPositionStops(bool $midRoute = false): array
             'longitude' => $midRoute ? 20.0 : 31.0,
             'name' => 'Origin',
             'scheduled_arrival' => '08:00',
+            'scheduled_departure' => '08:05',
         ],
         [
             'latitude' => $midRoute ? 10.0 : 29.0,
             'longitude' => $midRoute ? 40.0 : 32.0,
             'name' => 'Destination',
             'scheduled_arrival' => '10:00',
+            'scheduled_departure' => '10:05',
         ],
     ];
 }
