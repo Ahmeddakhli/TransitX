@@ -21,7 +21,7 @@
                             class="block w-full rounded-lg border px-4 py-3 text-left transition-colors {{ $selectedCase?->id === $case->id ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/30' : 'border-border bg-surface hover:bg-surface-muted dark:border-white/10' }}">
                             <div class="flex items-start justify-between gap-2">
                                 <span class="font-semibold text-sm text-gray-950 dark:text-white">{{ $case->subject }}</span>
-                                <span class="shrink-0 rounded-full bg-warning-soft px-2 py-1 text-xs text-warning-strong">{{ __(ucwords(str_replace('_', ' ', $case->status))) }}</span>
+                                <span class="shrink-0 rounded-full bg-warning-soft px-2 py-1 text-xs text-warning-strong">{{ $this->statusLabel($case->status) }}</span>
                             </div>
                             <p class="mt-1 text-xs text-text-muted">
                                 {{ $case->booking?->reference_number }} · {{ __(match ($case->category) { 'trip_cancellation' => 'Trip cancellation', 'operator_no_show' => 'Operator no show', 'ticket_qr' => 'Ticket QR', default => ucfirst($case->category) }) }}
@@ -50,7 +50,7 @@
                             <p class="mt-1 text-sm text-text-muted">{{ __('Opened by') }} {{ $selectedCase->openedBy?->name }}</p>
                         </div>
                         <span class="rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning-strong">
-                            {{ __(ucwords(str_replace('_', ' ', $selectedCase->status))) }}
+                            {{ $this->statusLabel($selectedCase->status) }}
                         </span>
                     </div>
 
