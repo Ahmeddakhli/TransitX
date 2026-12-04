@@ -132,3 +132,73 @@ it('books multiple selected seats as one group and releases every checkout hold'
     expect(Booking::query()->where('passenger_id', $fixture['passenger']->id)->count())->toBe(2)
         ->and(SeatHold::query()->where('trip_id', $fixture['trip']->id)->count())->toBe(0);
 });
+
+it('creates a guest passenger account and booking from checkout contact details', function (): void {
+    $fixture = tenantBookingFixture('checkout-guest');
+    $component = Livewire::withQueryParams(checkoutQueryForFixture($fixture))
+        ->test(Checkout::class, ['trip' => $fixture['trip']->id])
+        ->assertOk();
+
+    $component
+        ->set('firstName', 'Guest')
+        ->set('lastName', 'Passenger')
+        ->set('email', 'checkout-guest@test.test')
+        ->set('phone', '+201000001113')
+        ->call('submit')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $booking = Booking::query()->where('trip_id', $fixture['trip']->id)->firstOrFail();
+
+    expect($booking->passenger->user->email)->toBe('checkout-guest@test.test')
+        ->and($booking->payment_method)->toBe('operator_cash');
+});
+
+it('books a valid return leg under the same round-trip reference', function (): void {
+    $fixture = tenantBookingFixture('checkout-roundtrip');
+    $returnTrip = (new \Modules\Operations\Actions\ScheduleTripAction())->execute(
+        tenantId: $fixture['tenant']->id,
+        branchId: $fixture['branch']->id,
+        routeId: $fixture['trip']->route_id,
+        vehicleId: $fixture['trip']->vehicle_id,
+        driverId: $fixture['trip']->driver_id,
+        departureDate: now()->addDays(2)->toDateString(),
+        scheduledDeparture: now()->addDays(2)->setTime(16, 0)->toDateTimeString(),
+    );
+    $returnStops = $returnTrip->tripStops->sortBy('sequence_order')->values();
+    $query = checkoutQueryForFixture($fixture) + [
+        'r_trip' => $returnTrip->id,
+        'r_pickup' => $returnStops[0]->id,
+        'r_dropoff' => $returnStops[1]->id,
+        'r_from' => 1,
+        'r_to' => 2,
+        'r_seat' => $fixture['seat']->id,
+    ];
+
+    $component = Livewire::withQueryParams($query)
+        ->actingAs($fixture['user'])
+        ->test(Checkout::class, ['trip' => $fixture['trip']->id])
+        ->assertOk()
+        ->assertSet('hasReturn', true)
+        ->assertSet('returnFareAmount', 10_000);
+
+    expect(SeatHold::query()->whereIn('trip_id', [$fixture['trip']->id, $returnTrip->id])->count())->toBe(2);
+
+    $component
+        ->set('firstName', 'Round')
+        ->set('lastName', 'Trip')
+        ->set('email', '')
+        ->set('phone', '+201000001114')
+        ->call('submit')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    $bookings = Booking::query()
+        ->where('passenger_id', $fixture['passenger']->id)
+        ->whereIn('trip_id', [$fixture['trip']->id, $returnTrip->id])
+        ->get();
+
+    expect($bookings)->toHaveCount(2)
+        ->and($bookings->pluck('group_reference')->unique())->toHaveCount(1)
+        ->and(SeatHold::query()->whereIn('trip_id', [$fixture['trip']->id, $returnTrip->id])->count())->toBe(0);
+});
