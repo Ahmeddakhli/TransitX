@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Booking\Models;
 
 use App\Models\BaseModel;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
