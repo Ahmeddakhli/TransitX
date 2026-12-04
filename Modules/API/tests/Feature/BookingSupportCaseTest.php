@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
+
 function bookingSupportCounterStaff(array $fixture): \App\Models\User
 {
     $staff = \App\Models\User::query()->create([
@@ -127,6 +129,10 @@ it('allows authorized operator staff to reply while hiding internal notes from p
         ->assertJsonMissing(['body' => 'Internal note: verify the external cash reference before replying.'])
         ->assertJsonFragment(['body' => 'We are checking the operator records.']);
 
+    expect(DB::table('notifications')
+        ->where('notifiable_id', $fixture['user']->getKey())
+        ->count())->toBe(1);
+
     \Laravel\Sanctum\Sanctum::actingAs($staff);
 
     $this->getJson("/api/v1/support-cases/{$caseId}")
@@ -241,7 +247,8 @@ it('requires operator reopening before a closed case can receive new messages', 
         'body' => 'I need to add another detail after closure.',
     ])->assertStatus(409);
 
-    expect($case->messages()->count())->toBe(2);
+    expect($case->messages()->count())->toBe(2)
+        ->and(DB::table('notifications')->where('notifiable_id', $fixture['user']->getKey())->count())->toBe(2);
 
     \Laravel\Sanctum\Sanctum::actingAs($staff);
 
