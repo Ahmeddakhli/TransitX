@@ -51,31 +51,9 @@ function confirmedCardBookingWithPayment(array $fixture): array
     return ['booking' => $booking->fresh(), 'payment' => $payment];
 }
 
-function confirmedOperatorCashBooking(array $fixture, bool $paid = true): \Modules\Booking\Models\Booking
-{
-    $trip = $fixture['trip'];
-    $booking = app(CreateBookingAction::class)->execute(
-        tripId: $trip->id,
-        passengerId: $fixture['passenger']->id,
-        seatId: $fixture['seat']->id,
-        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
-        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
-        fromStopSequence: 1,
-        toStopSequence: 2,
-        paymentMethod: 'operator_cash',
-    );
-
-    $booking->operator_confirmation_status = 'accepted';
-    $booking->payment_collection_status = $paid ? 'paid' : 'due';
-    $booking->paid_amount = $paid ? $booking->total_amount : 0;
-    $booking->transitionStatus(BookingStatus::Confirmed);
-
-    return $booking->fresh();
-}
-
 it('creates an operator refund request instead of calling a payment gateway for paid cash', function (): void {
     $fixture = tenantBookingFixture('ccrefund');
-    $booking = confirmedOperatorCashBooking($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture);
 
     $cancelled = app(CancelBookingAction::class)->execute(
         bookingId: $booking->id,
@@ -97,7 +75,7 @@ it('creates an operator refund request instead of calling a payment gateway for 
 
 it('does not create a refund obligation for an unpaid operator cash cancellation', function (): void {
     $fixture = tenantBookingFixture('ccunpaid');
-    $booking = confirmedOperatorCashBooking($fixture, paid: false);
+    $booking = confirmedOperatorCashBookingFixture($fixture, paid: false);
 
     $cancelled = app(CancelBookingAction::class)->execute(
         bookingId: $booking->id,
@@ -112,7 +90,7 @@ it('does not create a refund obligation for an unpaid operator cash cancellation
 
 it('does not allow a passenger to cancel a booking after the driver boards them', function (): void {
     $fixture = tenantBookingFixture('boardcancel');
-    $booking = confirmedOperatorCashBooking($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture);
     $driverUser = User::query()->create([
         'name' => 'Boarded Passenger Driver',
         'email' => 'boarded-driver-' . str()->uuid() . '@test.test',
@@ -196,7 +174,7 @@ it('never refunds another booking payment when the cancelled booking has no link
 
 it('does not create a second operator refund obligation when cancellation is retried', function (): void {
     $fixture = tenantBookingFixture('ccidem');
-    $booking = confirmedOperatorCashBooking($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture);
 
     app(CancelBookingAction::class)->execute(
         bookingId: $booking->id,
@@ -249,7 +227,7 @@ it('closes the pending operator confirmation decision when the passenger cancels
 
 it('rejects a confirmed physical-cash cancellation inside the configured cutoff window', function (): void {
     $fixture = tenantBookingFixture('cccutoff');
-    $booking = confirmedOperatorCashBooking($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture);
     $booking->pickupStop()->update(['scheduled_departure' => now()->addHour()]);
 
     expect(fn () => app(CancelBookingAction::class)->execute(
@@ -268,7 +246,7 @@ it('uses the cancellation cutoff stored when the booking was created', function 
     ]);
 
     $fixture = tenantBookingFixture('ccsnapshot');
-    $booking = confirmedOperatorCashBooking($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture);
 
     config([
         'booking.cancellation_policy.version' => 'legacy_full_refund_2h_v1',
