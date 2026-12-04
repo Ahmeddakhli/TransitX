@@ -12,7 +12,6 @@ use Modules\Finance\Enums\PaymentStatus;
 use Modules\Finance\Models\Payment;
 use Modules\Fleet\Models\Seat;
 
-
 /**
  * @return array{booking: \Modules\Booking\Models\Booking, payment: Payment}
  */
@@ -212,7 +211,6 @@ it('does not create a second operator refund obligation when cancellation is ret
         ->and(DB::table('booking_operator_refund_logs')->where('booking_id', $booking->id)->count())->toBe(1);
 });
 
-
 it('closes the pending operator confirmation decision when the passenger cancels before payment', function (): void {
     $fixture = tenantBookingFixture('ccpending');
     $trip = $fixture['trip'];
@@ -262,7 +260,6 @@ it('rejects a confirmed physical-cash cancellation inside the configured cutoff 
     expect($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
 });
-
 
 it('uses the cancellation cutoff stored when the booking was created', function (): void {
     config([
