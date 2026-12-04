@@ -147,3 +147,12 @@ it('leaves the surrounding transaction usable after suppressing a duplicate', fu
 
     expect(DB::table('notifications')->where('notifiable_id', $user->id)->count())->toBe(1);
 });
+
+
+it('keeps safe defaults when a booking notification is restored without its constructor', function (): void {
+    $notification = (new \\ReflectionClass(\\Modules\\Notifications\\Notifications\\BookingCreatedNotification::class))
+        ->newInstanceWithoutConstructor();
+
+    expect($notification->icon())->toBe('heroicon-o-ticket')
+        ->and($notification->actionLabel($this->user))->toBe('Find Ticket');
+});
