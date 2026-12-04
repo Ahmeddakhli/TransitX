@@ -55,6 +55,10 @@ abstract class BookingLinkedNotification extends TransitXNotification
 
     public function actionLabel(mixed $notifiable): ?string
     {
-        return __($this->actionLabelKey);
+        return match ($this->actionLabelKey) {
+            'Find Ticket' => __('Find Ticket'),
+            'Track refund' => __('Track refund'),
+            default => __($this->actionLabelKey),
+        };
     }
 }
