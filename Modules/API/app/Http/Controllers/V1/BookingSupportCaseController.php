@@ -224,7 +224,7 @@ class BookingSupportCaseController extends Controller
         ]);
 
         $assigneeId = $validated['assigned_to_user_id'];
-        $assignee = $assigneeId === null ? null : User::query()->findOrFail($assigneeId);
+        $assignee = $assigneeId === null ? null : User::query()->whereKey($assigneeId)->firstOrFail();
 
         if ($assignee !== null && ! $this->isOperatorStaff($assignee, $case->tenant_id)) {
             abort(422, 'The assignee must be authorized staff of this operator.');
