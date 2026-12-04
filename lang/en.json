@@ -1026,5 +1026,16 @@
     "The assignee must be authorized staff of this operator.": "The assignee must be authorized staff of this operator.",
     "This support status transition is not allowed.": "This support status transition is not allowed.",
     "Booking": "Booking",
-    "Visible to passenger": "Visible to passenger"
+    "Visible to passenger": "Visible to passenger",
+    "A passenger opened a support request": "A passenger opened a support request",
+    "A new support case for booking :ref needs review.": "A new support case for booking :ref needs review.",
+    "A passenger replied to a support request": "A passenger replied to a support request",
+    "A passenger added a message to the support case for booking :ref.": "A passenger added a message to the support case for booking :ref.",
+    "The transport operator replied to your support request": "The transport operator replied to your support request",
+    "There is a new reply on your support request for booking :ref. Open your request to read it.": "There is a new reply on your support request for booking :ref. Open your request to read it.",
+    "Your support request status changed": "Your support request status changed",
+    "The support request for booking :ref has a status update. Open your request to see the latest status.": "The support request for booking :ref has a status update. Open your request to see the latest status.",
+    "There is a new update to the support request for booking :ref.": "There is a new update to the support request for booking :ref.",
+    "Review support cases": "Review support cases",
+    "View support request": "View support request"
 }
