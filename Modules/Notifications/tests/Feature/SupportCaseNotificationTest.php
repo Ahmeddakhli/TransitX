@@ -6,13 +6,13 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Modules\Booking\Models\BookingSupportCase;
 use Modules\Identity\Enums\RoleName;
-use Modules\Notifications\Services\SupportCaseNotificationService;
 use Modules\Notifications\Notifications\SupportCaseActivityNotification;
+use Modules\Notifications\Services\SupportCaseNotificationService;
 use Modules\Organization\Models\Employee;
 
- /**
-  * @return list<array<string, mixed>>
-  */
+/**
+ * @return list<array<string, mixed>>
+ */
 function supportCaseNotificationPayloads(User $user): array
 {
     return DB::table('notifications')
@@ -64,7 +64,6 @@ it('notifies only counter staff belonging to the owning operator about passenger
     $accountant = supportCaseNotificationStaff($fixture, RoleName::Accountant);
 
     $foreign = tenantBookingFixture('support-notice-foreign');
-    $foreignBooking = bookFixtureSeat($foreign);
     $foreignStaff = supportCaseNotificationStaff($foreign, RoleName::Dispatcher);
 
     app(SupportCaseNotificationService::class)->notifyOperatorStaff(
