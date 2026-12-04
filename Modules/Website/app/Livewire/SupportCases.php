@@ -83,7 +83,7 @@ class SupportCases extends Component
         $booking = $this->passengerBooking();
         $user = Auth::user();
 
-        DB::transaction(function () use ($booking, $user, $validated): void {
+        $case = DB::transaction(function () use ($booking, $user, $validated): BookingSupportCase {
             $case = BookingSupportCase::query()->create([
                 'tenant_id' => $booking->tenant_id,
                 'booking_id' => $booking->getKey(),
@@ -108,7 +108,12 @@ class SupportCases extends Component
                 'new_status' => 'open',
                 'reason' => 'Passenger opened the support case.',
             ]);
+
+            return $case;
         });
+
+        app(\Modules\Notifications\Services\SupportCaseNotificationService::class)
+            ->notifyOperatorStaff($case, (string) $case->getKey(), 'opened');
 
         $this->reset(['subject', 'description']);
         $this->category = 'other';
@@ -125,7 +130,7 @@ class SupportCases extends Component
         $booking = $this->passengerBooking();
         $user = Auth::user();
 
-        DB::transaction(function () use ($booking, $user, $caseId, $validated): void {
+        $message = DB::transaction(function () use ($booking, $user, $caseId, $validated): \Modules\Booking\Models\BookingSupportCaseMessage {
             $case = BookingSupportCase::query()
                 ->where('booking_id', $booking->getKey())
                 ->where('opened_by_user_id', $user?->getKey())
@@ -139,13 +144,22 @@ class SupportCases extends Component
                 ]);
             }
 
-            $case->messages()->create([
+            return $case->messages()->create([
                 'tenant_id' => $case->tenant_id,
                 'author_user_id' => $user?->getKey(),
                 'audience' => 'passenger',
                 'body' => $validated['replyBody'],
             ]);
         });
+
+        $case = BookingSupportCase::query()
+            ->where('booking_id', $booking->getKey())
+            ->where('opened_by_user_id', $user?->getKey())
+            ->whereKey($caseId)
+            ->firstOrFail();
+
+        app(\Modules\Notifications\Services\SupportCaseNotificationService::class)
+            ->notifyOperatorStaff($case, (string) $message->getKey(), 'passenger_reply');
 
         $this->replyBody = '';
         $this->error = '';
