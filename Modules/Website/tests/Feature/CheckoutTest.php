@@ -9,6 +9,18 @@ use Modules\Finance\Enums\CouponType;
 use Modules\Finance\Models\Coupon;
 use Modules\Website\Livewire\Checkout;
 
+function submitCheckout(mixed $component, string $firstName, string $lastName, string $phone, string $email = ''): mixed
+{
+    return $component
+        ->set('firstName', $firstName)
+        ->set('lastName', $lastName)
+        ->set('email', $email)
+        ->set('phone', $phone)
+        ->call('submit')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+}
+
 function checkoutQueryForFixture(array $fixture, ?string $seatIds = null): array
 {
     $trip = $fixture['trip'];
@@ -38,14 +50,7 @@ it('holds the selected seat and completes a signed-in single-seat cash checkout'
 
     expect(SeatHold::query()->where('trip_id', $fixture['trip']->id)->count())->toBe(1);
 
-    $component
-        ->set('firstName', 'Fixture')
-        ->set('lastName', 'Passenger')
-        ->set('email', '')
-        ->set('phone', '+201000001111')
-        ->call('submit')
-        ->assertHasNoErrors()
-        ->assertRedirect();
+    submitCheckout($component, 'Fixture', 'Passenger', '+201000001111');
 
     expect(Booking::query()->where('passenger_id', $fixture['passenger']->id)->count())->toBe(1)
         ->and(SeatHold::query()->where('trip_id', $fixture['trip']->id)->count())->toBe(0);
@@ -123,14 +128,7 @@ it('books multiple selected seats as one group and releases every checkout hold'
 
     expect(SeatHold::query()->where('trip_id', $fixture['trip']->id)->count())->toBe(2);
 
-    $component
-        ->set('firstName', 'Group')
-        ->set('lastName', 'Passenger')
-        ->set('email', '')
-        ->set('phone', '+201000001112')
-        ->call('submit')
-        ->assertHasNoErrors()
-        ->assertRedirect();
+    submitCheckout($component, 'Group', 'Passenger', '+201000001112');
 
     expect(Booking::query()->where('passenger_id', $fixture['passenger']->id)->count())->toBe(2)
         ->and(SeatHold::query()->where('trip_id', $fixture['trip']->id)->count())->toBe(0);
@@ -142,14 +140,7 @@ it('creates a guest passenger account and booking from checkout contact details'
         ->test(Checkout::class, ['trip' => $fixture['trip']->id])
         ->assertOk();
 
-    $component
-        ->set('firstName', 'Guest')
-        ->set('lastName', 'Passenger')
-        ->set('email', 'checkout-guest@test.test')
-        ->set('phone', '+201000001113')
-        ->call('submit')
-        ->assertHasNoErrors()
-        ->assertRedirect();
+    submitCheckout($component, 'Guest', 'Passenger', '+201000001113', 'checkout-guest@test.test');
 
     $booking = Booking::query()->where('trip_id', $fixture['trip']->id)->firstOrFail();
 
@@ -188,14 +179,7 @@ it('books a valid return leg under the same round-trip reference', function (): 
 
     expect(SeatHold::query()->whereIn('trip_id', [$fixture['trip']->id, $returnTrip->id])->count())->toBe(2);
 
-    $component
-        ->set('firstName', 'Round')
-        ->set('lastName', 'Trip')
-        ->set('email', '')
-        ->set('phone', '+201000001114')
-        ->call('submit')
-        ->assertHasNoErrors()
-        ->assertRedirect();
+    submitCheckout($component, 'Round', 'Trip', '+201000001114');
 
     $bookings = Booking::query()
         ->where('passenger_id', $fixture['passenger']->id)
