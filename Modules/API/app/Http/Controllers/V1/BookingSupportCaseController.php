@@ -219,7 +219,7 @@ class BookingSupportCaseController extends Controller
 
         $validated = $request->validate([
             'assigned_to_user_id' => ['present', 'nullable', 'uuid', 'exists:users,id'],
-            'reason' => ['nullable', 'string', 'max:1000'],
+            'reason' => ['required', 'string', 'min:3', 'max:1000'],
         ]);
 
         $assigneeId = $validated['assigned_to_user_id'];
