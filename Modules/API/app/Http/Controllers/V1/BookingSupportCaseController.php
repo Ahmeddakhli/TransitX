@@ -196,6 +196,59 @@ class BookingSupportCaseController extends Controller
     }
 
     /**
+     * Assign or unassign a case to staff belonging to the same operator.
+     * Every change is recorded in an append-only assignment history.
+     */
+    public function assign(Request $request, string $id): JsonResponse
+    {
+        $case = BookingSupportCase::query()->findOrFail($id);
+        $actor = $this->authenticatedUser($request);
+
+        abort_unless($this->isOperatorStaff($actor, $case->tenant_id), 403);
+
+        $validated = $request->validate([
+            'assigned_to_user_id' => ['present', 'nullable', 'uuid', 'exists:users,id'],
+            'reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $assigneeId = $validated['assigned_to_user_id'];
+        $assignee = $assigneeId === null ? null : User::query()->findOrFail($assigneeId);
+
+        if ($assignee !== null && ! $this->isOperatorStaff($assignee, $case->tenant_id)) {
+            abort(422, 'The assignee must be authorized staff of this operator.');
+        }
+
+        $updated = DB::transaction(function () use ($case, $actor, $assigneeId, $validated): BookingSupportCase {
+            $locked = BookingSupportCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
+            $previousAssigneeId = $locked->assigned_to_user_id;
+
+            if ($previousAssigneeId === $assigneeId) {
+                return $locked;
+            }
+
+            DB::table('booking_support_case_assignment_logs')->insert([
+                'id' => (string) str()->uuid(),
+                'tenant_id' => $locked->tenant_id,
+                'support_case_id' => $locked->getKey(),
+                'previous_assignee_user_id' => $previousAssigneeId,
+                'assigned_to_user_id' => $assigneeId,
+                'assigned_by_user_id' => $actor->getKey(),
+                'reason' => $validated['reason'] ?? null,
+                'created_at' => now(),
+            ]);
+
+            $locked->assigned_to_user_id = $assigneeId;
+            $locked->save();
+
+            return $locked->refresh();
+        });
+
+        return $this->respondSuccess([
+            'case' => $this->presentCase($updated, true),
+        ], 'Support case assignment updated.');
+    }
+
+    /**
      * Operator staff move a case through the manually managed support lifecycle.
      * No response deadline or automatic escalation is inferred by this endpoint.
      */
@@ -283,12 +336,27 @@ class BookingSupportCaseController extends Controller
             'subject' => $case->subject,
             'status' => $case->status,
             'priority' => $case->priority,
+            'assigned_to_user_id' => $operator ? $case->assigned_to_user_id : null,
             'messages' => $messages,
             'created_at' => $case->created_at,
             'updated_at' => $case->updated_at,
         ];
 
         if ($operator) {
+            $result['assignment_history'] = DB::table('booking_support_case_assignment_logs')
+                ->where('tenant_id', $case->tenant_id)
+                ->where('support_case_id', $case->getKey())
+                ->orderBy('created_at')
+                ->get([
+                    'previous_assignee_user_id',
+                    'assigned_to_user_id',
+                    'assigned_by_user_id',
+                    'reason',
+                    'created_at',
+                ])
+                ->map(fn (object $log): array => (array) $log)
+                ->values();
+
             $result['status_history'] = $case->statusLogs->map(fn (BookingSupportCaseStatusLog $log): array => [
                 'previous_status' => $log->previous_status,
                 'new_status' => $log->new_status,
