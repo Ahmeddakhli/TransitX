@@ -215,6 +215,22 @@ class SupportCases extends Page
     }
 
 
+    public function categoryLabel(string $category): string
+    {
+        return match ($category) {
+            'trip_cancellation' => __('Trip cancellation'),
+            'operator_no_show' => __('Operator no show'),
+            'overbooking' => __('Overbooking'),
+            'ticket_qr' => __('Ticket QR'),
+            'payment' => __('Payment'),
+            'refund' => __('Refund'),
+            'accessibility' => __('Accessibility'),
+            'safety' => __('Safety'),
+            'other' => __('Other'),
+            default => $category,
+        };
+    }
+
     public function statusLabel(string $status): string
     {
         return match ($status) {
