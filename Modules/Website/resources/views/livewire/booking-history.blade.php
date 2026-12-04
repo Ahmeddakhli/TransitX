@@ -69,6 +69,13 @@
                         </div>
                     </div>
 
+                    <div class="mt-4 pt-4 border-t border-border flex justify-end">
+                        <a href="{{ route('website.booking.support', ['bookingId' => $booking->id, 'locale' => app()->getLocale()]) }}" wire:navigate
+                            class="inline-flex items-center px-4 py-2 min-h-[44px] text-sm font-semibold text-primary-700 hover:underline">
+                            {{ __('Contact support') }}
+                        </a>
+                    </div>
+
                     @if($booking->payment_collection_status === 'refund_requested')
                         <p class="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-strong">{{ __('Your operator refund request is awaiting the operator.') }}</p>
                     @elseif($booking->payment_collection_status === 'operator_refund_reported')
