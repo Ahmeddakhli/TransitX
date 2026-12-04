@@ -241,6 +241,8 @@ it('requires operator reopening before a closed case can receive new messages', 
         'body' => 'I need to add another detail after closure.',
     ])->assertStatus(409);
 
+    expect($case->messages()->count())->toBe(2);
+
     \Laravel\Sanctum\Sanctum::actingAs($staff);
 
     $this->postJson("/api/v1/support-cases/{$case->id}/status", [
