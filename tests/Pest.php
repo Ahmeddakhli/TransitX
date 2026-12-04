@@ -257,3 +257,30 @@ function bookFixtureSeat(array $fixture, ?string $seatId = null): \Modules\Booki
         toStopSequence: 2,
     );
 }
+
+/**
+ * Shared confirmed operator-cash booking fixture for cancellation/refund tests.
+ *
+ * @param array{trip: \Modules\Operations\Models\Trip, passenger: \Modules\Booking\Models\Passenger, seat: \Modules\Fleet\Models\Seat} $fixture
+ */
+function confirmedOperatorCashBookingFixture(array $fixture, bool $paid = true): \Modules\Booking\Models\Booking
+{
+    $trip = $fixture['trip'];
+    $booking = app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'operator_cash',
+    );
+
+    $booking->operator_confirmation_status = 'accepted';
+    $booking->payment_collection_status = $paid ? 'paid' : 'due';
+    $booking->paid_amount = $paid ? $booking->total_amount : 0;
+    $booking->transitionStatus(\Modules\Booking\Enums\BookingStatus::Confirmed);
+
+    return $booking->fresh();
+}
