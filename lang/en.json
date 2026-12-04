@@ -964,5 +964,6 @@
     "The operator reports that :amount for booking :ref was returned. TransitX has not independently verified settlement; contact support if you have not received it.": "The operator reports that :amount for booking :ref was returned. TransitX has not independently verified settlement; contact support if you have not received it.",
     "The operator disputed the refund request for booking :ref. Contact support so the request can be reviewed.": "The operator disputed the refund request for booking :ref. Contact support so the request can be reviewed.",
     "Track refund": "Track refund",
-    "Review refund request": "Review refund request"
+    "Review refund request": "Review refund request",
+    "The seat is returned to sale. Any refund follows the policy for this booking’s payment method.": "The seat is returned to sale. Any refund follows the policy for this booking’s payment method."
 }
