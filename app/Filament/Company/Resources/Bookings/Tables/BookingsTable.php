@@ -330,7 +330,7 @@ class BookingsTable
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalHeading('Cancel this ticket')
-                    ->modalDescription('The seat is returned to sale. A wallet-paid ticket is refunded to the passenger wallet according to the cancellation policy.')
+                    ->modalDescription(__('The seat is returned to sale. Any refund follows the policy for this booking’s payment method.'))
                     ->schema([
                         Textarea::make('reason')
                             ->label(__('Reason'))
