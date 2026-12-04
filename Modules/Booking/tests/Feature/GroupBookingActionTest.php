@@ -18,7 +18,7 @@ function groupBookingPassenger(array $fixture, string $slug): Passenger
     return Passenger::query()->create([
         'tenant_id' => $fixture['tenant']->id,
         'user_id' => $user->id,
-        'national_id' => substr(preg_replace('/\D/', '', md5($slug)).'00000000000000', 0, 14),
+        'national_id' => substr(preg_replace('/\D/', '', hash('sha256', $slug)).'00000000000000', 0, 14),
     ]);
 }
 
