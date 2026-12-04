@@ -5,7 +5,7 @@
 
 ## 1. Current gap
 
-The generic website contact/inquiry form remains separate. The branch now includes booking-linked support APIs for passenger-owned cases, a tenant-scoped operator queue, shared replies, operator-only internal notes and audited manual status transitions. Response deadlines, evidence attachments, assignment and automated escalation are not implemented.
+The generic website contact/inquiry form remains separate. The branch now includes booking-linked support APIs for passenger-owned cases, a tenant-scoped operator queue, shared replies, operator-only internal notes and audited manual status transitions. Response deadlines, evidence attachments and automated escalation are not implemented. Basic same-operator staff assignment and assignment audit history are now implemented.
 
 ## 2. Case model
 
@@ -82,7 +82,7 @@ Every booking lookup must constrain booking ownership and tenant. Attachments us
 - Status transitions are row-locked, restricted to the documented lifecycle, require a reason and write append-only status logs.
 - Support routes remain available for existing bookings while the operator is operationally suspended; this does not reopen booking or sales routes.
 
-**Not implemented:** private attachments, malware scanning, attachment download authorization, responsible-party/assignment workflow, cross-tenant TransitX support role, response deadlines, notification/escalation automation, and passenger/company UI. The current `escalated` status is a manual operator action, not an SLA-triggered action. No response-time or evidence-retention promise is made before qualified Egyptian legal/privacy review and signed support terms.
+**Not implemented:** private attachments, malware scanning, attachment download authorization, responsible-party ownership, cross-tenant TransitX support role, response deadlines, notification/escalation automation, and passenger/company UI. Same-tenant assignment/unassignment to authorized counter staff is implemented through the API; assignment changes are recorded in an append-only history, and the operator queue supports status/category and assigned-to-me filters. This does not create an SLA or permit cross-tenant assignment. The current `escalated` status is a manual operator action, not an SLA-triggered action. No response-time or evidence-retention promise is made before qualified Egyptian legal/privacy review and signed support terms.
 
 ## 9. Dependencies
 
