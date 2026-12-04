@@ -7,13 +7,11 @@ namespace Modules\API\Http\Controllers\V1;
 use App\Http\Concerns\ApiResponds;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\BookingSupportCase;
-use Modules\Booking\Models\BookingSupportCaseAssignmentLog;
 use Modules\Booking\Models\BookingSupportCaseMessage;
 use Modules\Booking\Models\BookingSupportCaseStatusLog;
 use Modules\Identity\Enums\RoleName;
@@ -131,9 +129,9 @@ class BookingSupportCaseController extends Controller
 
         $cases = BookingSupportCase::query()
             ->with('booking:id,reference_number,status')
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status): Builder => $query->where('status', $status))
-            ->when($filters['category'] ?? null, fn (Builder $query, string $category): Builder => $query->where('category', $category))
-            ->when(filter_var($filters['assigned_to_me'] ?? false, FILTER_VALIDATE_BOOLEAN), fn (Builder $query): Builder => $query->where('assigned_to_user_id', $user->getKey()))
+            ->when($filters['status'] ?? null, fn (\Illuminate\Database\Eloquent\Builder $query, string $status): \Illuminate\Database\Eloquent\Builder => $query->where('status', $status))
+            ->when($filters['category'] ?? null, fn (\Illuminate\Database\Eloquent\Builder $query, string $category): \Illuminate\Database\Eloquent\Builder => $query->where('category', $category))
+            ->when(filter_var($filters['assigned_to_me'] ?? false, FILTER_VALIDATE_BOOLEAN), fn (\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder => $query->where('assigned_to_user_id', $user->getKey()))
             ->latest('created_at')
             ->paginate(20);
 
@@ -238,7 +236,7 @@ class BookingSupportCaseController extends Controller
                 return $locked;
             }
 
-            BookingSupportCaseAssignmentLog::query()->create([
+            \Modules\Booking\Models\BookingSupportCaseAssignmentLog::query()->create([
                 'tenant_id' => $locked->tenant_id,
                 'support_case_id' => $locked->getKey(),
                 'previous_assignee_user_id' => $previousAssigneeId,
