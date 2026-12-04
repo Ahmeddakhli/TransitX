@@ -49,6 +49,28 @@ function trackingPositionTripData(array $overrides = []): array
     ], $overrides);
 }
 
+
+/**
+ * @return list<array{latitude: float, longitude: float, name: string, scheduled_arrival: string}>
+ */
+function trackingPositionStops(bool $midRoute = false): array
+{
+    return [
+        [
+            'latitude' => 30.0,
+            'longitude' => $midRoute ? 20.0 : 31.0,
+            'name' => 'Origin',
+            'scheduled_arrival' => '08:00',
+        ],
+        [
+            'latitude' => $midRoute ? 10.0 : 29.0,
+            'longitude' => $midRoute ? 40.0 : 32.0,
+            'name' => 'Destination',
+            'scheduled_arrival' => '10:00',
+        ],
+    ];
+}
+
 afterEach(function (): void {
     Carbon::setTestNow();
 });
@@ -59,10 +81,7 @@ it('pins completed and cancelled trips to the final stop', function (): void {
 
         $component
             ->set('trip', trackingPositionTripData(['status' => $status->value]))
-            ->set('stops', [
-                ['latitude' => 30.0, 'longitude' => 31.0, 'name' => 'Origin'],
-                ['latitude' => 29.0, 'longitude' => 32.0, 'name' => 'Destination'],
-            ])
+            ->set('stops', trackingPositionStops())
             ->call('calculateCurrentPosition')
             ->assertSet('currentLatitude', 29.0)
             ->assertSet('currentLongitude', 32.0)
@@ -77,10 +96,7 @@ it('pins scheduled and boarding trips to the origin and identifies the next stop
 
         $component
             ->set('trip', trackingPositionTripData(['status' => $status->value]))
-            ->set('stops', [
-                ['latitude' => 30.0, 'longitude' => 31.0, 'name' => 'Origin'],
-                ['latitude' => 29.0, 'longitude' => 32.0, 'name' => 'Destination'],
-            ])
+            ->set('stops', trackingPositionStops())
             ->call('calculateCurrentPosition')
             ->assertSet('currentLatitude', 30.0)
             ->assertSet('currentLongitude', 31.0)
@@ -127,10 +143,7 @@ it('interpolates the position between route stops during a trip', function (): v
             'scheduled_departure' => '08:00',
             'scheduled_arrival' => '10:00',
         ]))
-        ->set('stops', [
-            ['latitude' => 30.0, 'longitude' => 20.0, 'name' => 'Origin', 'scheduled_arrival' => '08:00'],
-            ['latitude' => 10.0, 'longitude' => 40.0, 'name' => 'Destination', 'scheduled_arrival' => '10:00'],
-        ])
+        ->set('stops', trackingPositionStops(midRoute: true))
         ->call('calculateCurrentPosition')
         ->assertSet('currentLatitude', 20.0)
         ->assertSet('currentLongitude', 30.0)
