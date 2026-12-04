@@ -26,6 +26,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property-read User|null $assignedTo
  * @property-read \Illuminate\Database\Eloquent\Collection<int, BookingSupportCaseMessage> $messages
  * @property-read \Illuminate\Database\Eloquent\Collection<int, BookingSupportCaseStatusLog> $statusLogs
+ * @property-read \Illuminate\Database\Eloquent\Collection<int, BookingSupportCaseAssignmentLog> $assignmentLogs
  */
 class BookingSupportCase extends BaseModel
 {
