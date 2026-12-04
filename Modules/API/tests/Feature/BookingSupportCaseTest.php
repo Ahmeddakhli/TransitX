@@ -330,6 +330,10 @@ it('assigns support cases only to authorized staff of the same operator and audi
         ->assertJsonPath('data.case.assigned_to.name', $assignee->name)
         ->assertJsonCount(1, 'data.case.assignment_history');
 
+    $foreign = tenantBookingFixture('support-assignment-foreign');
+    $foreignStaff = bookingSupportCounterStaff($foreign);
+    app()->instance('currentTenant', $fixture['tenant']);
+
     \Laravel\Sanctum\Sanctum::actingAs($assignee);
 
     $this->getJson('/api/v1/support-cases?assigned_to_me=1')
@@ -337,9 +341,6 @@ it('assigns support cases only to authorized staff of the same operator and audi
         ->assertJsonPath('data.cases.0.id', $case->id);
 
     \Laravel\Sanctum\Sanctum::actingAs($dispatcher);
-    $foreign = tenantBookingFixture('support-assignment-foreign');
-    $foreignStaff = bookingSupportCounterStaff($foreign);
-    app()->instance('currentTenant', $fixture['tenant']);
 
     $this->postJson("/api/v1/support-cases/{$case->id}/assignment", [
         'assigned_to_user_id' => $foreignStaff->id,
