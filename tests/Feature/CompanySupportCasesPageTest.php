@@ -50,8 +50,8 @@ it('provides a tenant-scoped operator support queue with passenger-visible repli
     ]);
 
     $staff = companySupportStaff($fixture);
-    Filament::setTenant($fixture['tenant']);
     $this->actingAs($staff);
+    Filament::setTenant($fixture['tenant']);
 
     Livewire::test(CompanySupportCases::class)
         ->assertSee('Operator support queue entry')
@@ -85,8 +85,8 @@ it('does not allow the operator support page to expose another tenant cases', fu
 
     $foreign = tenantBookingFixture('company-support-foreign');
     $foreignStaff = companySupportStaff($foreign);
-    Filament::setTenant($foreign['tenant']);
     $this->actingAs($foreignStaff);
+    Filament::setTenant($foreign['tenant']);
 
     Livewire::test(CompanySupportCases::class)
         ->assertDontSee('Owner tenant only');
@@ -116,8 +116,8 @@ it('assigns operator support cases only to staff in the active tenant', function
         'branch' => $foreign['branch'],
     ]);
 
-    Filament::setTenant($fixture['tenant']);
     $this->actingAs($staff);
+    Filament::setTenant($fixture['tenant']);
 
     Livewire::test(CompanySupportCases::class)
         ->set('assignedToUserId', $foreignStaff->id)
