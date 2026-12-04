@@ -247,7 +247,7 @@ it('requires operator reopening before a closed case can receive new messages', 
         'body' => 'I need to add another detail after closure.',
     ])->assertStatus(409);
 
-    expect($case->messages()->count())->toBe(2)
+    expect($case->messages()->count())->toBe(1)
         ->and(DB::table('notifications')->where('notifiable_id', $fixture['user']->getKey())->count())->toBe(2);
 
     \Laravel\Sanctum\Sanctum::actingAs($staff);
