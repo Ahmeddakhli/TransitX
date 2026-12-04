@@ -302,13 +302,18 @@ class BookingSupportCaseController extends Controller
             'reason' => ['required', 'string', 'min:3', 'max:1000'],
         ]);
 
-        $updated = DB::transaction(function () use ($case, $user, $validated): BookingSupportCase {
-            $locked = BookingSupportCase::query()->whereKey($case->getKey())->lockForUpdate()->firstOrFail();
+        /** @var array{0: BookingSupportCase, 1: string|null} $transactionResult */
+        $transactionResult = DB::transaction(function () use ($case, $user, $validated): array {
+            $locked = BookingSupportCase::query()
+                ->where('tenant_id', $case->tenant_id)
+                ->whereKey($case->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
             $next = $validated['status'];
             $current = $locked->status;
 
             if ($next === $current) {
-                return $locked;
+                return [$locked, null];
             }
 
             $allowed = [
@@ -326,7 +331,7 @@ class BookingSupportCaseController extends Controller
                 abort(409, "Support case cannot transition from {$current} to {$next}.");
             }
 
-            BookingSupportCaseStatusLog::query()->create([
+            $statusLog = BookingSupportCaseStatusLog::query()->create([
                 'tenant_id' => $locked->tenant_id,
                 'support_case_id' => $locked->getKey(),
                 'actor_user_id' => $user->getKey(),
@@ -338,11 +343,17 @@ class BookingSupportCaseController extends Controller
 
             $locked->status = $next;
             $locked->save();
-
             $locked->refresh();
 
-            return $locked;
+            return [$locked, (string) $statusLog->getKey()];
         });
+
+        [$updated, $statusLogId] = $transactionResult;
+
+        if ($statusLogId !== null) {
+            app(\\Modules\\Notifications\\Services\\SupportCaseNotificationService::class)
+                ->notifyPassenger($updated, $statusLogId, 'status');
+        }
 
         return $this->respondSuccess([
             'case' => $this->presentCase($updated, true),
