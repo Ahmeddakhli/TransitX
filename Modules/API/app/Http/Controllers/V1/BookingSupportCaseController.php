@@ -133,7 +133,7 @@ class BookingSupportCaseController extends Controller
             ->with('booking:id,reference_number,status')
             ->when($filters['status'] ?? null, fn (Builder $query, string $status): Builder => $query->where('status', $status))
             ->when($filters['category'] ?? null, fn (Builder $query, string $category): Builder => $query->where('category', $category))
-            ->when(($filters['assigned_to_me'] ?? false) === true, fn (Builder $query): Builder => $query->where('assigned_to_user_id', $user->getKey()))
+            ->when(filter_var($filters['assigned_to_me'] ?? false, FILTER_VALIDATE_BOOLEAN), fn (Builder $query): Builder => $query->where('assigned_to_user_id', $user->getKey()))
             ->latest('created_at')
             ->paginate(20);
 
