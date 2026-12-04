@@ -9,9 +9,9 @@ function runBoardingRaceProcess(bool $cancelAware, string $scriptName): never
 {
     require_once __DIR__ . '/../../vendor/autoload.php';
 
-    /** @var IlluminateFoundationApplication $app */
+    /** @var \Illuminate\Foundation\Application $app */
     $app = require __DIR__ . '/../../bootstrap/app.php';
-    $app->make(IlluminateContractsConsoleKernel::class)->bootstrap();
+    $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
     global $argv;
     [, $tripId, $qrCode, $driverUserId] = array_pad($argv, 4, null);
@@ -21,10 +21,10 @@ function runBoardingRaceProcess(bool $cancelAware, string $scriptName): never
         exit(2);
     }
 
-    $trip = ModulesOperationsModelsTrip::query()->withoutGlobalScopes()->findOrFail($tripId);
-    $tenant = ModulesOrganizationModelsTenant::query()->findOrFail($trip->tenant_id);
+    $trip = \Modules\Operations\Models\Trip::query()->withoutGlobalScopes()->findOrFail($tripId);
+    $tenant = \Modules\Organization\Models\Tenant::query()->findOrFail($trip->tenant_id);
     app()->instance('currentTenant', $tenant);
-    $actor = AppModelsUser::query()->findOrFail($driverUserId);
+    $actor = \App\Models\User::query()->findOrFail($driverUserId);
 
     $startAt = (float) (getenv('RACE_START_AT') ?: microtime(true));
     $now = microtime(true);
@@ -34,7 +34,7 @@ function runBoardingRaceProcess(bool $cancelAware, string $scriptName): never
     }
 
     try {
-        $result = app(ModulesBookingActionsScanBoardingPassAction::class)->execute(
+        $result = app(\Modules\Booking\Actions\ScanBoardingPassAction::class)->execute(
             tripId: $tripId,
             code: $qrCode,
             cashCollected: true,
@@ -43,7 +43,7 @@ function runBoardingRaceProcess(bool $cancelAware, string $scriptName): never
 
         $outcome = $result['outcome'];
 
-        if ($outcome === ModulesBookingActionsScanBoardingPassAction::BOARDED) {
+        if ($outcome === \Modules\Booking\Actions\ScanBoardingPassAction::BOARDED) {
             fwrite(STDOUT, "BOARDED\n");
             exit(0);
         }
@@ -53,14 +53,14 @@ function runBoardingRaceProcess(bool $cancelAware, string $scriptName): never
             exit(0);
         }
 
-        if (! $cancelAware && $outcome === ModulesBookingActionsScanBoardingPassAction::ALREADY_BOARDED) {
+        if (! $cancelAware && $outcome === \Modules\Booking\Actions\ScanBoardingPassAction::ALREADY_BOARDED) {
             fwrite(STDOUT, "REPLAY\n");
             exit(0);
         }
 
         fwrite(STDOUT, 'ERROR unexpected outcome: ' . $outcome . "\n");
         exit(2);
-    } catch (Throwable $exception) {
+    } catch (\Throwable $exception) {
         fwrite(STDOUT, 'ERROR ' . $exception::class . ': ' . $exception->getMessage() . "\n");
         exit(2);
     }
