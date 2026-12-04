@@ -121,8 +121,17 @@ class BookingSupportCaseController extends Controller
 
         abort_unless($this->isOperatorStaff($user, (string) $tenant->getKey()), 403);
 
+        $filters = $request->validate([
+            'status' => ['sometimes', 'string', 'in:open,triaged,awaiting_operator,awaiting_passenger,escalated,resolved,closed,disputed'],
+            'category' => ['sometimes', 'string', 'in:'.implode(',', self::CATEGORIES)],
+            'assigned_to_me' => ['sometimes', 'boolean'],
+        ]);
+
         $cases = BookingSupportCase::query()
             ->with('booking:id,reference_number,status')
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status): Builder => $query->where('status', $status))
+            ->when($filters['category'] ?? null, fn (Builder $query, string $category): Builder => $query->where('category', $category))
+            ->when(($filters['assigned_to_me'] ?? false) === true, fn (Builder $query): Builder => $query->where('assigned_to_user_id', $user->getKey()))
             ->latest('created_at')
             ->paginate(20);
 
