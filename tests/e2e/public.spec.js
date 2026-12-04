@@ -152,6 +152,12 @@ test.describe('unauthorised access', () => {
         await expect(page).toHaveURL(/login/);
     });
 
+    test('sends an anonymous passenger away from booking support', async ({ page }) => {
+        await page.goto('/ar/my-trips/00000000-0000-0000-0000-000000000000/support');
+
+        await expect(page).toHaveURL(/login/);
+    });
+
     test('refuses the driver live console to an anonymous visitor', async ({ page }) => {
         // This page renders the passenger manifest, including phone numbers.
         // It was reachable without signing in.
