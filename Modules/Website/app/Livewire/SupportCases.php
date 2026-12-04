@@ -152,6 +152,38 @@ class SupportCases extends Component
         $this->message = __('Your reply was sent.');
     }
 
+
+    public function categoryLabel(string $category): string
+    {
+        return match ($category) {
+            'trip_cancellation' => __('Trip cancellation'),
+            'operator_no_show' => __('Operator no show'),
+            'overbooking' => __('Overbooking'),
+            'ticket_qr' => __('Ticket QR'),
+            'payment' => __('Payment'),
+            'refund' => __('Refund'),
+            'accessibility' => __('Accessibility'),
+            'safety' => __('Safety'),
+            'other' => __('Other'),
+            default => $category,
+        };
+    }
+
+    public function statusLabel(string $status): string
+    {
+        return match ($status) {
+            'open' => __('Open'),
+            'triaged' => __('Triaged'),
+            'awaiting_operator' => __('Awaiting Operator'),
+            'awaiting_passenger' => __('Awaiting Passenger'),
+            'escalated' => __('Escalated'),
+            'resolved' => __('Resolved'),
+            'closed' => __('Closed'),
+            'disputed' => __('Disputed'),
+            default => $status,
+        };
+    }
+
     private function passengerBooking(): Booking
     {
         $user = Auth::user();
