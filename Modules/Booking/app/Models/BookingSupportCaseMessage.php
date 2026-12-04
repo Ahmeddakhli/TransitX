@@ -6,6 +6,7 @@ namespace Modules\Booking\Models;
 
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 
 /**
