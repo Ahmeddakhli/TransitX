@@ -312,3 +312,37 @@ it('keeps support conversation messages append-only', function (): void {
     expect(fn () => $message->delete())
         ->toThrow(\LogicException::class, 'append-only');
 });
+
+it('assigns support cases only to authorized staff of the same operator and audits changes', function (): void {
+    $fixture = tenantBookingFixture('support-assignment');
+    $booking = bookFixtureSeat($fixture);
+    $case = createBookingSupportCaseFixture($fixture, $booking);
+    $dispatcher = bookingSupportCounterStaff($fixture);
+    $assignee = bookingSupportCounterStaff($fixture);
+
+    \\Laravel\\Sanctum\\Sanctum::actingAs($dispatcher);
+
+    $this->postJson("/api/v1/support-cases/{$case->id}/assignment", [
+        'assigned_to_user_id' => $assignee->id,
+        'reason' => 'Assigning the refund case to the operator support owner.',
+    ])->assertOk()
+        ->assertJsonPath('data.case.assigned_to_user_id', $assignee->id)
+        ->assertJsonCount(1, 'data.case.assignment_history');
+
+    $foreign = tenantBookingFixture('support-assignment-foreign');
+    $foreignStaff = bookingSupportCounterStaff($foreign);
+
+    $this->postJson("/api/v1/support-cases/{$case->id}/assignment", [
+        'assigned_to_user_id' => $foreignStaff->id,
+    ])->assertUnprocessable();
+
+    $this->postJson("/api/v1/support-cases/{$case->id}/assignment", [
+        'assigned_to_user_id' => null,
+        'reason' => 'Case returned to the unassigned queue.',
+    ])->assertOk()
+        ->assertJsonPath('data.case.assigned_to_user_id', null)
+        ->assertJsonCount(2, 'data.case.assignment_history');
+
+    expect(\\Illuminate\\Support\\Facades\\DB::table('booking_support_case_assignment_logs')
+        ->where('support_case_id', $case->id)->count())->toBe(2);
+});
