@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace Modules\Notifications\Notifications;
 
-use Modules\Notifications\Enums\NotificationPriority;
-
-class OperatorBookingDecisionNotification extends TransitXNotification
+class OperatorBookingDecisionNotification extends BookingLinkedNotification
 {
     public function __construct(
-        public string $bookingId,
-        public string $referenceNumber,
+        string $bookingId,
+        string $referenceNumber,
         public string $decision,
         public ?string $reason,
-        public string $tenant,
+        string $tenant,
     ) {
-        parent::__construct();
+        parent::__construct(
+            $bookingId,
+            $referenceNumber,
+            $tenant,
+            'heroicon-o-ticket',
+            'Find Ticket',
+        );
     }
 
     public function title(mixed $notifiable): string
@@ -40,39 +44,6 @@ class OperatorBookingDecisionNotification extends TransitXNotification
         }
 
         return $message;
-    }
-
-    public function priority(): NotificationPriority
-    {
-        return NotificationPriority::High;
-    }
-
-    public function subjectId(): ?string
-    {
-        return $this->bookingId;
-    }
-
-    public function tenantId(): ?string
-    {
-        return $this->tenant;
-    }
-
-    public function icon(): string
-    {
-        return 'heroicon-o-ticket';
-    }
-
-    public function actionUrl(mixed $notifiable): ?string
-    {
-        return route('website.ticket.lookup', [
-            'locale' => app()->getLocale(),
-            'reference' => $this->referenceNumber,
-        ]);
-    }
-
-    public function actionLabel(mixed $notifiable): ?string
-    {
-        return __('Find Ticket');
     }
 
     /**
