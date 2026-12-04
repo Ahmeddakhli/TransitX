@@ -5,55 +5,9 @@ declare(strict_types=1);
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use Modules\Booking\Actions\CancelBookingAction;
-use Modules\Booking\Actions\CreateBookingAction;
-use Modules\Booking\Enums\BookingStatus;
-use Modules\Booking\Models\Booking;
-use Modules\Identity\Enums\RoleName;
 use Modules\Notifications\Notifications\OperatorRefundRequestedNotification;
 use Modules\Notifications\Notifications\PassengerOperatorRefundDecisionNotification;
 use Modules\Notifications\Notifications\PassengerOperatorRefundRequestedNotification;
-use Modules\Organization\Models\Employee;
-
-function refundNotificationCounterStaff(array $fixture): User
-{
-    $staff = User::factory()->create(['locale' => 'en']);
-
-    Employee::query()->create([
-        'tenant_id' => $fixture['tenant']->id,
-        'branch_id' => $fixture['branch']->id,
-        'user_id' => $staff->id,
-        'title' => 'Dispatcher',
-    ]);
-
-    setPermissionsTeamId($fixture['tenant']->id);
-    $staff->assignRole(RoleName::Dispatcher->value);
-
-    return $staff;
-}
-
-function paidOperatorCashBookingForRefundNotification(array $fixture): Booking
-{
-    $trip = $fixture['trip'];
-    $booking = app(CreateBookingAction::class)->execute(
-        tripId: $trip->id,
-        passengerId: $fixture['passenger']->id,
-        seatId: $fixture['seat']->id,
-        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
-        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
-        fromStopSequence: 1,
-        toStopSequence: 2,
-        paymentMethod: 'operator_cash',
-    );
-
-    $booking->operator_confirmation_status = 'accepted';
-    $booking->payment_collection_status = 'paid';
-    $booking->paid_amount = $booking->total_amount;
-    $booking->transitionStatus(BookingStatus::Confirmed);
-    $booking->save();
-
-    return $booking->fresh();
-}
 
 /**
  * @return array<int, array<string, mixed>>
@@ -70,8 +24,8 @@ function refundNotificationPayloads(User $user): array
 
 it('notifies the passenger and only the owning operator counter staff when a cash refund is requested', function (): void {
     $fixture = tenantBookingFixture('refundnotice');
-    $booking = paidOperatorCashBookingForRefundNotification($fixture);
-    $counterStaff = refundNotificationCounterStaff($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture);
+    $counterStaff = operatorCounterStaffFixture($fixture, englishLocale: true);
 
     $other = tenantBookingFixture('refundnoticeforeign');
     $foreignCounterStaff = refundNotificationCounterStaff($other);
@@ -90,10 +44,7 @@ it('notifies the passenger and only the owning operator counter staff when a cas
     // Restore the booking's operator before exercising tenant-scoped actions.
     app()->instance('currentTenant', $fixture['tenant']);
 
-    app(CancelBookingAction::class)->execute(
-        bookingId: $booking->id,
-        reason: 'Passenger cancellation before departure.',
-    );
+    requestOperatorCashRefundFixture($fixture, $booking, 'Passenger cancellation before departure.');
 
     $passengerNotifications = refundNotificationPayloads($fixture['user']);
     $operatorNotifications = refundNotificationPayloads($counterStaff);
@@ -125,15 +76,12 @@ it('notifies the passenger and only the owning operator counter staff when a cas
 
 it('notifies the passenger after an operator reports or disputes a cash refund', function (): void {
     $fixture = tenantBookingFixture('refunddecisionnotice');
-    $booking = paidOperatorCashBookingForRefundNotification($fixture);
-    $staff = refundNotificationCounterStaff($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture);
+    $staff = operatorCounterStaffFixture($fixture, englishLocale: true);
 
     app()->instance('currentTenant', $fixture['tenant']);
 
-    app(CancelBookingAction::class)->execute(
-        bookingId: $booking->id,
-        reason: 'Passenger cancellation before departure.',
-    );
+    requestOperatorCashRefundFixture($fixture, $booking, 'Passenger cancellation before departure.');
 
     Sanctum::actingAs($staff);
 
@@ -164,15 +112,12 @@ it('notifies the passenger after an operator reports or disputes a cash refund',
 
 it('notifies the passenger when the operator disputes a cash refund', function (): void {
     $fixture = tenantBookingFixture('refunddisputenotice');
-    $booking = paidOperatorCashBookingForRefundNotification($fixture);
-    $staff = refundNotificationCounterStaff($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture);
+    $staff = operatorCounterStaffFixture($fixture, englishLocale: true);
 
     app()->instance('currentTenant', $fixture['tenant']);
 
-    app(CancelBookingAction::class)->execute(
-        bookingId: $booking->id,
-        reason: 'Passenger cancellation before departure.',
-    );
+    requestOperatorCashRefundFixture($fixture, $booking, 'Passenger cancellation before departure.');
 
     Sanctum::actingAs($staff);
 
