@@ -214,6 +214,22 @@ class SupportCases extends Page
         $this->loadSelectedCaseDefaults();
     }
 
+
+    public function statusLabel(string $status): string
+    {
+        return match ($status) {
+            'open' => __('Open'),
+            'triaged' => __('Triaged'),
+            'awaiting_operator' => __('Awaiting Operator'),
+            'awaiting_passenger' => __('Awaiting Passenger'),
+            'escalated' => __('Escalated'),
+            'resolved' => __('Resolved'),
+            'closed' => __('Closed'),
+            'disputed' => __('Disputed'),
+            default => $status,
+        };
+    }
+
     /**
      * @return array<string, mixed>
      */
