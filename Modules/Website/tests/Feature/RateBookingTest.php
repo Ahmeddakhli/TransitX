@@ -2,6 +2,18 @@
 
 declare(strict_types=1);
 
+function completedRatingBookingFixture(string $slug): array
+{
+    $fixture = tenantBookingFixture($slug);
+    $booking = bookFixtureSeat($fixture);
+    $booking->update([
+        'status' => \Modules\Booking\Enums\BookingStatus::Completed,
+        'completed_at' => now(),
+    ]);
+
+    return ['fixture' => $fixture, 'booking' => $booking->fresh()];
+}
+
 it('redirects guests to the login page before loading a booking rating', function (): void {
     $fixture = tenantBookingFixture('rate-booking-guest');
     $booking = bookFixtureSeat($fixture);
