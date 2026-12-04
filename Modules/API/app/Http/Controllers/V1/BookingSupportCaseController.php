@@ -15,6 +15,7 @@ use Modules\Booking\Models\BookingSupportCase;
 use Modules\Booking\Models\BookingSupportCaseMessage;
 use Modules\Booking\Models\BookingSupportCaseStatusLog;
 use Modules\Identity\Enums\RoleName;
+use Spatie\Permission\PermissionRegistrar;
 
 class BookingSupportCaseController extends Controller
 {
@@ -404,7 +405,7 @@ class BookingSupportCaseController extends Controller
             ->where('tenant_id', $tenantId)
             ->exists();
 
-        $registrar = app(\\Spatie\\Permission\\PermissionRegistrar::class);
+        $registrar = app(PermissionRegistrar::class);
         $previousTeamId = $registrar->getPermissionsTeamId();
 
         try {
