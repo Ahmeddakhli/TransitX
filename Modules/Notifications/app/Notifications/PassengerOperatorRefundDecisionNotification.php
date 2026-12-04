@@ -5,19 +5,24 @@ declare(strict_types=1);
 namespace Modules\Notifications\Notifications;
 
 use App\Support\Money;
-use Modules\Notifications\Enums\NotificationPriority;
 
-class PassengerOperatorRefundDecisionNotification extends TransitXNotification
+class PassengerOperatorRefundDecisionNotification extends BookingLinkedNotification
 {
     public function __construct(
-        public string $bookingId,
-        public string $referenceNumber,
+        string $bookingId,
+        string $referenceNumber,
         public int $amount,
         public string $currency,
         public string $decision,
-        public string $tenant,
+        string $tenant,
     ) {
-        parent::__construct();
+        parent::__construct(
+            $bookingId,
+            $referenceNumber,
+            $tenant,
+            'heroicon-o-arrow-uturn-left',
+            'Track refund',
+        );
     }
 
     public function title(mixed $notifiable): string
@@ -39,39 +44,6 @@ class PassengerOperatorRefundDecisionNotification extends TransitXNotification
         return __('The operator disputed the refund request for booking :ref. Contact support so the request can be reviewed.', [
             'ref' => $this->referenceNumber,
         ]);
-    }
-
-    public function priority(): NotificationPriority
-    {
-        return NotificationPriority::High;
-    }
-
-    public function subjectId(): ?string
-    {
-        return $this->bookingId;
-    }
-
-    public function tenantId(): ?string
-    {
-        return $this->tenant;
-    }
-
-    public function icon(): string
-    {
-        return 'heroicon-o-arrow-uturn-left';
-    }
-
-    public function actionUrl(mixed $notifiable): ?string
-    {
-        return route('website.ticket.lookup', [
-            'locale' => app()->getLocale(),
-            'reference' => $this->referenceNumber,
-        ]);
-    }
-
-    public function actionLabel(mixed $notifiable): ?string
-    {
-        return __('Track refund');
     }
 
     public function meta(): array
