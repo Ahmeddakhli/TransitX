@@ -38,6 +38,8 @@ Route::middleware(['auth:sanctum', 'tenant.scope'])->group(function (): void {
         ->name('support-cases.messages.store');
     Route::post('/support-cases/{id}/status', [BookingSupportCaseController::class, 'updateStatus'])
         ->name('support-cases.status.update');
+    Route::post('/support-cases/{id}/assignment', [BookingSupportCaseController::class, 'assign'])
+        ->name('support-cases.assignment.update');
 });
 
 // Existing refund obligations must remain actionable even if the operator is suspended.
