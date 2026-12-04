@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\BookingSupportCase;
 use Modules\Booking\Models\BookingSupportCaseMessage;
+use Modules\Booking\Models\BookingSupportCaseAssignmentLog;
 use Modules\Booking\Models\BookingSupportCaseStatusLog;
 use Modules\Identity\Enums\RoleName;
 use Spatie\Permission\PermissionRegistrar;
@@ -237,8 +238,7 @@ class BookingSupportCaseController extends Controller
                 return $locked;
             }
 
-            DB::table('booking_support_case_assignment_logs')->insert([
-                'id' => (string) str()->uuid(),
+            BookingSupportCaseAssignmentLog::query()->create([
                 'tenant_id' => $locked->tenant_id,
                 'support_case_id' => $locked->getKey(),
                 'previous_assignee_user_id' => $previousAssigneeId,
