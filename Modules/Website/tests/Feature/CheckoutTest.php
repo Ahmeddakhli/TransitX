@@ -96,3 +96,38 @@ it('reports an empty or invalid coupon without changing the quoted fare', functi
     expect($component->instance()->netBeforeTax())->toBe(10_000)
         ->and($component->instance()->grandTotal())->toBeGreaterThanOrEqual(10_000);
 });
+
+it('books multiple selected seats as one group and releases every checkout hold', function (): void {
+    $fixture = tenantBookingFixture('checkout-group');
+    $secondSeatId = \Modules\Fleet\Models\Seat::query()
+        ->where('vehicle_id', $fixture['trip']->vehicle_id)
+        ->where('label', '1B')
+        ->value('id');
+
+    expect($secondSeatId)->not->toBeNull();
+
+    $query = checkoutQueryForFixture(
+        $fixture,
+        $fixture['seat']->id.','.$secondSeatId,
+    );
+
+    $component = Livewire::withQueryParams($query)
+        ->actingAs($fixture['user'])
+        ->test(Checkout::class, ['trip' => $fixture['trip']->id])
+        ->assertOk()
+        ->assertSet('fareAmount', 20_000);
+
+    expect(SeatHold::query()->where('trip_id', $fixture['trip']->id)->count())->toBe(2);
+
+    $component
+        ->set('firstName', 'Group')
+        ->set('lastName', 'Passenger')
+        ->set('email', '')
+        ->set('phone', '+201000001112')
+        ->call('submit')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    expect(Booking::query()->where('passenger_id', $fixture['passenger']->id)->count())->toBe(2)
+        ->and(SeatHold::query()->where('trip_id', $fixture['trip']->id)->count())->toBe(0);
+});
