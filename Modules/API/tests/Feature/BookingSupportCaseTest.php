@@ -339,6 +339,7 @@ it('assigns support cases only to authorized staff of the same operator and audi
     \Laravel\Sanctum\Sanctum::actingAs($dispatcher);
     $foreign = tenantBookingFixture('support-assignment-foreign');
     $foreignStaff = bookingSupportCounterStaff($foreign);
+    app()->instance('currentTenant', $fixture['tenant']);
 
     $this->postJson("/api/v1/support-cases/{$case->id}/assignment", [
         'assigned_to_user_id' => $foreignStaff->id,
