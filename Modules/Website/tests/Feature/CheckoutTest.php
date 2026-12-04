@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Livewire\Livewire;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\SeatHold;
+use Modules\Finance\Enums\CouponType;
+use Modules\Finance\Models\Coupon;
 use Modules\Website\Livewire\Checkout;
 
 function checkoutQueryForFixture(array $fixture, ?string $seatIds = null): array
@@ -18,6 +20,7 @@ function checkoutQueryForFixture(array $fixture, ?string $seatIds = null): array
         'from' => 1,
         'to' => 2,
         'seat' => $seatIds ?? (string) $fixture['seat']->id,
+        'genders' => (string) $fixture['seat']->id . ':male',
     ];
 }
 
@@ -173,6 +176,7 @@ it('books a valid return leg under the same round-trip reference', function (): 
         'r_from' => 1,
         'r_to' => 2,
         'r_seat' => $fixture['seat']->id,
+        'r_genders' => $fixture['seat']->id . ':female',
     ];
 
     $component = Livewire::withQueryParams($query)
@@ -201,4 +205,46 @@ it('books a valid return leg under the same round-trip reference', function (): 
     expect($bookings)->toHaveCount(2)
         ->and($bookings->pluck('group_reference')->unique())->toHaveCount(1)
         ->and(SeatHold::query()->whereIn('trip_id', [$fixture['trip']->id, $returnTrip->id])->count())->toBe(0);
+});
+
+it('redirects checkout when no valid seat identifier was selected', function (): void {
+    $fixture = tenantBookingFixture('checkout-empty-seat');
+    $query = checkoutQueryForFixture($fixture);
+    $query['seat'] = 'not-a-uuid';
+
+    Livewire::withQueryParams($query)
+        ->test(Checkout::class, ['trip' => $fixture['trip']->id])
+        ->assertRedirect();
+
+    expect(SeatHold::query()->where('trip_id', $fixture['trip']->id)->count())->toBe(0);
+});
+
+it('applies a valid fixed coupon to the quoted fare without redeeming it early', function (): void {
+    $fixture = tenantBookingFixture('checkout-valid-coupon');
+    Coupon::query()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'code' => 'SAVE1000',
+        'type' => CouponType::Fixed,
+        'value' => 1_000,
+        'max_uses' => 0,
+        'used_count' => 0,
+        'min_order_amount' => 0,
+        'max_discount' => 0,
+        'valid_from' => now()->subDay(),
+        'valid_until' => now()->addDay(),
+        'is_active' => true,
+    ]);
+
+    $component = Livewire::withQueryParams(checkoutQueryForFixture($fixture))
+        ->actingAs($fixture['user'])
+        ->test(Checkout::class, ['trip' => $fixture['trip']->id])
+        ->assertOk()
+        ->set('couponCode', 'SAVE1000')
+        ->call('applyCoupon')
+        ->assertSet('couponApplied', true)
+        ->assertSet('discountAmount', 1_000)
+        ->assertSet('couponMessage', __('Coupon applied.'));
+
+    expect($component->instance()->netBeforeTax())->toBe(9_000)
+        ->and(Coupon::query()->where('code', 'SAVE1000')->value('used_count'))->toBe(0);
 });
