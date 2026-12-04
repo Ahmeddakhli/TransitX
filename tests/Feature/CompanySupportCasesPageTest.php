@@ -123,7 +123,7 @@ it('assigns operator support cases only to staff in the active tenant', function
         ->set('assignedToUserId', $foreignStaff->id)
         ->set('assignmentReason', 'Cross-tenant assignment must not be allowed.')
         ->call('updateAssignment')
-        ->assertForbidden();
+        ->assertStatus(422);
 
     expect($case->fresh()->assigned_to_user_id)->toBeNull();
 });
