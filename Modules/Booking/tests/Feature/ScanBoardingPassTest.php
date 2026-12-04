@@ -43,18 +43,7 @@ function scan(array $fixture, string $code, bool $cash = false, ?User $actor = n
 
 function payLaterBooking(array $fixture): Booking
 {
-    $trip = $fixture['trip'];
-
-    return app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
-        tripId: $trip->id,
-        passengerId: $fixture['passenger']->id,
-        seatId: $fixture['seat']->id,
-        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
-        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
-        fromStopSequence: 1,
-        toStopSequence: 2,
-        paymentMethod: 'pay_later',
-    );
+    return createFixtureBookingForPaymentMethod($fixture, 'pay_later');
 }
 
 it('boards on the first scan and records the drop-off on the second', function (): void {
@@ -104,18 +93,7 @@ it('stops a pay-on-boarding passenger until the driver confirms the cash', funct
 
 it('does not let the driver bypass operator confirmation by collecting cash', function (): void {
     $fixture = tenantBookingFixture('opwait');
-    $trip = $fixture['trip'];
-
-    $booking = app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
-        tripId: $trip->id,
-        passengerId: $fixture['passenger']->id,
-        seatId: $fixture['seat']->id,
-        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
-        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
-        fromStopSequence: 1,
-        toStopSequence: 2,
-        paymentMethod: 'operator_cash',
-    );
+    $booking = createFixtureBookingForPaymentMethod($fixture, 'operator_cash');
 
     $result = scan($fixture, $booking->reference_number, cash: true);
 
@@ -127,22 +105,7 @@ it('does not let the driver bypass operator confirmation by collecting cash', fu
 
 it('collects operator cash only after acceptance and records one receipt before boarding', function (): void {
     $fixture = tenantBookingFixture('opcash');
-    $trip = $fixture['trip'];
-    $booking = app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
-        tripId: $trip->id,
-        passengerId: $fixture['passenger']->id,
-        seatId: $fixture['seat']->id,
-        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
-        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
-        fromStopSequence: 1,
-        toStopSequence: 2,
-        paymentMethod: 'operator_cash',
-    );
-
-    $booking->operator_confirmation_status = 'accepted';
-    $booking->transitionStatus(\Modules\Booking\Enums\BookingStatus::Confirmed);
-    $booking->payment_collection_status = 'due';
-    $booking->save();
+    $booking = confirmedOperatorCashBookingFixture($fixture, paid: false);
 
     $driverUser = User::query()->create([
         'name' => 'Assigned Cash Driver',
