@@ -329,6 +329,10 @@ it('assigns support cases only to authorized staff of the same operator and audi
         ->assertJsonPath('data.case.assigned_to_user_id', $assignee->id)
         ->assertJsonCount(1, 'data.case.assignment_history');
 
+    $this->getJson('/api/v1/support-cases?assigned_to_me=1')
+        ->assertOk()
+        ->assertJsonPath('data.cases.0.id', $case->id);
+
     $foreign = tenantBookingFixture('support-assignment-foreign');
     $foreignStaff = bookingSupportCounterStaff($foreign);
 
@@ -342,6 +346,10 @@ it('assigns support cases only to authorized staff of the same operator and audi
     ])->assertOk()
         ->assertJsonPath('data.case.assigned_to_user_id', null)
         ->assertJsonCount(2, 'data.case.assignment_history');
+
+    $this->getJson('/api/v1/support-cases?assigned_to_me=1')
+        ->assertOk()
+        ->assertJsonCount(0, 'data.cases');
 
     expect(\Illuminate\Support\Facades\DB::table('booking_support_case_assignment_logs')
         ->where('support_case_id', $case->id)->count())->toBe(2);
