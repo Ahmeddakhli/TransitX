@@ -63,12 +63,12 @@
                     <article wire:key="support-case-{{ $case->id }}" class="bg-surface rounded-lg shadow-md p-6">
                         <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
                             <div>
-                                <p class="text-xs text-text-muted">{{ __(ucwords(str_replace('_', ' ', $case->category))) }}</p>
+                                <p class="text-xs text-text-muted">{{ $this->categoryLabel($case->category) }}</p>
                                 <h3 class="font-semibold text-text">{{ $case->subject }}</h3>
                                 <p class="text-xs text-text-muted">{{ $case->created_at?->translatedFormat('d M Y, H:i') }}</p>
                             </div>
                             <span class="px-3 py-1 rounded-full text-xs font-medium bg-warning-soft text-warning-strong">
-                                {{ __(ucwords(str_replace('_', ' ', $case->status))) }}
+                                {{ $this->statusLabel($case->status) }}
                             </span>
                         </div>
 
