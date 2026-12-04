@@ -404,6 +404,15 @@ class BookingSupportCaseController extends Controller
             ->where('tenant_id', $tenantId)
             ->exists();
 
-        return $isEmployee && RoleName::isCounterStaff($user);
+        $registrar = app(\\Spatie\\Permission\\PermissionRegistrar::class);
+        $previousTeamId = $registrar->getPermissionsTeamId();
+
+        try {
+            $registrar->setPermissionsTeamId($tenantId);
+
+            return $isEmployee && RoleName::isCounterStaff($user);
+        } finally {
+            $registrar->setPermissionsTeamId($previousTeamId);
+        }
     }
 }
