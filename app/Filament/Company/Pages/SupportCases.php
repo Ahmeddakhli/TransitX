@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Booking\Models\BookingSupportCase;
 use Modules\Booking\Models\BookingSupportCaseAssignmentLog;
-use Modules\Booking\Models\BookingSupportCaseMessage;
 use Modules\Booking\Models\BookingSupportCaseStatusLog;
 use Modules\Identity\Enums\RoleName;
 use Modules\Organization\Models\Employee;
