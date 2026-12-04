@@ -307,8 +307,8 @@ it('keeps support conversation messages append-only', function (): void {
     $message = $case->messages()->firstOrFail();
 
     expect(fn () => $message->update(['body' => 'Tampered conversation history.']))
-        ->toThrow(\\LogicException::class, 'append-only');
+        ->toThrow(\LogicException::class, 'append-only');
 
     expect(fn () => $message->delete())
-        ->toThrow(\\LogicException::class, 'append-only');
+        ->toThrow(\LogicException::class, 'append-only');
 });
