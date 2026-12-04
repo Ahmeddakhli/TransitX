@@ -339,6 +339,7 @@ it('assigns support cases only to authorized staff of the same operator and audi
 
     $this->postJson("/api/v1/support-cases/{$case->id}/assignment", [
         'assigned_to_user_id' => $foreignStaff->id,
+        'reason' => 'Attempt to assign the case across operator boundaries.',
     ])->assertUnprocessable();
 
     $this->postJson("/api/v1/support-cases/{$case->id}/assignment", [
