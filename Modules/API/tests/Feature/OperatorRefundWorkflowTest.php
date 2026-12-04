@@ -11,28 +11,6 @@ use Modules\Booking\Enums\BookingStatus;
 use Modules\Identity\Enums\RoleName;
 use Modules\Organization\Models\Employee;
 
-function createPaidOperatorCashCancellation(array $fixture): \Modules\Booking\Models\Booking
-{
-    $trip = $fixture['trip'];
-    $booking = app(CreateBookingAction::class)->execute(
-        tripId: $trip->id,
-        passengerId: $fixture['passenger']->id,
-        seatId: $fixture['seat']->id,
-        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
-        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
-        fromStopSequence: 1,
-        toStopSequence: 2,
-        paymentMethod: 'operator_cash',
-    );
-
-    $booking->operator_confirmation_status = 'accepted';
-    $booking->payment_collection_status = 'paid';
-    $booking->paid_amount = $booking->total_amount;
-    $booking->transitionStatus(BookingStatus::Confirmed);
-
-    return $booking->fresh();
-}
-
 function operatorRefundCounterStaff(array $fixture): User
 {
     $staff = User::query()->create([
@@ -66,7 +44,7 @@ function requestOperatorCashRefund(array $fixture, \Modules\Booking\Models\Booki
 
 it('lets authorized operator staff record evidence for a physical cash refund', function (): void {
     $fixture = tenantBookingFixture('oprefundok');
-    $booking = createPaidOperatorCashCancellation($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture, paid: true);
     requestOperatorCashRefund($fixture, $booking);
     $staff = operatorRefundCounterStaff($fixture);
 
@@ -88,7 +66,7 @@ it('lets authorized operator staff record evidence for a physical cash refund', 
 
 it('requires evidence before an operator can confirm a refund', function (): void {
     $fixture = tenantBookingFixture('oprefundev');
-    $booking = createPaidOperatorCashCancellation($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture, paid: true);
     requestOperatorCashRefund($fixture, $booking);
     Sanctum::actingAs(operatorRefundCounterStaff($fixture));
 
@@ -102,7 +80,7 @@ it('requires evidence before an operator can confirm a refund', function (): voi
 
 it('does not allow passengers to confirm an operator refund', function (): void {
     $fixture = tenantBookingFixture('oprefundno');
-    $booking = createPaidOperatorCashCancellation($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture, paid: true);
     requestOperatorCashRefund($fixture, $booking);
 
     Sanctum::actingAs($fixture['user']);
@@ -119,7 +97,7 @@ it('does not allow passengers to confirm an operator refund', function (): void 
 
 it('keeps existing operator refund obligations actionable after the operator is suspended', function (): void {
     $fixture = tenantBookingFixture('oprefundsus');
-    $booking = createPaidOperatorCashCancellation($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture, paid: true);
     requestOperatorCashRefund($fixture, $booking);
     $staff = operatorRefundCounterStaff($fixture);
     $fixture['tenant']->update(['status' => \Modules\Organization\Enums\TenantStatus::Suspended]);
@@ -160,7 +138,7 @@ it('does not allow counter staff from another operator to respond to a refund', 
 
 it('records a reasoned operator dispute without claiming a refund was paid', function (): void {
     $fixture = tenantBookingFixture('oprefunddis');
-    $booking = createPaidOperatorCashCancellation($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture, paid: true);
     requestOperatorCashRefund($fixture, $booking);
     Sanctum::actingAs(operatorRefundCounterStaff($fixture));
 
@@ -178,7 +156,7 @@ it('records a reasoned operator dispute without claiming a refund was paid', fun
 
 it('treats an identical operator refund confirmation retry as idempotent', function (): void {
     $fixture = tenantBookingFixture('oprefundidem');
-    $booking = createPaidOperatorCashCancellation($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture, paid: true);
     requestOperatorCashRefund($fixture, $booking);
     Sanctum::actingAs(operatorRefundCounterStaff($fixture));
 
@@ -198,7 +176,7 @@ it('treats an identical operator refund confirmation retry as idempotent', funct
 
 it('treats an identical operator refund dispute retry as idempotent', function (): void {
     $fixture = tenantBookingFixture('oprefdisi');
-    $booking = createPaidOperatorCashCancellation($fixture);
+    $booking = confirmedOperatorCashBookingFixture($fixture, paid: true);
     requestOperatorCashRefund($fixture, $booking);
     Sanctum::actingAs(operatorRefundCounterStaff($fixture));
 
