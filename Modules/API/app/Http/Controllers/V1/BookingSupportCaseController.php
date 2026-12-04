@@ -106,6 +106,9 @@ class BookingSupportCaseController extends Controller
             return $case;
         });
 
+        app(\Modules\Notifications\Services\SupportCaseNotificationService::class)
+            ->notifyOperatorStaff($case, (string) $case->getKey(), 'opened');
+
         return $this->respondCreated([
             'case' => $this->presentCase($case, false),
         ], 'Support case opened.');
@@ -185,7 +188,7 @@ class BookingSupportCaseController extends Controller
             abort(403, 'Passengers cannot create operator-only messages.');
         }
 
-        $message = DB::transaction(function () use ($case, $user, $validated): BookingSupportCaseMessage {
+        $result = DB::transaction(function () use ($case, $user, $validated): array {
             $locked = BookingSupportCase::query()
                 ->where('tenant_id', $case->tenant_id)
                 ->whereKey($case->getKey())
@@ -199,13 +202,27 @@ class BookingSupportCaseController extends Controller
             $operator = $this->isOperatorStaff($user, $locked->tenant_id);
             $this->assertCaseParticipant($locked, $user, $operator);
 
-            return $locked->messages()->create([
+            $message = $locked->messages()->create([
                 'tenant_id' => $locked->tenant_id,
                 'author_user_id' => $user->getKey(),
                 'audience' => $operator ? ($validated['audience'] ?? 'operator') : 'passenger',
                 'body' => $validated['body'],
             ]);
+
+            return ['message' => $message, 'operator' => $operator];
         });
+
+        /** @var BookingSupportCaseMessage $message */
+        $message = $result['message'];
+        $notifications = app(\Modules\Notifications\Services\SupportCaseNotificationService::class);
+
+        if ($result['operator']) {
+            if ($message->audience === 'operator') {
+                $notifications->notifyPassenger($case, (string) $message->getKey(), 'operator_reply');
+            }
+        } else {
+            $notifications->notifyOperatorStaff($case, (string) $message->getKey(), 'passenger_reply');
+        }
 
         return $this->respondCreated([
             'message' => [
