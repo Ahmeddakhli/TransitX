@@ -1023,8 +1023,5 @@
     "Support reply sent.": "تم إرسال الرد إلى المسافر.",
     "Support case status updated.": "تم تحديث حالة طلب الدعم.",
     "Support case assignment updated.": "تم تحديث تعيين طلب الدعم.",
-    "The assignee must be authorized staff of this operator.": "يجب أن يكون الشخص المعيّن من موظفي شركة النقل المصرح لهم.",
-    "Trip Cancellation": "إلغاء الرحلة",
-    "Operator No Show": "عدم حضور الشركة",
-    "Ticket Qr": "رمز التذكرة"
+    "The assignee must be authorized staff of this operator.": "يجب أن يكون الشخص المعيّن من موظفي شركة النقل المصرح لهم."
 }
