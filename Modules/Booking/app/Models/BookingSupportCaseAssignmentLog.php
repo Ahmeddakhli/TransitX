@@ -17,6 +17,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string $tenant_id
  * @property string $support_case_id
  * @property string|null $previous_assignee_user_id
+ * @property-read User|null $previousAssignee
  * @property-read User|null $assignedTo
  * @property-read User|null $assignedBy
  * @property string|null $assigned_to_user_id
@@ -49,6 +50,14 @@ class BookingSupportCaseAssignmentLog extends BaseModel
         static::deleting(static function (): never {
             throw new LogicException('Booking support case assignment history is append-only.');
         });
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function previousAssignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'previous_assignee_user_id');
     }
 
     /**
