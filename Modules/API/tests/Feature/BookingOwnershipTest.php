@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\Passenger;
@@ -327,7 +328,7 @@ it('does not expose inactive intermediate stations in the public API seat map', 
 });
 
 it('shows the passenger a limited operator refund status without internal evidence', function (): void {
-    \Illuminate\\Support\\Facades\\DB::table('booking_operator_refunds')->insert([
+    DB::table('booking_operator_refunds')->insert([
         'id' => (string) str()->uuid(),
         'booking_id' => $this->booking->id,
         'tenant_id' => $this->tenant->id,
