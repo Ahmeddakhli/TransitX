@@ -31,14 +31,14 @@ it('notifies the passenger and only the owning operator counter staff when a cas
     $foreignCounterStaff = operatorCounterStaffFixture($other, englishLocale: true);
 
     $accountant = User::factory()->create(['locale' => 'en']);
-    Employee::query()->create([
+    \Modules\Organization\Models\Employee::query()->create([
         'tenant_id' => $fixture['tenant']->id,
         'branch_id' => $fixture['branch']->id,
         'user_id' => $accountant->id,
         'title' => 'Accountant',
     ]);
     setPermissionsTeamId($fixture['tenant']->id);
-    $accountant->assignRole(RoleName::Accountant->value);
+    $accountant->assignRole(\Modules\Identity\Enums\RoleName::Accountant->value);
 
     // Provisioning the second fixture changes the ambient tenant context.
     // Restore the booking's operator before exercising tenant-scoped actions.
