@@ -65,6 +65,7 @@ it('returns malformed checkout stop parameters to seat selection without creatin
 });
 
 it('reports an empty or invalid coupon without changing the quoted fare', function (): void {
+    app()->setLocale('en');
     $fixture = tenantBookingFixture('checkout-coupon');
     $component = Livewire::withQueryParams(checkoutQueryForFixture($fixture))
         ->actingAs($fixture['user'])
