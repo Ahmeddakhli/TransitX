@@ -13,7 +13,7 @@ use Modules\Fleet\Models\Seat;
 
 
 /**
- * @return array{booking: \\Modules\\Booking\\Models\\Booking, payment: Payment}
+ * @return array{booking: \Modules\Booking\Models\Booking, payment: Payment}
  */
 function confirmedCardBookingWithPayment(array $fixture): array
 {
@@ -295,7 +295,7 @@ it('keeps a provider refund pending until the provider confirms settlement', fun
     $pendingPayment = clone $pair['payment'];
     $pendingPayment->status = PaymentStatus::RefundPending;
 
-    $refundAction = \\Mockery::mock(RefundPaymentAction::class);
+    $refundAction = \Mockery::mock(RefundPaymentAction::class);
     $refundAction->shouldReceive('execute')
         ->once()
         ->withArgs(fn (string $paymentId, int $amount, ?string $reason, ?string $key): bool =>
@@ -323,7 +323,7 @@ it('records a partial provider refund without marking the booking fully refunded
     $partialPayment->status = PaymentStatus::PartiallyRefunded;
     $partialPayment->refunded_amount = intdiv($pair['booking']->total_amount, 2);
 
-    $refundAction = \\Mockery::mock(RefundPaymentAction::class);
+    $refundAction = \Mockery::mock(RefundPaymentAction::class);
     $refundAction->shouldReceive('execute')->once()->andReturn($partialPayment);
     app()->instance(RefundPaymentAction::class, $refundAction);
 
@@ -341,7 +341,7 @@ it('records a fully settled provider refund as refunded', function (): void {
     $refundedPayment->status = PaymentStatus::Refunded;
     $refundedPayment->refunded_amount = $pair['booking']->total_amount;
 
-    $refundAction = \\Mockery::mock(RefundPaymentAction::class);
+    $refundAction = \Mockery::mock(RefundPaymentAction::class);
     $refundAction->shouldReceive('execute')->once()->andReturn($refundedPayment);
     app()->instance(RefundPaymentAction::class, $refundAction);
 
@@ -356,8 +356,8 @@ it('keeps the cancellation and records a retryable failure when the provider ref
     $fixture = tenantBookingFixture('card-refund-exception');
     $pair = confirmedCardBookingWithPayment($fixture);
 
-    $refundAction = \\Mockery::mock(RefundPaymentAction::class);
-    $refundAction->shouldReceive('execute')->once()->andThrow(new \\RuntimeException('Provider timeout.'));
+    $refundAction = \Mockery::mock(RefundPaymentAction::class);
+    $refundAction->shouldReceive('execute')->once()->andThrow(new \RuntimeException('Provider timeout.'));
     app()->instance(RefundPaymentAction::class, $refundAction);
 
     $cancelled = app(CancelBookingAction::class)->execute($pair['booking']->id, 'Provider timeout test.');
