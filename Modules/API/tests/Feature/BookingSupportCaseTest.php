@@ -353,4 +353,14 @@ it('assigns support cases only to authorized staff of the same operator and audi
 
     expect(\Illuminate\Support\Facades\DB::table('booking_support_case_assignment_logs')
         ->where('support_case_id', $case->id)->count())->toBe(2);
+
+    $assignmentLog = \Modules\Booking\Models\BookingSupportCaseAssignmentLog::query()
+        ->where('support_case_id', $case->id)
+        ->firstOrFail();
+
+    expect(fn () => $assignmentLog->update(['reason' => 'Tampered assignment history.']))
+        ->toThrow(\LogicException::class, 'append-only');
+
+    expect(fn () => $assignmentLog->delete())
+        ->toThrow(\LogicException::class, 'append-only');
 });
