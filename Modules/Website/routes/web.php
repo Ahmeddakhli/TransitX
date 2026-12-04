@@ -18,6 +18,7 @@ Route::group(['prefix' => '{locale?}', 'middleware' => ['set.locale'], 'where' =
         Route::get('/wallet', \Modules\Website\Livewire\Wallet::class)->name('website.wallet');
         Route::get('/my-trips', \Modules\Website\Livewire\BookingHistory::class)->name('website.booking.history');
         Route::get('/my-trips/{bookingId}/rate', \Modules\Website\Livewire\RateBooking::class)->name('website.booking.rate');
+        Route::get('/my-trips/{bookingId}/support', \Modules\Website\Livewire\SupportCases::class)->name('website.booking.support');
         Route::get('/loyalty', \Modules\Website\Livewire\Loyalty::class)->name('website.loyalty');
         // The in-app notification centre. Until now nothing persisted a
         // notification, so there was nowhere for this to point.
