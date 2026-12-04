@@ -106,20 +106,27 @@ class SupportCases extends Page
         ]);
 
         $user = $this->operatorUser();
-        DB::transaction(function () use ($user, $validated): void {
+        [$case, $message] = DB::transaction(function () use ($user, $validated): array {
             $case = $this->selectedCaseForUpdate();
 
             if ($case->status === 'closed') {
                 abort(409, __('Closed support cases must be reopened before adding messages.'));
             }
 
-            $case->messages()->create([
+            $message = $case->messages()->create([
                 'tenant_id' => $case->tenant_id,
                 'author_user_id' => $user->getKey(),
                 'audience' => $validated['replyAudience'],
                 'body' => $validated['replyBody'],
             ]);
+
+            return [$case, $message];
         });
+
+        if ($message->audience === 'operator') {
+            app(\Modules\Notifications\Services\SupportCaseNotificationService::class)
+                ->notifyPassenger($case, (string) $message->getKey(), 'operator_reply');
+        }
 
         $this->replyBody = '';
         $this->notice = __('Support reply sent.');
@@ -133,7 +140,7 @@ class SupportCases extends Page
         ]);
 
         $user = $this->operatorUser();
-        DB::transaction(function () use ($user, $validated): void {
+        [$case, $statusLog] = DB::transaction(function () use ($user, $validated): array {
             $case = $this->selectedCaseForUpdate();
             $next = $validated['nextStatus'];
             $current = $case->status;
@@ -152,7 +159,7 @@ class SupportCases extends Page
                 abort(409, __('This support status transition is not allowed.'));
             }
 
-            BookingSupportCaseStatusLog::query()->create([
+            $statusLog = BookingSupportCaseStatusLog::query()->create([
                 'tenant_id' => $case->tenant_id,
                 'support_case_id' => $case->getKey(),
                 'actor_user_id' => $user->getKey(),
@@ -164,7 +171,12 @@ class SupportCases extends Page
 
             $case->status = $next;
             $case->save();
+
+            return [$case, $statusLog];
         });
+
+        app(\Modules\Notifications\Services\SupportCaseNotificationService::class)
+            ->notifyPassenger($case, (string) $statusLog->getKey(), 'status');
 
         $this->transitionReason = '';
         $this->nextStatus = '';
