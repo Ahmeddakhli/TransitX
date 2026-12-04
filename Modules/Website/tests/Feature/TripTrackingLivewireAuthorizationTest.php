@@ -62,4 +62,3 @@ it('blocks passengers from starting tracking simulation', function (): void {
 
     $component->call('startSimulation')->assertForbidden();
 });
-
