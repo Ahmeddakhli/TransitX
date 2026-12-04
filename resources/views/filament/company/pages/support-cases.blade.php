@@ -24,7 +24,7 @@
                                 <span class="shrink-0 rounded-full bg-warning-soft px-2 py-1 text-xs text-warning-strong">{{ __(ucwords(str_replace('_', ' ', $case->status))) }}</span>
                             </div>
                             <p class="mt-1 text-xs text-text-muted">
-                                {{ $case->booking?->reference_number }} · {{ __(ucwords(str_replace('_', ' ', $case->category))) }}
+                                {{ $case->booking?->reference_number }} · {{ __(match ($case->category) { 'trip_cancellation' => 'Trip cancellation', 'operator_no_show' => 'Operator no show', 'ticket_qr' => 'Ticket QR', default => ucfirst($case->category) }) }}
                             </p>
                             <p class="mt-1 text-xs text-text-muted">
                                 {{ __('Passenger') }}: {{ $case->openedBy?->name ?? __('Unknown') }}
