@@ -292,7 +292,10 @@ class SupportCases extends Page
         return $this->caseQuery()->whereKey($this->selectedCaseId)->lockForUpdate()->firstOrFail();
     }
 
-    private function caseQuery(): Builder<BookingSupportCase>
+    /**
+     * @return Builder<BookingSupportCase>
+     */
+    private function caseQuery(): Builder
     {
         return BookingSupportCase::query()->where('tenant_id', $this->operatorTenantId());
     }
