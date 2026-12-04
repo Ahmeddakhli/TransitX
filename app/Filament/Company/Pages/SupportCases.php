@@ -251,6 +251,7 @@ class SupportCases extends Page
                 'assignedTo:id,name',
                 'messages.author:id,name',
                 'statusLogs.actor:id,name',
+                'assignmentLogs.previousAssignee:id,name',
                 'assignmentLogs.assignedTo:id,name',
                 'assignmentLogs.assignedBy:id,name',
             ])->whereKey($this->selectedCaseId)->first();
