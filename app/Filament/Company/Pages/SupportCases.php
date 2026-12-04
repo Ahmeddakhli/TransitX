@@ -221,7 +221,7 @@ class SupportCases extends Page
     {
         $tenantId = $this->operatorTenantId();
         $cases = $this->caseQuery()
-            ->with(['booking:id,reference_number', 'assignedTo:id,name'])
+            ->with(['booking:id,reference_number', 'openedBy:id,name', 'assignedTo:id,name'])
             ->when($this->statusFilter !== '', fn (Builder $query): Builder => $query->where('status', $this->statusFilter))
             ->latest('created_at')
             ->limit(100)
