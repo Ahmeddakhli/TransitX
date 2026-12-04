@@ -19,7 +19,7 @@ it('lets a passenger open a booking-linked support case', function (): void {
         ->set('description', 'Please explain the current operator refund status.')
         ->call('openCase')
         ->assertHasNoErrors()
-        ->assertSee('Support case opened.')
+        ->assertSee('تم فتح طلب الدعم.')
         ->assertSee('Cash refund status');
 
     $case = BookingSupportCase::query()->where('booking_id', $booking->id)->firstOrFail();
@@ -56,7 +56,7 @@ it('lets a passenger reply to their own support case without exposing internal n
         ->set('replyBody', 'I have added another detail.')
         ->call('addReply', $case->getKey())
         ->assertHasNoErrors()
-        ->assertSee('Your reply was sent.');
+        ->assertSee('تم إرسال ردك.');
 
     expect(DB::table('booking_support_case_messages')
         ->where('support_case_id', $case->getKey())
@@ -71,8 +71,8 @@ it('does not allow a passenger to open support for another passenger booking', f
 
     $this->actingAs($other['user']);
 
-    Livewire::test(SupportCases::class, ['bookingId' => $booking->id])
-        ->assertStatus(404);
+    $this->get(route('website.booking.support', ['bookingId' => $booking->id]))
+        ->assertNotFound();
 });
 
 it('rejects replies to closed support cases', function (): void {
