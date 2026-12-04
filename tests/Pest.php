@@ -189,7 +189,7 @@ function tenantBookingFixture(string $slug): array
 
     $driver = \Modules\Fleet\Models\Driver::query()->create([
         'tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'name' => "Driver {$slug}",
-        'phone' => '+2010'.substr(preg_replace('/\D/', '', md5($slug)).'00000000', 0, 9),
+        'phone' => '+2010'.substr(preg_replace('/\D/', '', hash('sha256', $slug)).'00000000', 0, 9),
         'license_number' => "LIC-{$slug}",
         'license_expiry' => now()->addYear(), 'status' => 'active',
     ]);
@@ -210,13 +210,13 @@ function tenantBookingFixture(string $slug): array
         'name' => "Passenger {$slug}",
         'email' => "passenger-{$slug}@test.test",
         'password' => bcrypt('password'),
-        'phone' => '+2011'.substr(preg_replace('/\D/', '', md5('p'.$slug)).'00000000', 0, 9),
+        'phone' => '+2011'.substr(preg_replace('/\D/', '', hash('sha256', 'p'.$slug)).'00000000', 0, 9),
     ]);
 
     $passenger = \Modules\Booking\Models\Passenger::query()->create([
         'tenant_id' => $tenant->id,
         'user_id' => $user->id,
-        'national_id' => substr(preg_replace('/\D/', '', md5($slug)).'00000000000000', 0, 14),
+        'national_id' => substr(preg_replace('/\D/', '', hash('sha256', $slug)).'00000000000000', 0, 14),
     ]);
 
     \Illuminate\Support\Facades\DB::table('wallets')->insert([
