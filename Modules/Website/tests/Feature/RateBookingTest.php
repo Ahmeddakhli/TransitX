@@ -51,12 +51,9 @@ it('does not allow a passenger to rate another passenger booking', function (): 
 });
 
 it('allows the booking passenger to submit a rating only after trip completion', function (): void {
-    $fixture = tenantBookingFixture('rate-booking-submit');
-    $booking = bookFixtureSeat($fixture);
-    $booking->update([
-        'status' => \Modules\Booking\Enums\BookingStatus::Completed,
-        'completed_at' => now(),
-    ]);
+    $completed = completedRatingBookingFixture('rate-booking-submit');
+    $fixture = $completed['fixture'];
+    $booking = $completed['booking'];
 
     $this->actingAs($fixture['user']);
 
@@ -80,12 +77,9 @@ it('allows the booking passenger to submit a rating only after trip completion',
 });
 
 it('preloads and updates the passenger existing rating without creating a duplicate', function (): void {
-    $fixture = tenantBookingFixture('rate-booking-update');
-    $booking = bookFixtureSeat($fixture);
-    $booking->update([
-        'status' => \Modules\Booking\Enums\BookingStatus::Completed,
-        'completed_at' => now(),
-    ]);
+    $completed = completedRatingBookingFixture('rate-booking-update');
+    $fixture = $completed['fixture'];
+    $booking = $completed['booking'];
 
     $rating = \Modules\Booking\Models\Rating::query()->create([
         'tenant_id' => $booking->tenant_id,
@@ -122,12 +116,9 @@ it('preloads and updates the passenger existing rating without creating a duplic
 });
 
 it('validates rating stars and comment length', function (): void {
-    $fixture = tenantBookingFixture('rate-booking-validation');
-    $booking = bookFixtureSeat($fixture);
-    $booking->update([
-        'status' => \Modules\Booking\Enums\BookingStatus::Completed,
-        'completed_at' => now(),
-    ]);
+    $completed = completedRatingBookingFixture('rate-booking-validation');
+    $fixture = $completed['fixture'];
+    $booking = $completed['booking'];
 
     $this->actingAs($fixture['user']);
 
