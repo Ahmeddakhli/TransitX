@@ -964,5 +964,6 @@
     "The operator reports that :amount for booking :ref was returned. TransitX has not independently verified settlement; contact support if you have not received it.": "تفيد شركة النقل بأنها ردّت مبلغ :amount للحجز :ref. لم تتحقق TransitX بصورة مستقلة من إتمام الرد؛ تواصل مع الدعم إذا لم تستلم المبلغ.",
     "The operator disputed the refund request for booking :ref. Contact support so the request can be reviewed.": "اعترضت شركة النقل على طلب رد المبلغ للحجز :ref. تواصل مع الدعم لمراجعة الطلب.",
     "Track refund": "متابعة طلب الاسترداد",
-    "Review refund request": "مراجعة طلب الاسترداد"
+    "Review refund request": "مراجعة طلب الاسترداد",
+    "The seat is returned to sale. Any refund follows the policy for this booking’s payment method.": "يُعاد المقعد إلى البيع. وأي رد للمبلغ يخضع للسياسة الخاصة بطريقة الدفع المستخدمة في هذا الحجز."
 }
