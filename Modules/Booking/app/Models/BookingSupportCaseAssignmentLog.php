@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Booking\Models;
 
 use App\Models\BaseModel;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 
@@ -15,6 +17,8 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string $tenant_id
  * @property string $support_case_id
  * @property string|null $previous_assignee_user_id
+ * @property-read User|null $assignedTo
+ * @property-read User|null $assignedBy
  * @property string|null $assigned_to_user_id
  * @property string|null $assigned_by_user_id
  * @property string $reason
@@ -45,6 +49,22 @@ class BookingSupportCaseAssignmentLog extends BaseModel
         static::deleting(static function (): never {
             throw new LogicException('Booking support case assignment history is append-only.');
         });
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function assignedTo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function assignedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_by_user_id');
     }
 
     protected function casts(): array
