@@ -358,7 +358,7 @@ class BookingSupportCaseController extends Controller
 
         if ($operator) {
             $result['assignment_history'] = $case->assignmentLogs
-                ->map(fn (\Modules\Booking\Models\BookingSupportCaseAssignmentLog $log): array => [
+                ->map(fn ($log): array => [
                     'previous_assignee_user_id' => $log->previous_assignee_user_id,
                     'assigned_to_user_id' => $log->assigned_to_user_id,
                     'assigned_by_user_id' => $log->assigned_by_user_id,
