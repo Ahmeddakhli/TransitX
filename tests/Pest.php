@@ -263,10 +263,16 @@ function bookFixtureSeat(array $fixture, ?string $seatId = null): \Modules\Booki
  *
  * @param array{trip: \Modules\Operations\Models\Trip, passenger: \Modules\Booking\Models\Passenger, seat: \Modules\Fleet\Models\Seat} $fixture
  */
-function confirmedOperatorCashBookingFixture(array $fixture, bool $paid = true): \Modules\Booking\Models\Booking
+/**
+ * Create a booking for a fixture using the requested payment method.
+ *
+ * @param array{trip: \Modules\Operations\Models\Trip, passenger: \Modules\Booking\Models\Passenger, seat: \Modules\Fleet\Models\Seat} $fixture
+ */
+function createFixtureBookingForPaymentMethod(array $fixture, string $paymentMethod): \Modules\Booking\Models\Booking
 {
     $trip = $fixture['trip'];
-    $booking = app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
+
+    return app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
         tripId: $trip->id,
         passengerId: $fixture['passenger']->id,
         seatId: $fixture['seat']->id,
@@ -274,13 +280,59 @@ function confirmedOperatorCashBookingFixture(array $fixture, bool $paid = true):
         dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
         fromStopSequence: 1,
         toStopSequence: 2,
-        paymentMethod: 'operator_cash',
+        paymentMethod: $paymentMethod,
     );
+}
 
+/**
+ * Shared confirmed operator-cash booking fixture for cancellation/refund tests.
+ *
+ * @param array{trip: \Modules\Operations\Models\Trip, passenger: \Modules\Booking\Models\Passenger, seat: \Modules\Fleet\Models\Seat} $fixture
+ */
+function confirmedOperatorCashBookingFixture(array $fixture, bool $paid = true): \Modules\Booking\Models\Booking
+{
+    $booking = createFixtureBookingForPaymentMethod($fixture, 'operator_cash');
     $booking->operator_confirmation_status = 'accepted';
     $booking->payment_collection_status = $paid ? 'paid' : 'due';
     $booking->paid_amount = $paid ? $booking->total_amount : 0;
     $booking->transitionStatus(\Modules\Booking\Enums\BookingStatus::Confirmed);
 
     return $booking->fresh();
+}
+
+/**
+ * Create operator counter staff with dispatcher permissions for a tenant fixture.
+ */
+function operatorCounterStaffFixture(array $fixture, bool $englishLocale = false): \App\Models\User
+{
+    $attributes = $englishLocale ? ['locale' => 'en'] : [];
+    $staff = \App\Models\User::factory()->create($attributes);
+
+    \Modules\Organization\Models\Employee::query()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'branch_id' => $fixture['branch']->id,
+        'user_id' => $staff->id,
+        'title' => 'Counter',
+    ]);
+
+    setPermissionsTeamId($fixture['tenant']->id);
+    $staff->assignRole(\Modules\Identity\Enums\RoleName::Dispatcher->value);
+
+    return $staff;
+}
+
+/**
+ * Open a paid physical-cash refund request as the passenger.
+ */
+function requestOperatorCashRefundFixture(
+    array $fixture,
+    \Modules\Booking\Models\Booking $booking,
+    string $reason = 'Passenger cancellation after cash collection.',
+): void {
+    \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
+
+    app(\Modules\Booking\Actions\CancelBookingAction::class)->execute(
+        bookingId: $booking->id,
+        reason: $reason,
+    );
 }
