@@ -176,10 +176,6 @@ class BookingSupportCaseController extends Controller
 
         $this->assertCaseParticipant($case, $user, $operator);
 
-        if ($case->status === 'closed') {
-            abort(409, 'Closed support cases must be reopened by operator staff before adding messages.');
-        }
-
         $validated = $request->validate([
             'body' => ['required', 'string', 'min:1', 'max:5000'],
             'audience' => ['nullable', 'string', 'in:operator,internal'],
@@ -189,12 +185,27 @@ class BookingSupportCaseController extends Controller
             abort(403, 'Passengers cannot create operator-only messages.');
         }
 
-        $message = $case->messages()->create([
-            'tenant_id' => $case->tenant_id,
-            'author_user_id' => $user->getKey(),
-            'audience' => $operator ? ($validated['audience'] ?? 'operator') : 'passenger',
-            'body' => $validated['body'],
-        ]);
+        $message = DB::transaction(function () use ($case, $user, $validated): BookingSupportCaseMessage {
+            $locked = BookingSupportCase::query()
+                ->where('tenant_id', $case->tenant_id)
+                ->whereKey($case->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status === 'closed') {
+                abort(409, 'Closed support cases must be reopened by operator staff before adding messages.');
+            }
+
+            $operator = $this->isOperatorStaff($user, $locked->tenant_id);
+            $this->assertCaseParticipant($locked, $user, $operator);
+
+            return $locked->messages()->create([
+                'tenant_id' => $locked->tenant_id,
+                'author_user_id' => $user->getKey(),
+                'audience' => $operator ? ($validated['audience'] ?? 'operator') : 'passenger',
+                'body' => $validated['body'],
+            ]);
+        });
 
         return $this->respondCreated([
             'message' => [
