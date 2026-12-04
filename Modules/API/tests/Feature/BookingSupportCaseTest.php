@@ -320,7 +320,7 @@ it('assigns support cases only to authorized staff of the same operator and audi
     $dispatcher = bookingSupportCounterStaff($fixture);
     $assignee = bookingSupportCounterStaff($fixture);
 
-    \\Laravel\\Sanctum\\Sanctum::actingAs($dispatcher);
+    \Laravel\Sanctum\Sanctum::actingAs($dispatcher);
 
     $this->postJson("/api/v1/support-cases/{$case->id}/assignment", [
         'assigned_to_user_id' => $assignee->id,
@@ -343,6 +343,6 @@ it('assigns support cases only to authorized staff of the same operator and audi
         ->assertJsonPath('data.case.assigned_to_user_id', null)
         ->assertJsonCount(2, 'data.case.assignment_history');
 
-    expect(\\Illuminate\\Support\\Facades\\DB::table('booking_support_case_assignment_logs')
+    expect(\Illuminate\Support\Facades\DB::table('booking_support_case_assignment_logs')
         ->where('support_case_id', $case->id)->count())->toBe(2);
 });
