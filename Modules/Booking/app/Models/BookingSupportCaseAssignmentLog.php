@@ -17,7 +17,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string|null $previous_assignee_user_id
  * @property string|null $assigned_to_user_id
  * @property string|null $assigned_by_user_id
- * @property string|null $reason
+ * @property string $reason
  * @property \Illuminate\Support\Carbon $created_at
  */
 class BookingSupportCaseAssignmentLog extends BaseModel
