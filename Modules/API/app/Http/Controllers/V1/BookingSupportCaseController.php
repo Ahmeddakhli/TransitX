@@ -47,7 +47,7 @@ class BookingSupportCaseController extends Controller
 
         $cases = BookingSupportCase::query()
             ->where('booking_id', $booking->getKey())
-            ->with(['messages', 'statusLogs', 'assignmentLogs'])
+            ->with(['messages', 'statusLogs', 'assignmentLogs', 'assignedTo:id,name'])
             ->latest('created_at')
             ->get()
             ->map(fn (BookingSupportCase $case): array => $this->presentCase(
@@ -129,7 +129,7 @@ class BookingSupportCaseController extends Controller
         ]);
 
         $cases = BookingSupportCase::query()
-            ->with(['booking:id,reference_number,status', 'messages', 'statusLogs', 'assignmentLogs'])
+            ->with(['booking:id,reference_number,status', 'messages', 'statusLogs', 'assignmentLogs', 'assignedTo:id,name'])
             ->when($filters['status'] ?? null, fn (\Illuminate\Database\Eloquent\Builder $query, string $status): \Illuminate\Database\Eloquent\Builder => $query->where('status', $status))
             ->when($filters['category'] ?? null, fn (\Illuminate\Database\Eloquent\Builder $query, string $category): \Illuminate\Database\Eloquent\Builder => $query->where('category', $category))
             ->when(filter_var($filters['assigned_to_me'] ?? false, FILTER_VALIDATE_BOOLEAN), fn (\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder => $query->where('assigned_to_user_id', $user->getKey()))
@@ -326,7 +326,7 @@ class BookingSupportCaseController extends Controller
      */
     private function presentCase(BookingSupportCase $case, bool $operator): array
     {
-        $case->loadMissing(['booking:id,reference_number,status', 'messages', 'statusLogs', 'assignmentLogs']);
+        $case->loadMissing(['booking:id,reference_number,status', 'messages', 'statusLogs', 'assignmentLogs', 'assignedTo:id,name']);
 
         $messages = $case->messages
             ->filter(fn (BookingSupportCaseMessage $message): bool => $operator || $message->audience !== 'internal')
@@ -347,6 +347,10 @@ class BookingSupportCaseController extends Controller
             'status' => $case->status,
             'priority' => $case->priority,
             'assigned_to_user_id' => $operator ? $case->assigned_to_user_id : null,
+            'assigned_to' => $operator && $case->assignedTo !== null ? [
+                'id' => $case->assignedTo->getKey(),
+                'name' => $case->assignedTo->name,
+            ] : null,
             'messages' => $messages,
             'created_at' => $case->created_at,
             'updated_at' => $case->updated_at,
