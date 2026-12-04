@@ -23,6 +23,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Booking|null $booking
+ * @property-read User|null $openedBy
  * @property-read User|null $assignedTo
  * @property-read \Illuminate\Database\Eloquent\Collection<int, BookingSupportCaseMessage> $messages
  * @property-read \Illuminate\Database\Eloquent\Collection<int, BookingSupportCaseStatusLog> $statusLogs
@@ -49,6 +50,14 @@ class BookingSupportCase extends BaseModel
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function openedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'opened_by_user_id');
     }
 
     /**
