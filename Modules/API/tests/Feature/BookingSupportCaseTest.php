@@ -60,7 +60,7 @@ it('opens and lists a tenant-scoped support case for the booking passenger', fun
     $fixture = tenantBookingFixture('support-open');
     $booking = bookFixtureSeat($fixture);
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
+    \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
 
     $response = $this->postJson("/api/v1/bookings/{$booking->id}/support-cases", [
         'category' => 'refund',
@@ -88,7 +88,7 @@ it('does not expose another tenant support case by guessing its UUID', function 
     $caseId = (string) $case->getKey();
 
     $foreign = tenantBookingFixture('support-foreign');
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($foreign['user']);
+    \Laravel\Sanctum\Sanctum::actingAs($foreign['user']);
 
     $this->getJson("/api/v1/support-cases/{$caseId}")
         ->assertNotFound();
@@ -104,7 +104,7 @@ it('allows authorized operator staff to reply while hiding internal notes from p
     $caseId = (string) $case->getKey();
     $staff = bookingSupportCounterStaff($fixture);
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($staff);
+    \Laravel\Sanctum\Sanctum::actingAs($staff);
 
     $this->getJson('/api/v1/support-cases')
         ->assertOk()
@@ -120,14 +120,14 @@ it('allows authorized operator staff to reply while hiding internal notes from p
         'audience' => 'internal',
     ])->assertCreated();
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
+    \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
 
     $this->getJson("/api/v1/support-cases/{$caseId}")
         ->assertOk()
         ->assertJsonMissing(['body' => 'Internal note: verify the external cash reference before replying.'])
         ->assertJsonFragment(['body' => 'We are checking the operator records.']);
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($staff);
+    \Laravel\Sanctum\Sanctum::actingAs($staff);
 
     $this->getJson("/api/v1/support-cases/{$caseId}")
         ->assertOk()
@@ -140,7 +140,7 @@ it('prevents passengers from creating internal notes and enforces reasoned suppo
     $case = createBookingSupportCaseFixture($fixture, $booking);
     $caseId = (string) $case->getKey();
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
+    \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
 
     $this->postJson("/api/v1/support-cases/{$caseId}/messages", [
         'body' => 'Attempt to create an internal note.',
@@ -153,7 +153,7 @@ it('prevents passengers from creating internal notes and enforces reasoned suppo
     ])->assertForbidden();
 
     $staff = bookingSupportCounterStaff($fixture);
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($staff);
+    \Laravel\Sanctum\Sanctum::actingAs($staff);
 
     $this->postJson("/api/v1/support-cases/{$caseId}/status", [
         'status' => 'triaged',
@@ -181,7 +181,7 @@ it('keeps booking support access available after the operator is suspended', fun
         'status' => \Modules\Organization\Enums\TenantStatus::Suspended,
     ]);
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
+    \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
 
     $response = $this->postJson("/api/v1/bookings/{$booking->id}/support-cases", [
         'category' => 'trip_cancellation',
@@ -196,7 +196,7 @@ it('keeps booking support access available after the operator is suspended', fun
         ->assertJsonPath('data.case.status', 'open');
 
     $staff = bookingSupportCounterStaff($fixture);
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($staff);
+    \Laravel\Sanctum\Sanctum::actingAs($staff);
 
     $this->getJson('/api/v1/support-cases')
         ->assertOk()
@@ -222,7 +222,7 @@ it('requires operator reopening before a closed case can receive new messages', 
     $case = createBookingSupportCaseFixture($fixture, $booking);
     $staff = bookingSupportCounterStaff($fixture);
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($staff);
+    \Laravel\Sanctum\Sanctum::actingAs($staff);
 
     $this->postJson("/api/v1/support-cases/{$case->id}/status", [
         'status' => 'resolved',
@@ -235,13 +235,13 @@ it('requires operator reopening before a closed case can receive new messages', 
     ])->assertOk()
         ->assertJsonPath('data.case.status', 'closed');
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
+    \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
 
     $this->postJson("/api/v1/support-cases/{$case->id}/messages", [
         'body' => 'I need to add another detail after closure.',
     ])->assertStatus(409);
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($staff);
+    \Laravel\Sanctum\Sanctum::actingAs($staff);
 
     $this->postJson("/api/v1/support-cases/{$case->id}/status", [
         'status' => 'triaged',
@@ -320,7 +320,7 @@ it('assigns support cases only to authorized staff of the same operator and audi
     $dispatcher = bookingSupportCounterStaff($fixture);
     $assignee = bookingSupportCounterStaff($fixture);
 
-    \Laravel\Sanctum\\Laravel\Sanctum\Sanctum::actingAs($dispatcher);
+    \Laravel\Sanctum\Sanctum::actingAs($dispatcher);
 
     $this->postJson("/api/v1/support-cases/{$case->id}/assignment", [
         'assigned_to_user_id' => $assignee->id,
