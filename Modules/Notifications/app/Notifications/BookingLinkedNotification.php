@@ -11,7 +11,7 @@ abstract class BookingLinkedNotification extends TransitXNotification
     public function __construct(
         public string $bookingId,
         public string $referenceNumber,
-        public string $tenant,
+        public ?string $tenant,
         private string $notificationIcon,
         private string $actionLabelKey,
     ) {
