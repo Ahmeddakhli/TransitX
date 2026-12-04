@@ -59,12 +59,12 @@ it('provides a tenant-scoped operator support queue with passenger-visible repli
         ->set('replyBody', 'We are checking the operator records.')
         ->call('sendReply')
         ->assertHasNoErrors()
-        ->assertSee('Support reply sent.')
+        ->assertSee('تم إرسال الرد إلى المسافر.')
         ->set('nextStatus', 'triaged')
         ->set('transitionReason', 'The operator team accepted this support case.')
         ->call('updateCaseStatus')
         ->assertHasNoErrors()
-        ->assertSee('Support case status updated.');
+        ->assertSee('تم تحديث حالة طلب الدعم.');
 
     expect($case->messages()->where('audience', 'operator')->count())->toBe(1)
         ->and($case->statusLogs()->where('new_status', 'triaged')->count())->toBe(1);
