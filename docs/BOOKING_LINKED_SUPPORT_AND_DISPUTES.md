@@ -5,7 +5,7 @@
 
 ## 1. Current gap
 
-The generic website contact/inquiry form remains separate. The branch now includes booking-linked support APIs for passenger-owned cases, a tenant-scoped operator queue, shared replies, operator-only internal notes and audited manual status transitions. Response deadlines, evidence attachments and automated escalation are not implemented. Basic same-operator staff assignment and assignment audit history are now implemented.
+The generic website contact/inquiry form remains separate. The hardening branch now includes the booking-linked case lifecycle, passenger and company interfaces, scoped in-app activity notifications, and transactional protection against a message being appended after closure. Response deadlines, evidence attachments, automated escalation, and TransitX's cross-tenant support console remain unimplemented because their policy and operational prerequisites are not yet defined.
 
 ## 2. Case model
 
@@ -76,13 +76,14 @@ Every booking lookup must constrain booking ownership and tenant. Attachments us
 
 ## 8. Implemented foundation on the hardening branch
 
-- Tenant-scoped case, message and status-history tables are linked to a booking.
-- A passenger may open and view cases only for their own booking; guessed IDs belonging to another tenant return not found.
-- Authorized operator counter staff can view only their tenant queue, reply to passengers and add internal notes. Internal notes and status reasons are not included in passenger responses. Conversation messages and status-history rows are append-only at the Eloquent model layer; edits/deletes are rejected rather than silently rewriting the support record.
-- Status transitions are row-locked, restricted to the documented lifecycle, require a reason and write append-only status logs.
-- Support routes remain available for existing bookings while the operator is operationally suspended; this does not reopen booking or sales routes.
+- Tenant-scoped case, message, status-history and assignment-history records are linked to a booking.
+- The passenger page is reachable from booking history. A passenger can open a case, view replies/status, and reply only to cases linked to their own booking. Guessed/foreign booking IDs are denied; internal operator notes are excluded from passenger views.
+- The company Filament queue is available to authorized CompanyAdmin, BranchManager and Dispatcher users in the current tenant. It supports status filtering, public replies, internal notes, reasoned status changes, and assignment to authorized same-tenant staff. Queue and mutation queries explicitly constrain the tenant.
+- API queue filters include status, category and assigned-to-me. Support messages and status/assignment logs are append-only; status transitions and message creation use row locks, and closed cases reject new messages inside the same transaction.
+- A passenger-visible operator reply or status change notifies the passenger. A new passenger case or reply notifies only counter staff for the owning tenant; accountants and foreign-tenant staff are excluded. Notification event IDs are used for deduplication. Internal notes do not notify passengers.
+- Arabic/English labels and guest redirect/company navigation E2E coverage are included. Support routes remain available for existing bookings while the operator is operationally suspended; this does not reopen booking or sales routes.
 
-**Not implemented:** private attachments, malware scanning, attachment download authorization, responsible-party ownership, cross-tenant TransitX support role, response deadlines, notification/escalation automation, and passenger/company UI. Same-tenant assignment/unassignment to authorized counter staff is implemented through the API; every assignment change requires a reason and is recorded in an append-only history, and the operator queue supports status/category and assigned-to-me filters. This does not create an SLA or permit cross-tenant assignment. The current `escalated` status is a manual operator action, not an SLA-triggered action. No response-time or evidence-retention promise is made before qualified Egyptian legal/privacy review and signed support terms.
+**Not implemented / externally gated:** private attachments require private storage, download authorization, configured malware scanning and an approved retention policy. responsible_party and final dispute ownership require a responsibility matrix approved by TransitX and participating operators. Response deadlines and automated escalation require agreed, configurable operator SLAs. Cross-tenant TransitX support requires a dedicated permission, staff assignment process and audit trail; platform-wide admin privilege is not silently reused for routine case access. The current escalated status remains a manual operator action, not an SLA-triggered action. No response-time, retention or legal-liability promise is made before qualified Egyptian legal/privacy review and signed support terms.
 
 ## 9. Dependencies
 
