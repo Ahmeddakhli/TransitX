@@ -11,6 +11,46 @@ use Modules\Finance\Enums\PaymentStatus;
 use Modules\Finance\Models\Payment;
 use Modules\Fleet\Models\Seat;
 
+
+/**
+ * @return array{booking: \\Modules\\Booking\\Models\\Booking, payment: Payment}
+ */
+function confirmedCardBookingWithPayment(array $fixture): array
+{
+    $trip = $fixture['trip'];
+    $booking = app(CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: 'card',
+    );
+    $booking->operator_confirmation_status = 'accepted';
+    $booking->payment_collection_status = 'paid';
+    $booking->paid_amount = $booking->total_amount;
+    $booking->transitionStatus(BookingStatus::Confirmed);
+
+    $walletId = DB::table('wallets')
+        ->where('owner_type', 'passenger')
+        ->where('owner_id', $fixture['passenger']->id)
+        ->value('id');
+
+    $payment = Payment::query()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'wallet_id' => $walletId,
+        'booking_id' => $booking->id,
+        'amount' => $booking->total_amount,
+        'gateway' => 'fake',
+        'gateway_reference' => 'card-refund-' . str()->uuid(),
+        'status' => PaymentStatus::Success,
+    ]);
+
+    return ['booking' => $booking->fresh(), 'payment' => $payment];
+}
+
 function confirmedOperatorCashBooking(array $fixture, bool $paid = true): \Modules\Booking\Models\Booking
 {
     $trip = $fixture['trip'];
@@ -247,4 +287,82 @@ it('uses the cancellation cutoff stored when the booking was created', function 
         ))->toThrow(\InvalidArgumentException::class, 'Cancellation is not allowed within 4 hour(s) of departure.')
         ->and($booking->fresh()->status)->toBe(BookingStatus::Confirmed)
         ->and(DB::table('booking_operator_refunds')->where('booking_id', $booking->id)->count())->toBe(0);
+});
+
+it('keeps a provider refund pending until the provider confirms settlement', function (): void {
+    $fixture = tenantBookingFixture('card-refund-pending');
+    $pair = confirmedCardBookingWithPayment($fixture);
+    $pendingPayment = clone $pair['payment'];
+    $pendingPayment->status = PaymentStatus::RefundPending;
+
+    $refundAction = \\Mockery::mock(RefundPaymentAction::class);
+    $refundAction->shouldReceive('execute')
+        ->once()
+        ->withArgs(fn (string $paymentId, int $amount, ?string $reason, ?string $key): bool =>
+            $paymentId === $pair['payment']->id
+            && $amount === $pair['booking']->total_amount
+            && $reason === 'Passenger cancelled before departure.'
+            && $key === 'booking-refund-' . $pair['booking']->id)
+        ->andReturn($pendingPayment);
+    app()->instance(RefundPaymentAction::class, $refundAction);
+
+    $cancelled = app(CancelBookingAction::class)->execute(
+        bookingId: $pair['booking']->id,
+        reason: 'Passenger cancelled before departure.',
+    );
+
+    expect($cancelled->status)->toBe(BookingStatus::Cancelled)
+        ->and($cancelled->payment_collection_status)->toBe('refund_pending')
+        ->and($cancelled->refunded_amount)->toBe(0);
+});
+
+it('records a partial provider refund without marking the booking fully refunded', function (): void {
+    $fixture = tenantBookingFixture('card-refund-partial');
+    $pair = confirmedCardBookingWithPayment($fixture);
+    $partialPayment = clone $pair['payment'];
+    $partialPayment->status = PaymentStatus::PartiallyRefunded;
+    $partialPayment->refunded_amount = intdiv($pair['booking']->total_amount, 2);
+
+    $refundAction = \\Mockery::mock(RefundPaymentAction::class);
+    $refundAction->shouldReceive('execute')->once()->andReturn($partialPayment);
+    app()->instance(RefundPaymentAction::class, $refundAction);
+
+    $cancelled = app(CancelBookingAction::class)->execute($pair['booking']->id, 'Partial provider refund.');
+
+    expect($cancelled->status)->toBe(BookingStatus::Cancelled)
+        ->and($cancelled->payment_collection_status)->toBe('refund_partial')
+        ->and($cancelled->refunded_amount)->toBe($partialPayment->refunded_amount);
+});
+
+it('records a fully settled provider refund as refunded', function (): void {
+    $fixture = tenantBookingFixture('card-refund-complete');
+    $pair = confirmedCardBookingWithPayment($fixture);
+    $refundedPayment = clone $pair['payment'];
+    $refundedPayment->status = PaymentStatus::Refunded;
+    $refundedPayment->refunded_amount = $pair['booking']->total_amount;
+
+    $refundAction = \\Mockery::mock(RefundPaymentAction::class);
+    $refundAction->shouldReceive('execute')->once()->andReturn($refundedPayment);
+    app()->instance(RefundPaymentAction::class, $refundAction);
+
+    $cancelled = app(CancelBookingAction::class)->execute($pair['booking']->id, 'Provider completed refund.');
+
+    expect($cancelled->status)->toBe(BookingStatus::Refunded)
+        ->and($cancelled->payment_collection_status)->toBe('refunded')
+        ->and($cancelled->refunded_amount)->toBe($pair['booking']->total_amount);
+});
+
+it('keeps the cancellation and records a retryable failure when the provider refund action throws', function (): void {
+    $fixture = tenantBookingFixture('card-refund-exception');
+    $pair = confirmedCardBookingWithPayment($fixture);
+
+    $refundAction = \\Mockery::mock(RefundPaymentAction::class);
+    $refundAction->shouldReceive('execute')->once()->andThrow(new \\RuntimeException('Provider timeout.'));
+    app()->instance(RefundPaymentAction::class, $refundAction);
+
+    $cancelled = app(CancelBookingAction::class)->execute($pair['booking']->id, 'Provider timeout test.');
+
+    expect($cancelled->status)->toBe(BookingStatus::Cancelled)
+        ->and($cancelled->payment_collection_status)->toBe('refund_failed')
+        ->and($cancelled->refunded_amount)->toBe(0);
 });
