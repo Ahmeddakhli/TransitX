@@ -8,9 +8,9 @@ use Modules\Notifications\Enums\NotificationPriority;
 
 abstract class BookingLinkedNotification extends TransitXNotification
 {
-    private string $notificationIcon = 'heroicon-o-ticket';
+    public string $notificationIcon = 'heroicon-o-ticket';
 
-    private string $actionLabelKey = 'Find Ticket';
+    public string $actionLabelKey = 'Find Ticket';
 
     public function __construct(
         public string $bookingId,
