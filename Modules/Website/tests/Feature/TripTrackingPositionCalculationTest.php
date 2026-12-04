@@ -7,7 +7,7 @@ use Modules\Booking\Enums\BookingStatus;
 use Modules\Operations\Enums\TripStatus;
 use Modules\Website\Livewire\TripTracking;
 
-function trackingPositionComponent(string $slug): \Livewire\Testing\Testable
+function trackingPositionComponent(string $slug): mixed
 {
     $fixture = tenantBookingFixture($slug);
     $booking = bookFixtureSeat($fixture);
