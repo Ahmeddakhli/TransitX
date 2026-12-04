@@ -351,7 +351,7 @@ class BookingSupportCaseController extends Controller
         [$updated, $statusLogId] = $transactionResult;
 
         if ($statusLogId !== null) {
-            app(\\Modules\\Notifications\\Services\\SupportCaseNotificationService::class)
+            app(\Modules\Notifications\Services\SupportCaseNotificationService::class)
                 ->notifyPassenger($updated, $statusLogId, 'status');
         }
 
