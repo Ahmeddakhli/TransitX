@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Livewire\\Livewire;
-use Modules\\Booking\\Models\\Booking;
-use Modules\\Booking\\Models\\SeatHold;
-use Modules\\Website\\Livewire\\Checkout;
+use Livewire\Livewire;
+use Modules\Booking\Models\Booking;
+use Modules\Booking\Models\SeatHold;
+use Modules\Website\Livewire\Checkout;
 
 function checkoutQueryForFixture(array $fixture, ?string $seatIds = null): array
 {
