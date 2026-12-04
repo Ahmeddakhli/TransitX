@@ -76,14 +76,14 @@ it('reports an empty or invalid coupon without changing the quoted fare', functi
         ->call('applyCoupon')
         ->assertSet('couponApplied', false)
         ->assertSet('discountAmount', 0)
-        ->assertSet('couponMessage', 'Please enter a coupon code.');
+        ->assertSet('couponMessage', __('Please enter a coupon code.'));
 
     $component
         ->set('couponCode', 'NOT-A-REAL-COUPON')
         ->call('applyCoupon')
         ->assertSet('couponApplied', false)
         ->assertSet('discountAmount', 0)
-        ->assertSet('couponMessage', 'This coupon is invalid, expired, or no longer available.');
+        ->assertSet('couponMessage', __('This coupon is invalid, expired, or no longer available.'));
 
     $component
         ->set('couponCode', 'NOT-A-REAL-COUPON')
