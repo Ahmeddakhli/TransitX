@@ -325,3 +325,30 @@ it('does not expose inactive intermediate stations in the public API seat map', 
     $response->assertJsonMissing(['station_id' => $middle->id]);
     $response->assertJsonFragment(['station_id' => $destinationStationId]);
 });
+
+it('shows the passenger a limited operator refund status without internal evidence', function (): void {
+    \\Illuminate\\Support\\Facades\\DB::table('booking_operator_refunds')->insert([
+        'id' => (string) str()->uuid(),
+        'booking_id' => $this->booking->id,
+        'tenant_id' => $this->tenant->id,
+        'requested_amount' => 10000,
+        'currency' => 'EGP',
+        'status' => 'requested',
+        'reason' => 'Passenger cancelled after operator cash collection.',
+        'requested_at' => now(),
+        'operator_reference' => 'PRIVATE-OPERATOR-REF',
+        'operator_evidence_note' => 'PRIVATE INTERNAL EVIDENCE',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($this->ownerUser, 'sanctum')
+        ->getJson('/api/v1/bookings')
+        ->assertOk()
+        ->assertJsonPath('data.bookings.0.operator_refund.status', 'requested')
+        ->assertJsonPath('data.bookings.0.operator_refund.requested_amount', 10000)
+        ->assertJsonPath('data.bookings.0.operator_refund.currency', 'EGP')
+        ->assertJsonMissingPath('data.bookings.0.operator_refund.operator_reference')
+        ->assertJsonMissingPath('data.bookings.0.operator_refund.operator_evidence_note')
+        ->assertJsonMissing(['PRIVATE INTERNAL EVIDENCE']);
+});
