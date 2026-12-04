@@ -23,6 +23,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Booking|null $booking
+ * @property-read User|null $assignedTo
  * @property-read \Illuminate\Database\Eloquent\Collection<int, BookingSupportCaseMessage> $messages
  * @property-read \Illuminate\Database\Eloquent\Collection<int, BookingSupportCaseStatusLog> $statusLogs
  */
