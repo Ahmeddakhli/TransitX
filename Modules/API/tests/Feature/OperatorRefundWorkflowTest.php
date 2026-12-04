@@ -2,14 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use Modules\Booking\Actions\CancelBookingAction;
-use Modules\Booking\Actions\CreateBookingAction;
-use Modules\Booking\Enums\BookingStatus;
-use Modules\Identity\Enums\RoleName;
-use Modules\Organization\Models\Employee;
 
 it('lets authorized operator staff record evidence for a physical cash refund', function (): void {
     $fixture = tenantBookingFixture('oprefundok');
@@ -87,11 +81,11 @@ it('keeps existing operator refund obligations actionable after the operator is 
 
 it('does not allow counter staff from another operator to respond to a refund', function (): void {
     $ownerFixture = tenantBookingFixture('oprefunda');
-    $booking = createPaidOperatorCashCancellation($ownerFixture);
-    requestOperatorCashRefund($ownerFixture, $booking);
+    $booking = confirmedOperatorCashBookingFixture($ownerFixture, paid: true);
+    requestOperatorCashRefundFixture($ownerFixture, $booking);
 
     $foreignFixture = tenantBookingFixture('oprefundb');
-    $foreignStaff = operatorRefundCounterStaff($foreignFixture);
+    $foreignStaff = operatorCounterStaffFixture($foreignFixture);
     Sanctum::actingAs($foreignStaff);
 
     $this->postJson("/api/v1/bookings/{$booking->id}/operator-refund-decision", [
