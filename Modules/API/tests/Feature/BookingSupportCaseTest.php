@@ -327,6 +327,7 @@ it('assigns support cases only to authorized staff of the same operator and audi
         'reason' => 'Assigning the refund case to the operator support owner.',
     ])->assertOk()
         ->assertJsonPath('data.case.assigned_to_user_id', $assignee->id)
+        ->assertJsonPath('data.case.assigned_to.name', $assignee->name)
         ->assertJsonCount(1, 'data.case.assignment_history');
 
     $this->getJson('/api/v1/support-cases?assigned_to_me=1')
