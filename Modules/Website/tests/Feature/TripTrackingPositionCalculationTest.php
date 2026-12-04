@@ -119,10 +119,7 @@ it('pins an in-progress trip to the destination after its scheduled arrival', fu
             'scheduled_departure' => '08:00',
             'scheduled_arrival' => '10:00',
         ]))
-        ->set('stops', [
-            ['latitude' => 30.0, 'longitude' => 31.0, 'name' => 'Origin'],
-            ['latitude' => 29.0, 'longitude' => 32.0, 'name' => 'Destination'],
-        ])
+        ->set('stops', trackingPositionStops())
         ->call('calculateCurrentPosition')
         ->assertSet('currentLatitude', 29.0)
         ->assertSet('currentLongitude', 32.0)
