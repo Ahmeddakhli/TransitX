@@ -215,6 +215,7 @@ test.describe('navigation', () => {
         ['counter-sales', 'مبيعات الشباك'],
         ['analytics', 'التحليلات'],
         ['operations', 'العمليات المباشرة'],
+        ['support-cases', 'طلبات الدعم'],
     ];
 
     for (const [slug, heading] of screens) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Models\Booking;
 use Modules\Booking\Models\Passenger;
@@ -18,7 +19,9 @@ use Modules\Geography\Models\Station;
 use Modules\Operations\Actions\ScheduleTripAction;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
+use Modules\Operations\Models\TripStop;
 use Modules\Organization\Actions\ProvisionTenantAction;
+use Modules\Organization\Enums\MarketplaceApprovalStatus;
 use Modules\Organization\Models\Employee;
 
 uses(RefreshDatabase::class);
@@ -263,4 +266,90 @@ it('lets a dispatcher board on the passenger behalf', function (): void {
         ->assertOk();
 
     expect($this->booking->fresh()->status)->toBe(BookingStatus::Boarded);
+});
+
+it('does not expose inactive intermediate stations in the public API seat map', function (): void {
+    $this->tenant->update([
+        'marketplace_status' => MarketplaceApprovalStatus::Approved,
+    ]);
+
+    $middle = Station::query()->create([
+        'city_id' => City::query()->firstOrFail()->id,
+        'name' => 'Disabled Intermediate Stop',
+        'code' => 'OWN-MID',
+        'type' => 'terminal',
+        'is_active' => true,
+        'sort_order' => 3,
+    ]);
+
+    RouteStop::query()
+        ->where('route_id', $this->trip->route_id)
+        ->where('sequence_order', 2)
+        ->update(['sequence_order' => 3]);
+
+    RouteStop::query()->create([
+        'route_id' => $this->trip->route_id,
+        'station_id' => $middle->id,
+        'sequence_order' => 2,
+        'time_offset_minutes' => 60,
+        'fare_from_origin' => 5000,
+        'pickup_allowed' => true,
+        'dropoff_allowed' => true,
+    ]);
+
+    TripStop::query()
+        ->where('trip_id', $this->trip->id)
+        ->where('sequence_order', 2)
+        ->update(['sequence_order' => 3]);
+
+    TripStop::query()->create([
+        'trip_id' => $this->trip->id,
+        'station_id' => $middle->id,
+        'sequence_order' => 2,
+        'scheduled_arrival' => now()->addDay()->setTime(9, 0),
+        'scheduled_departure' => now()->addDay()->setTime(9, 5),
+        'pickup_allowed' => true,
+        'dropoff_allowed' => true,
+    ]);
+
+    $middle->update(['is_active' => false]);
+
+    $response = $this->actingAs($this->ownerUser, 'sanctum')
+        ->getJson("/api/v1/trips/{$this->trip->id}/seats")
+        ->assertOk();
+
+    $destinationStationId = RouteStop::query()
+        ->where('route_id', $this->trip->route_id)
+        ->where('sequence_order', 3)
+        ->value('station_id');
+
+    $response->assertJsonMissing(['station_id' => $middle->id]);
+    $response->assertJsonFragment(['station_id' => $destinationStationId]);
+});
+
+it('shows the passenger a limited operator refund status without internal evidence', function (): void {
+    DB::table('booking_operator_refunds')->insert([
+        'id' => (string) str()->uuid(),
+        'booking_id' => $this->booking->id,
+        'tenant_id' => $this->tenant->id,
+        'requested_amount' => 10000,
+        'currency' => 'EGP',
+        'status' => 'requested',
+        'reason' => 'Passenger cancelled after operator cash collection.',
+        'requested_at' => now(),
+        'operator_reference' => 'PRIVATE-OPERATOR-REF',
+        'operator_evidence_note' => 'PRIVATE INTERNAL EVIDENCE',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($this->ownerUser, 'sanctum')
+        ->getJson('/api/v1/bookings')
+        ->assertOk()
+        ->assertJsonPath('data.bookings.0.operator_refund.status', 'requested')
+        ->assertJsonPath('data.bookings.0.operator_refund.requested_amount', 10000)
+        ->assertJsonPath('data.bookings.0.operator_refund.currency', 'EGP')
+        ->assertJsonMissingPath('data.bookings.0.operator_refund.operator_reference')
+        ->assertJsonMissingPath('data.bookings.0.operator_refund.operator_evidence_note')
+        ->assertJsonMissing(['PRIVATE INTERNAL EVIDENCE']);
 });

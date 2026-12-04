@@ -70,6 +70,15 @@ class TicketLookup extends Component
 
     public bool $throttled = false;
 
+    public function mount(): void
+    {
+        $reference = request()->query('reference');
+
+        if (is_string($reference) && strlen($reference) <= 64) {
+            $this->reference = $reference;
+        }
+    }
+
     /** @return array<string, list<string>> */
     protected function rules(): array
     {

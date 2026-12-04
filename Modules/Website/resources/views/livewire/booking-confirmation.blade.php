@@ -1,14 +1,43 @@
 <div class="min-h-screen bg-background">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <!-- Success Banner -->
-        <div class="bg-success-soft border border-success-soft rounded-lg p-6 mb-6 text-center">
-            <svg class="mx-auto h-12 w-12 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        <!-- Booking state banner -->
+        <div class="{{ in_array($booking['status'], ['confirmed', 'boarded', 'completed'], true) ? 'bg-success-soft border-success-soft' : 'bg-brand-soft border-brand' }} border rounded-lg p-6 mb-6 text-center">
+            <svg class="mx-auto h-12 w-12 {{ $booking['status'] === 'confirmed' ? 'text-success' : 'text-brand' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                @if($booking['status'] === 'confirmed')
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                @else
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                @endif
             </svg>
-            <h1 class="mt-4 text-2xl font-bold text-text">{{ __('Booking Confirmed!') }}</h1>
-            <p class="mt-2 text-text-muted">{{ __('Your booking has been confirmed successfully.') }}</p>
+            @if($booking['status'] === 'confirmed')
+                <h1 class="mt-4 text-2xl font-bold text-text">{{ __('Booking Confirmed!') }}</h1>
+                <p class="mt-2 text-text-muted">{{ __('Your booking has been confirmed successfully.') }}</p>
+            @elseif($booking['operator_confirmation_status'] === 'pending')
+                <h1 class="mt-4 text-2xl font-bold text-text">{{ __('Waiting for operator confirmation') }}</h1>
+                <p class="mt-2 text-text-muted">{{ __('Your request has been sent. The seat is not confirmed until the operator accepts it.') }}</p>
+                @if($booking['operator_confirmation_due_at'])
+                    <p class="mt-1 text-sm text-text-muted">{{ __('Please wait for the operator response before departure.') }}</p>
+                @endif
+            @else
+                <h1 class="mt-4 text-2xl font-bold text-text">{{ ucfirst($booking['status']) }}</h1>
+                <p class="mt-2 text-text-muted">{{ __('Your booking request is not confirmed.') }}</p>
+            @endif
             <p class="mt-1 text-lg font-semibold text-success-strong">Reference: {{ $booking['reference'] }}</p>
         </div>
+
+        @if($booking['payment_collection_status'] === 'refund_requested')
+            <div class="rounded-lg border border-warning-soft bg-warning-soft px-4 py-3 mb-6 text-sm text-warning-strong" role="status">
+                {{ __('Your operator refund request is awaiting the operator.') }}
+            </div>
+        @elseif($booking['payment_collection_status'] === 'operator_refund_reported')
+            <div class="rounded-lg border border-brand bg-brand-soft px-4 py-3 mb-6 text-sm text-brand-text" role="status">
+                {{ __('The operator reported that the refund was issued. If you have not received it, contact support.') }}
+            </div>
+        @elseif($booking['payment_collection_status'] === 'refund_disputed')
+            <div class="rounded-lg border border-danger-soft bg-danger-soft px-4 py-3 mb-6 text-sm text-danger-strong" role="status">
+                {{ __('The operator disputed this refund request. Contact support.') }}
+            </div>
+        @endif
 
         <!-- E-Ticket -->
         <div id="ticket-printable" class="bg-surface rounded-lg shadow-sm p-6 mb-6">
@@ -19,14 +48,6 @@
                     <div>
                         <p class="text-sm text-text-muted">{{ __('Passenger') }}</p>
                         <p class="font-medium">{{ $booking['passenger_name'] }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-text-muted">{{ __('Email') }}</p>
-                        <p class="font-medium">{{ $booking['passenger_email'] }}</p>
-                    </div>
-                    <div>
-                        <p class="text-sm text-text-muted">{{ __('Phone') }}</p>
-                        <p class="font-medium">{{ $booking['passenger_phone'] }}</p>
                     </div>
                     <div>
                         <p class="text-sm text-text-muted">{{ __('Status') }}</p>
@@ -64,7 +85,7 @@
                         <p class="font-medium">{{ $booking['dropoff_station'] }}</p>
                     </div>
                     <div class="col-span-2">
-                        <p class="text-sm text-text-muted">{{ __('Fare Paid') }}</p>
+                        <p class="text-sm text-text-muted">{{ $booking['paid_amount'] >= $booking['total_amount'] ? __('Fare Paid') : __('Amount payable to operator') }}</p>
                         <p class="text-xl font-bold text-text">{{ number_format($booking['fare_amount'] / 100, 2) }} EGP</p>
                     </div>
                 </div>
@@ -96,12 +117,6 @@
                             <div>
                                 <p class="font-medium text-text">{{ $rb['route'] }}</p>
                                 <p class="text-sm text-text-muted">{{ $rb['departure'] }} · Seat {{ $rb['seat'] }} · Ref {{ $rb['reference'] }}</p>
-                            </div>
-                            <div class="text-end">
-                                <p class="font-medium text-text">{{ number_format($rb['total'] / 100, 2) }} EGP</p>
-                                @if($rb['discount'] > 0)
-                                    <p class="text-xs text-success-strong">- {{ number_format($rb['discount'] / 100, 2) }} EGP</p>
-                                @endif
                             </div>
                         </div>
                     @endforeach

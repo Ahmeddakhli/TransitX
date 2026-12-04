@@ -127,7 +127,7 @@ it('refuses a booking on another tenant trip', function (): void {
             'seat_id' => $beta['seat']->id,
             'pickup_stop_id' => $betaTrip->tripStops->firstWhere('sequence_order', 1)->id,
             'dropoff_stop_id' => $betaTrip->tripStops->firstWhere('sequence_order', 2)->id,
-            'payment_method' => 'wallet',
+            'payment_method' => 'operator_cash',
         ])
         ->assertNotFound();
 
@@ -148,7 +148,7 @@ it('still lets a passenger book inside their own tenant', function (): void {
             'seat_id' => $alpha['seat']->id,
             'pickup_stop_id' => $trip->tripStops->firstWhere('sequence_order', 1)->id,
             'dropoff_stop_id' => $trip->tripStops->firstWhere('sequence_order', 2)->id,
-            'payment_method' => 'wallet',
+            'payment_method' => 'operator_cash',
         ])
         ->assertCreated();
 

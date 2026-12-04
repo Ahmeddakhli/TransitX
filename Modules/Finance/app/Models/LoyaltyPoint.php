@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Finance\Models;
 
-use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Booking\Models\Passenger;
 
@@ -21,7 +21,7 @@ use Modules\Booking\Models\Passenger;
  * @property \Illuminate\Support\Carbon|null $expires_at
  * @property \Illuminate\Support\Carbon $created_at
  */
-class LoyaltyPoint extends BaseModel
+class LoyaltyPoint extends Model
 {
     protected $table = 'loyalty_points';
 

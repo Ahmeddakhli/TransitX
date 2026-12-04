@@ -107,7 +107,6 @@ class BookingHistory extends Component
         if (! in_array($booking->status, [
             BookingStatus::Pending,
             BookingStatus::Confirmed,
-            BookingStatus::Boarded,
         ], true)) {
             return false;
         }
@@ -118,7 +117,7 @@ class BookingHistory extends Component
             return true;
         }
 
-        // Paid bookings only outside the policy window. Read from the pickup
+        // Confirmed paid bookings only, and only outside the policy window. Read from the pickup
         // stop, which is where the passenger actually boards — not from the
         // trip's own departure, which may be an earlier stop entirely.
         $departure = $booking->pickupStop?->scheduled_departure;
@@ -194,9 +193,11 @@ class BookingHistory extends Component
             return;
         }
 
-        $this->message = $cancelled->status === BookingStatus::Refunded
-            ? __('Your booking was cancelled and the amount returned to your wallet.')
-            : __('Your booking was cancelled.');
+        $this->message = match (true) {
+            $cancelled->payment_collection_status === 'refund_requested' => __('Your booking was cancelled. A refund request has been sent to the operator.'),
+            $cancelled->status === BookingStatus::Refunded => __('Your booking was cancelled and the amount returned to your wallet.'),
+            default => __('Your booking was cancelled.'),
+        };
 
         $this->resetPage();
     }

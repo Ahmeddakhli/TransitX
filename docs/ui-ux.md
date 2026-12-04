@@ -170,7 +170,7 @@ or die on SEO and first paint, and server-rendered HTML gets both for free.
 | Trip search | `/{locale}/booking` | `BookingSearch` |
 | Seat selection | `/{locale}/booking/seats/{trip}` | `SeatSelection` |
 | Checkout | `/{locale}/booking/checkout/{trip}` | `Checkout` |
-| Confirmation / e-ticket | `/{locale}/booking/confirmation/{id}` | `BookingConfirmation` |
+| Confirmation / e-ticket | `/{locale}/booking/confirmation/{id}?token=...` (30-day guest capability) | `BookingConfirmation` |
 | Ticket lookup | `/{locale}/ticket/lookup` | `TicketLookup` |
 | Trip tracking | `/{locale}/tracking/{trip}` | `TripTracking` |
 | Blog, FAQ, contact, private bus, CMS pages | various | 6 components |

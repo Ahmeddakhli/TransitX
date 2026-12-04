@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Booking\Actions\CreateBookingAction;
+use Modules\Booking\Enums\BookingChannel;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Models\Booking;
@@ -100,6 +101,7 @@ class CreateCounterSaleAction
                 couponCode: $couponCode,
                 bookedBy: $bookedBy,
                 salesAgentId: $agent?->id,
+                channel: BookingChannel::OperatorCounter,
             );
 
             // Cash/card is collected at the counter — confirm immediately.

@@ -69,6 +69,21 @@
                         </div>
                     </div>
 
+                    <div class="mt-4 pt-4 border-t border-border flex justify-end">
+                        <a href="{{ route('website.booking.support', ['bookingId' => $booking->id, 'locale' => app()->getLocale()]) }}" wire:navigate
+                            class="inline-flex items-center px-4 py-2 min-h-[44px] text-sm font-semibold text-primary-700 hover:underline">
+                            {{ __('Contact support') }}
+                        </a>
+                    </div>
+
+                    @if($booking->payment_collection_status === 'refund_requested')
+                        <p class="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-strong">{{ __('Your operator refund request is awaiting the operator.') }}</p>
+                    @elseif($booking->payment_collection_status === 'operator_refund_reported')
+                        <p class="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">{{ __('The operator reported that the refund was issued. If you have not received it, contact support.') }}</p>
+                    @elseif($booking->payment_collection_status === 'refund_disputed')
+                        <p class="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger-strong">{{ __('The operator disputed this refund request. Contact support.') }}</p>
+                    @endif
+
                     {{-- Cancel. Only rendered when the rules allow it, and the
                          component re-checks server-side regardless: a Livewire
                          method is callable by anyone who can reach the
@@ -78,8 +93,12 @@
                             <p class="text-xs text-text-muted">
                                 @if($booking->status->value === 'pending')
                                     {{ __('Not paid yet — cancelling releases the seat immediately.') }}
-                                @else
+                                @elseif(in_array($booking->payment_method, ['operator_cash', 'cash', 'pay_later'], true))
+                                    {{ __('If you paid the operator in cash, any refund is handled by the operator.') }}
+                                @elseif($booking->payment_method === 'wallet')
                                     {{ __('Cancelling refunds the amount to your wallet.') }}
+                                @else
+                                    {{ __('Any refund is handled through the original payment method under the cancellation policy.') }}
                                 @endif
                             </p>
                             <button type="button"

@@ -183,18 +183,11 @@
         <div class="bg-surface rounded-lg shadow-sm p-6 mb-6">
             <h2 class="text-lg font-semibold text-text mb-4">{{ __('Payment Method') }}</h2>
             <div class="space-y-3">
-                <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-background">
-                    <input type="radio" wire:model="paymentMethod" value="pay_later" class="h-4 w-4 text-brand-text">
+                <label class="flex items-start p-3 border rounded-lg cursor-pointer bg-brand-soft border-brand">
+                    <input type="radio" wire:model="paymentMethod" value="operator_cash" class="h-4 w-4 mt-1 text-brand-text" checked>
                     <span class="ms-3">
-                        <span class="font-medium">{{ __('Pay on boarding') }}</span>
-                        <span class="text-sm text-text-muted ms-2">{{ __('Seat is held until the cutoff') }}</span>
-                    </span>
-                </label>
-                <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-background">
-                    <input type="radio" wire:model="paymentMethod" value="wallet" class="h-4 w-4 text-brand-text">
-                    <span class="ms-3">
-                        <span class="font-medium">{{ __('Wallet') }}</span>
-                        <span class="text-sm text-text-muted ms-2">{{ __('Pay now from your balance') }}</span>
+                        <span class="block font-medium">{{ __('Pay the operator at the station or on boarding') }}</span>
+                        <span class="block text-sm text-text-muted mt-1">{{ __('Your request must be accepted by the operator first. TransitX does not collect ticket money.') }}</span>
                     </span>
                 </label>
             </div>

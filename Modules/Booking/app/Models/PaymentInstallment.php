@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int    $amount   Piastres
  * @property string $method
  * @property string|null $received_by
+ * @property string|null $idempotency_key
  * @property string $created_at
  */
 class PaymentInstallment extends BaseModel
@@ -26,6 +27,7 @@ class PaymentInstallment extends BaseModel
         'amount',
         'method',
         'received_by',
+        'idempotency_key',
     ];
 
     protected function casts(): array

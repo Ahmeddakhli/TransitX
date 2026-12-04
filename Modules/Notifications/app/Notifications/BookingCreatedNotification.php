@@ -20,7 +20,7 @@ use Modules\Notifications\Enums\NotificationPriority;
  * Telling someone their seat is confirmed before the money has moved is how a
  * passenger arrives at a station expecting a seat that was released hours ago.
  */
-class BookingCreatedNotification extends TransitXNotification
+class BookingCreatedNotification extends BookingLinkedNotification
 {
     /**
      * @param  string       $bookingId        Booking UUID.
@@ -35,8 +35,8 @@ class BookingCreatedNotification extends TransitXNotification
      * @param  string|null  $tenant           Owning tenant UUID.
      */
     public function __construct(
-        public string $bookingId,
-        public string $referenceNumber,
+        string $bookingId,
+        string $referenceNumber,
         public string $tripLabel,
         public string $fromStop,
         public string $toStop,
@@ -44,13 +44,18 @@ class BookingCreatedNotification extends TransitXNotification
         public string $seatLabel,
         public int $totalAmount,
         public bool $awaitingPayment = true,
-        public ?string $tenant = null,
+        public bool $awaitingOperatorConfirmation = false,
+        ?string $tenant = null,
     ) {
-        parent::__construct();
+        parent::__construct($bookingId, $referenceNumber, $tenant, 'heroicon-o-ticket', 'Find Ticket');
     }
 
     public function title(mixed $notifiable): string
     {
+        if ($this->awaitingOperatorConfirmation) {
+            return __('Booking request sent to operator');
+        }
+
         return $this->awaitingPayment
             ? __('Booking Created — Payment Pending')
             : __('Booking Created');
@@ -66,7 +71,9 @@ class BookingCreatedNotification extends TransitXNotification
             'time' => $this->departureTime,
         ]);
 
-        if ($this->awaitingPayment) {
+        if ($this->awaitingOperatorConfirmation) {
+            $body .= ' ' . __('Your request is awaiting confirmation from the transport operator.');
+        } elseif ($this->awaitingPayment) {
             $body .= ' ' . __('Your seat is not secured until payment is completed.');
         }
 
@@ -80,34 +87,6 @@ class BookingCreatedNotification extends TransitXNotification
         return $this->awaitingPayment
             ? NotificationPriority::High
             : NotificationPriority::Normal;
-    }
-
-    public function subjectId(): ?string
-    {
-        return $this->bookingId;
-    }
-
-    public function tenantId(): ?string
-    {
-        return $this->tenant;
-    }
-
-    public function icon(): string
-    {
-        return 'heroicon-o-ticket';
-    }
-
-    public function actionUrl(mixed $notifiable): ?string
-    {
-        return route('website.booking.confirmation', [
-            'locale' => app()->getLocale(),
-            'bookingId' => $this->bookingId,
-        ]);
-    }
-
-    public function actionLabel(mixed $notifiable): ?string
-    {
-        return $this->awaitingPayment ? __('Complete Payment') : __('View Booking');
     }
 
     /**

@@ -6,6 +6,7 @@ namespace Modules\Booking\Actions;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Modules\Booking\Models\SeatHold;
 use Modules\Fleet\Models\Seat;
@@ -43,6 +44,10 @@ class CreateHoldAction
         string $heldBy,
         int $ttlMinutes = self::DEFAULT_TTL_MINUTES,
     ): SeatHold {
+        if (! Str::isUuid($tripId) || ! Str::isUuid($seatId)) {
+            throw new InvalidArgumentException('A valid trip and seat are required.');
+        }
+
         return DB::transaction(function () use (
             $tripId,
             $seatId,
@@ -52,11 +57,42 @@ class CreateHoldAction
             $ttlMinutes,
         ): SeatHold {
             // ── Validate seat belongs to trip's vehicle ──────────
-            $trip = Trip::query()
-                ->with('vehicle')
+            $trip = Trip::query()->marketplacePublishable()
+                ->with(['vehicle', 'tripStops.station', 'route.routeStops.station'])
                 ->findOrFail($tripId);
 
             $vehicle = $trip->vehicle;
+
+            if ($fromStopSequence < 1 || $toStopSequence <= $fromStopSequence) {
+                throw new InvalidArgumentException('A valid pickup and dropoff segment is required.');
+            }
+
+            $pickupStop = $trip->tripStops->firstWhere('sequence_order', $fromStopSequence);
+            $dropoffStop = $trip->tripStops->firstWhere('sequence_order', $toStopSequence);
+
+            if ($pickupStop === null
+                || $dropoffStop === null
+                || ! $pickupStop->pickup_allowed
+                || ! $dropoffStop->dropoff_allowed
+                || ! $pickupStop->station?->is_active
+                || ! $dropoffStop->station?->is_active) {
+                throw new InvalidArgumentException('The selected segment is not available for booking.');
+            }
+
+            $route = $trip->route;
+            $pickupRouteStop = $route?->routeStops->firstWhere('sequence_order', $fromStopSequence);
+            $dropoffRouteStop = $route?->routeStops->firstWhere('sequence_order', $toStopSequence);
+
+            if ($pickupRouteStop === null
+                || $dropoffRouteStop === null
+                || $pickupRouteStop->station_id !== $pickupStop->station_id
+                || $dropoffRouteStop->station_id !== $dropoffStop->station_id
+                || ! $pickupRouteStop->pickup_allowed
+                || ! $dropoffRouteStop->dropoff_allowed
+                || ! $pickupRouteStop->station?->is_active
+                || ! $dropoffRouteStop->station?->is_active) {
+                throw new InvalidArgumentException('The selected segment is not available for booking.');
+            }
 
             if ($vehicle === null) {
                 throw new InvalidArgumentException('Trip has no vehicle.');
