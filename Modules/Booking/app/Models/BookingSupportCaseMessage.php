@@ -22,6 +22,17 @@ class BookingSupportCaseMessage extends BaseModel
 {
     use BelongsToTenant;
 
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw new LogicException('Booking support case messages are append-only.');
+        });
+
+        static::deleting(static function (): never {
+            throw new LogicException('Booking support case messages are append-only.');
+        });
+    }
+
     protected $fillable = [
         'tenant_id',
         'support_case_id',
