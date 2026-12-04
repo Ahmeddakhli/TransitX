@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Carbon\\Carbon;
-use Livewire\\Livewire;
-use Modules\\Booking\\Enums\\BookingStatus;
-use Modules\\Operations\\Enums\\TripStatus;
-use Modules\\Website\\Livewire\\TripTracking;
+use Carbon\Carbon;
+use Livewire\Livewire;
+use Modules\Booking\Enums\BookingStatus;
+use Modules\Operations\Enums\TripStatus;
+use Modules\Website\Livewire\TripTracking;
 
 function trackingPositionComponent(string $slug): mixed
 {
