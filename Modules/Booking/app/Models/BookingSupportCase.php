@@ -49,6 +49,14 @@ class BookingSupportCase extends BaseModel
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function assignedTo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    /**
      * @return HasMany<BookingSupportCaseMessage, $this>
      */
     public function messages(): HasMany
