@@ -8,13 +8,20 @@ use Modules\Notifications\Enums\NotificationPriority;
 
 abstract class BookingLinkedNotification extends TransitXNotification
 {
+    private string $notificationIcon = 'heroicon-o-ticket';
+
+    private string $actionLabelKey = 'Find Ticket';
+
     public function __construct(
         public string $bookingId,
         public string $referenceNumber,
         public ?string $tenant,
-        private string $notificationIcon,
-        private string $actionLabelKey,
+        string $notificationIcon,
+        string $actionLabelKey,
     ) {
+        $this->notificationIcon = $notificationIcon;
+        $this->actionLabelKey = $actionLabelKey;
+
         parent::__construct();
     }
 
