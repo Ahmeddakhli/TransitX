@@ -28,7 +28,7 @@ it('notifies the passenger and only the owning operator counter staff when a cas
     $counterStaff = operatorCounterStaffFixture($fixture, englishLocale: true);
 
     $other = tenantBookingFixture('refundnoticeforeign');
-    $foreignCounterStaff = refundNotificationCounterStaff($other);
+    $foreignCounterStaff = operatorCounterStaffFixture($other, englishLocale: true);
 
     $accountant = User::factory()->create(['locale' => 'en']);
     Employee::query()->create([
