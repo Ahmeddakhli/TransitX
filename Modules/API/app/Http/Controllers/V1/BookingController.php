@@ -8,6 +8,7 @@ use App\Http\Concerns\ApiResponds;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Booking\Actions\CancelBookingAction;
 use Modules\Booking\Actions\CreateBookingAction;
@@ -45,6 +46,25 @@ class BookingController extends Controller
             ->with(['trip:id,reference_number,scheduled_departure,scheduled_arrival', 'seat:id,label'])
             ->orderBy('created_at', 'desc')
             ->paginate(20);
+
+        // Expose only passenger-safe refund progress. Operator references and
+        // internal evidence notes remain private to the operator workflow.
+        $operatorRefunds = DB::table('booking_operator_refunds')
+            ->whereIn('booking_id', $bookings->getCollection()->pluck('id'))
+            ->get(['booking_id', 'status', 'requested_amount', 'currency', 'requested_at', 'resolved_at'])
+            ->keyBy('booking_id');
+
+        $bookings->getCollection()->each(function (Booking $booking) use ($operatorRefunds): void {
+            $refund = $operatorRefunds->get($booking->getKey());
+
+            $booking->setAttribute('operator_refund', $refund === null ? null : [
+                'status' => $refund->status,
+                'requested_amount' => (int) $refund->requested_amount,
+                'currency' => $refund->currency,
+                'requested_at' => $refund->requested_at,
+                'resolved_at' => $refund->resolved_at,
+            ]);
+        });
 
         return $this->respondSuccess([
             'bookings' => $bookings->items(),
