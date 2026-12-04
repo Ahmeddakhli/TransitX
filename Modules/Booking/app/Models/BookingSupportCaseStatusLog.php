@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Booking\Models;
 
 use App\Models\BaseModel;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
@@ -14,6 +15,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string $tenant_id
  * @property string $support_case_id
  * @property string|null $actor_user_id
+ * @property-read User|null $actor
  * @property string|null $previous_status
  * @property string $new_status
  * @property string $reason
@@ -52,6 +54,14 @@ class BookingSupportCaseStatusLog extends BaseModel
         'reason',
         'created_at',
     ];
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_user_id');
+    }
 
     /**
      * @return BelongsTo<BookingSupportCase, $this>
