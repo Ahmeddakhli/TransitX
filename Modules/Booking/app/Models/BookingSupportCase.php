@@ -14,6 +14,7 @@ use Modules\Organization\Models\Concerns\BelongsToTenant;
  * @property string $tenant_id
  * @property string $booking_id
  * @property string $opened_by_user_id
+ * @property string|null $assigned_to_user_id
  * @property string $category
  * @property string $subject
  * @property string $status
@@ -32,6 +33,7 @@ class BookingSupportCase extends BaseModel
         'tenant_id',
         'booking_id',
         'opened_by_user_id',
+        'assigned_to_user_id',
         'category',
         'subject',
         'status',
