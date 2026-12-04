@@ -47,6 +47,7 @@ class BookingSupportCaseController extends Controller
 
         $cases = BookingSupportCase::query()
             ->where('booking_id', $booking->getKey())
+            ->with(['messages', 'statusLogs', 'assignmentLogs'])
             ->latest('created_at')
             ->get()
             ->map(fn (BookingSupportCase $case): array => $this->presentCase(
@@ -128,7 +129,7 @@ class BookingSupportCaseController extends Controller
         ]);
 
         $cases = BookingSupportCase::query()
-            ->with('booking:id,reference_number,status')
+            ->with(['booking:id,reference_number,status', 'messages', 'statusLogs', 'assignmentLogs'])
             ->when($filters['status'] ?? null, fn (\Illuminate\Database\Eloquent\Builder $query, string $status): \Illuminate\Database\Eloquent\Builder => $query->where('status', $status))
             ->when($filters['category'] ?? null, fn (\Illuminate\Database\Eloquent\Builder $query, string $category): \Illuminate\Database\Eloquent\Builder => $query->where('category', $category))
             ->when(filter_var($filters['assigned_to_me'] ?? false, FILTER_VALIDATE_BOOLEAN), fn (\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder => $query->where('assigned_to_user_id', $user->getKey()))
@@ -325,7 +326,7 @@ class BookingSupportCaseController extends Controller
      */
     private function presentCase(BookingSupportCase $case, bool $operator): array
     {
-        $case->loadMissing(['booking:id,reference_number,status', 'messages', 'statusLogs']);
+        $case->loadMissing(['booking:id,reference_number,status', 'messages', 'statusLogs', 'assignmentLogs']);
 
         $messages = $case->messages
             ->filter(fn (BookingSupportCaseMessage $message): bool => $operator || $message->audience !== 'internal')
@@ -352,18 +353,14 @@ class BookingSupportCaseController extends Controller
         ];
 
         if ($operator) {
-            $result['assignment_history'] = DB::table('booking_support_case_assignment_logs')
-                ->where('tenant_id', $case->tenant_id)
-                ->where('support_case_id', $case->getKey())
-                ->orderBy('created_at')
-                ->get([
-                    'previous_assignee_user_id',
-                    'assigned_to_user_id',
-                    'assigned_by_user_id',
-                    'reason',
-                    'created_at',
+            $result['assignment_history'] = $case->assignmentLogs
+                ->map(fn (BookingSupportCaseAssignmentLog $log): array => [
+                    'previous_assignee_user_id' => $log->previous_assignee_user_id,
+                    'assigned_to_user_id' => $log->assigned_to_user_id,
+                    'assigned_by_user_id' => $log->assigned_by_user_id,
+                    'reason' => $log->reason,
+                    'created_at' => $log->created_at,
                 ])
-                ->map(fn (object $log): array => (array) $log)
                 ->values();
 
             $result['status_history'] = $case->statusLogs->map(fn (BookingSupportCaseStatusLog $log): array => [
