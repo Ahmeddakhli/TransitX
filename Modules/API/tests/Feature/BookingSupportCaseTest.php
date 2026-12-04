@@ -299,3 +299,16 @@ it('rejects messages and status history whose tenant does not own the support ca
         'created_at' => now(),
     ]))->toThrow(\Illuminate\Database\QueryException::class);
 });
+
+it('keeps support conversation messages append-only', function (): void {
+    $fixture = tenantBookingFixture('support-message-append-only');
+    $booking = bookFixtureSeat($fixture);
+    $case = createBookingSupportCaseFixture($fixture, $booking);
+    $message = $case->messages()->firstOrFail();
+
+    expect(fn () => $message->update(['body' => 'Tampered conversation history.']))
+        ->toThrow(\\LogicException::class, 'append-only');
+
+    expect(fn () => $message->delete())
+        ->toThrow(\\LogicException::class, 'append-only');
+});
