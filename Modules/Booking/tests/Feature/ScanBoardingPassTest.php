@@ -112,7 +112,7 @@ it('collects operator cash only after acceptance and records one receipt before 
         'email' => 'cash-driver-'.str()->uuid().'@test.test',
         'password' => bcrypt('password'),
     ]);
-    $trip->driver->update(['user_id' => $driverUser->id]);
+    $fixture['trip']->driver->update(['user_id' => $driverUser->id]);
 
     expect(scan($fixture, $booking->reference_number, actor: $driverUser)['outcome'])
         ->toBe(ScanBoardingPassAction::PAYMENT_DUE)
