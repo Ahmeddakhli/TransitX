@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Filament\Company\Pages\SupportCases as CompanySupportCases;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Modules\Booking\Models\BookingSupportCase;
 use Modules\Identity\Enums\RoleName;
 use Modules\Organization\Actions\ProvisionTenantAction;
-use App\Filament\Company\Pages\SupportCases as CompanySupportCases;
 
 function companySupportStaff(array $fixture): \App\Models\User
 {
