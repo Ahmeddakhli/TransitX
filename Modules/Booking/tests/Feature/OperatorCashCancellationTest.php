@@ -17,17 +17,7 @@ use Modules\Fleet\Models\Seat;
  */
 function confirmedCardBookingWithPayment(array $fixture): array
 {
-    $trip = $fixture['trip'];
-    $booking = app(CreateBookingAction::class)->execute(
-        tripId: $trip->id,
-        passengerId: $fixture['passenger']->id,
-        seatId: $fixture['seat']->id,
-        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
-        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
-        fromStopSequence: 1,
-        toStopSequence: 2,
-        paymentMethod: 'card',
-    );
+    $booking = createFixtureBookingForPaymentMethod($fixture, 'card');
     $booking->operator_confirmation_status = 'accepted';
     $booking->payment_collection_status = 'paid';
     $booking->paid_amount = $booking->total_amount;
