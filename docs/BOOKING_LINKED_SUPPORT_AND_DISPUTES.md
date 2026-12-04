@@ -78,7 +78,7 @@ Every booking lookup must constrain booking ownership and tenant. Attachments us
 
 - Tenant-scoped case, message and status-history tables are linked to a booking.
 - A passenger may open and view cases only for their own booking; guessed IDs belonging to another tenant return not found.
-- Authorized operator counter staff can view only their tenant queue, reply to passengers and add internal notes. Internal notes and status reasons are not included in passenger responses.
+- Authorized operator counter staff can view only their tenant queue, reply to passengers and add internal notes. Internal notes and status reasons are not included in passenger responses. Conversation messages and status-history rows are append-only at the Eloquent model layer; edits/deletes are rejected rather than silently rewriting the support record.
 - Status transitions are row-locked, restricted to the documented lifecycle, require a reason and write append-only status logs.
 - Support routes remain available for existing bookings while the operator is operationally suspended; this does not reopen booking or sales routes.
 
