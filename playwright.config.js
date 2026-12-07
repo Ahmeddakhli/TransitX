@@ -53,6 +53,13 @@ export default defineConfig({
             use: { ...devices['Desktop Chrome'] },
         },
         {
+            // One joined marketplace journey: platform approval, public search,
+            // guest operator-cash booking and company acceptance.
+            name: 'marketplace',
+            testMatch: /marketplace\\.spec\\.js/,
+            use: { ...devices['Desktop Chrome'] },
+        },
+        {
             // Map rendering. Anonymous like the rest of the public site; kept
             // as its own project so a map failure is distinguishable from a
             // page failure in the report.
