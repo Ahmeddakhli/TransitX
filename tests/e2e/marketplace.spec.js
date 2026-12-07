@@ -42,6 +42,7 @@ test('operator approval unlocks public search and an operator accepts a cash boo
         await expect(tenantRow).toContainText(/Approved|موافق|معتمد/i);
 
         // Public search can now see the reviewed operator's Cairo–Alexandria route.
+        await passenger.setViewportSize({ width: 390, height: 844 });
         await passenger.reload();
         const origin = passenger.locator('#origin');
         const destination = passenger.locator('#destination');
@@ -83,7 +84,7 @@ test('operator approval unlocks public search and an operator accepts a cash boo
         await passenger.locator('button[wire\\:click="submit"]').click();
 
         await expect(passenger).toHaveURL(/\/booking\/confirmation\//, { timeout: 20_000 });
-        await expect(passenger.locator('body')).toContainText(/pending|awaiting|معلق|بانتظار/i);
+        await expect(passenger.locator('body')).toContainText(/waiting for operator confirmation|pending|awaiting|في انتظار|معلق/i);
 
         // The operator accepts from its authenticated tenant panel.
         await company.goto('/company/login');
