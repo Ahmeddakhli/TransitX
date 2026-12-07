@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Illuminate\\Http\\Client\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Http;
-use Modules\\Notifications\\Console\\PruneNotifications;
-use Modules\\Notifications\\Enums\\NotificationPriority;
-use Modules\\Notifications\\Services\\Sms\\VonageProvider;
-use Modules\\Organization\\Actions\\ProvisionTenantAction;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Modules\Notifications\Console\PruneNotifications;
+use Modules\Notifications\Enums\NotificationPriority;
+use Modules\Notifications\Services\Sms\VonageProvider;
+use Modules\Organization\Actions\ProvisionTenantAction;
 
 beforeEach(function (): void {
     $provisioned = (new ProvisionTenantAction())->execute(
@@ -122,7 +122,7 @@ function createRetentionNotification(
     DB::table('notifications')->insert([
         'id' => (string) str()->uuid(),
         'type' => 'retention-test',
-        'notifiable_type' => \\App\\Models\\User::class,
+        'notifiable_type' => \App\Models\User::class,
         'notifiable_id' => $recipientId,
         'tenant_id' => $tenantId,
         'dedupe_key' => null,
