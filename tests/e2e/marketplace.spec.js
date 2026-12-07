@@ -17,7 +17,9 @@ test('operator approval unlocks public search and an operator accepts a cash boo
     const company = await companyContext.newPage();
 
     const passengerName = 'Marketplace E2E Passenger';
-    const email = `marketplace-e2e-${Date.now()}@transitx.test`;
+    const uniqueSuffix = Date.now().toString().slice(-8);
+    const email = `marketplace-e2e-${uniqueSuffix}@transitx.test`;
+    const phone = `+2010${uniqueSuffix}`;
 
     try {
         // A pending operator must not publish its stations to public search.
@@ -80,7 +82,7 @@ test('operator approval unlocks public search and an operator accepts a cash boo
         await passenger.locator('#firstName').fill(passengerName);
         await passenger.locator('#lastName').fill('Flow');
         await passenger.locator('#email').fill(email);
-        await passenger.locator('#phone').fill('+201000009876');
+        await passenger.locator('#phone').fill(phone);
         await passenger.locator('input[type="radio"][value="operator_cash"]').check();
         await passenger.locator('button[wire\\:click="submit"]').click();
 
