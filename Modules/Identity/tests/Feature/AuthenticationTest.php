@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Identity\Actions\AttemptLoginAction;
+use Modules\Identity\Actions\RegisterAction;
 use Modules\Identity\Actions\SendOtpAction;
 use Modules\Identity\Actions\VerifyOtpAction;
 use Modules\Identity\Exceptions\AccountTemporarilyLockedException;
