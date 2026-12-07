@@ -5,12 +5,12 @@ declare(strict_types=1);
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Modules\Notifications\Models\ChannelConfig;
 use Modules\Notifications\Enums\NotificationPriority;
-use Modules\Notifications\Services\ChannelConfigService;
-use Modules\Notifications\Support\ChannelAvailability;
+use Modules\Notifications\Models\ChannelConfig;
 use Modules\Notifications\Notifications\TransitXNotification;
+use Modules\Notifications\Services\ChannelConfigService;
 use Modules\Notifications\Services\Sms\TwilioProvider;
+use Modules\Notifications\Support\ChannelAvailability;
 use Modules\Organization\Actions\ProvisionTenantAction;
 
 beforeEach(function (): void {
