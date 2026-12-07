@@ -6,7 +6,6 @@ namespace Modules\Notifications\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
 use Modules\Notifications\Contracts\HasFcmMessage;
-use Modules\Notifications\Enums\NotificationPriority;
 
 /**
  * The passenger's booking is confirmed.
@@ -15,7 +14,7 @@ use Modules\Notifications\Enums\NotificationPriority;
  * by email — its `fcm` half was inert. It now also lands in the notification
  * centre, which is where a passenger who deleted the email will look.
  */
-class BookingConfirmation extends TransitXNotification implements HasFcmMessage
+class BookingConfirmation extends BookingLinkedNotification implements HasFcmMessage
 {
     /**
      * @param  string       $bookingId        Booking UUID.
@@ -30,8 +29,8 @@ class BookingConfirmation extends TransitXNotification implements HasFcmMessage
      * @param  string|null  $tenant           Owning tenant UUID.
      */
     public function __construct(
-        public string $bookingId,
-        public string $referenceNumber,
+        string $bookingId,
+        string $referenceNumber,
         public string $tripId,
         public string $passengerName,
         public string $departureTime,
@@ -39,9 +38,10 @@ class BookingConfirmation extends TransitXNotification implements HasFcmMessage
         public string $toStop,
         public string $seatLabel,
         public int $totalAmount,
-        public ?string $tenant = null,
+        public bool $payAtOperator = false,
+        ?string $tenant = null,
     ) {
-        parent::__construct();
+        parent::__construct($bookingId, $referenceNumber, $tenant, 'heroicon-o-check-circle', 'Find Ticket');
     }
 
     public function title(mixed $notifiable): string
@@ -51,44 +51,15 @@ class BookingConfirmation extends TransitXNotification implements HasFcmMessage
 
     public function body(mixed $notifiable): string
     {
-        return __('Your booking :ref is confirmed. Seat :seat. Departs :time.', [
+        $message = __('Your booking :ref is confirmed. Seat :seat. Departs :time.', [
             'ref' => $this->referenceNumber,
             'seat' => $this->seatLabel,
             'time' => $this->departureTime,
         ]);
-    }
 
-    public function priority(): NotificationPriority
-    {
-        return NotificationPriority::High;
-    }
-
-    public function subjectId(): ?string
-    {
-        return $this->bookingId;
-    }
-
-    public function tenantId(): ?string
-    {
-        return $this->tenant;
-    }
-
-    public function icon(): string
-    {
-        return 'heroicon-o-check-circle';
-    }
-
-    public function actionUrl(mixed $notifiable): ?string
-    {
-        return route('website.booking.confirmation', [
-            'locale' => app()->getLocale(),
-            'bookingId' => $this->bookingId,
-        ]);
-    }
-
-    public function actionLabel(mixed $notifiable): ?string
-    {
-        return __('View Booking');
+        return $this->payAtOperator
+            ? $message . ' ' . __('Pay the operator directly at the station or on boarding.')
+            : $message;
     }
 
     /**
@@ -122,6 +93,7 @@ class BookingConfirmation extends TransitXNotification implements HasFcmMessage
                 'fromStop' => $this->fromStop,
                 'toStop' => $this->toStop,
                 'totalAmount' => $this->totalAmount,
+                'payAtOperator' => $this->payAtOperator,
                 'bookingUrl' => $this->actionUrl($notifiable),
             ]);
     }

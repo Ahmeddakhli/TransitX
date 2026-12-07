@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Modules\Booking\Services\TripLocationAccess;
@@ -19,6 +20,7 @@ use Modules\Operations\Models\Trip;
 #[Layout('website::layouts.public')]
 class TripTracking extends Component
 {
+    #[Locked]
     public string $tripId;
 
     /** @var array<string, mixed> */
@@ -69,6 +71,11 @@ class TripTracking extends Component
 
     public function loadTripData(): void
     {
+        // Livewire public methods can be invoked on later requests. Re-authorize
+        // every refresh because the passenger's booking or staff relationship
+        // may have been revoked since the initial page mount.
+        abort_unless(app(TripLocationAccess::class)->canView(auth()->user(), $this->tripId), 404);
+
         $trip = Trip::query()
             ->with([
                 'route:id,name,origin_station_id,destination_station_id',
@@ -282,6 +289,8 @@ class TripTracking extends Component
      */
     public function startSimulation(): void
     {
+        abort_unless(app(TripLocationAccess::class)->canView(auth()->user(), $this->tripId), 404);
+
         if (! $this->canSimulate()) {
             abort(403);
         }

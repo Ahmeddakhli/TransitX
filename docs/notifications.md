@@ -463,7 +463,7 @@ leaks it.
 
 1. **Push (FCM)** — install `kreait/laravel-firebase`, configure a service
    account. Channel, contracts and message bodies are already written.
-2. **SMS** — install a provider SDK and set credentials. Same.
+2. **SMS** — set `SMS_DRIVER=vonage` (default) or `SMS_DRIVER=twilio` and configure the matching `VONAGE_API_KEY` / `VONAGE_API_SECRET` or `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` credentials. The provider-readiness check and sender now use the same config keys. Per-tenant `notification_channel_configs` can disable SMS without disabling the durable in-app database notification.
 3. **The remaining company and platform admin notifications.** Failed refunds,
    refund requests and trip cancellations now reach the right staff by role.
    Still unbuilt: new booking, payment received/failed, trip created/modified,

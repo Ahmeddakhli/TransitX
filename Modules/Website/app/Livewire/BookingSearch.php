@@ -13,6 +13,7 @@ use Modules\Booking\Services\TripMapDataService;
 use Modules\Operations\Models\Route;
 use Modules\Operations\Models\RouteStop;
 use Modules\Operations\Models\Trip;
+use Modules\Organization\Models\Tenant;
 
 #[Layout('website::layouts.public')]
 class BookingSearch extends Component
@@ -90,28 +91,50 @@ class BookingSearch extends Component
 
     public function mount(): void
     {
-        // Load available stations from route stops
+        // Public marketplace state must not expose stations or fare defaults from
+        // operators that have not passed platform review (or are not operational).
+        $publishableRouteIds = Route::query()
+            ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
+            ->where('is_active', true)
+            ->whereHas('originStation', fn ($query) => $query->where('is_active', true))
+            ->whereHas('destinationStation', fn ($query) => $query->where('is_active', true))
+            ->select('id');
+
         $this->stations = RouteStop::query()
+            ->whereIn('route_id', $publishableRouteIds)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->with('station:id,name,name_ar')
             ->get()
             ->pluck('station')
+            ->filter()
             ->unique('id')
             ->map(fn ($s) => ['id' => $s->id, 'name' => $s->display_name])
             ->values()
             ->toArray();
 
-        // Pre-compute route default segments (first → last stop with fare)
-        $routes = Route::with(['routeStops.station', 'routeStops' => function ($q) {
-            $q->orderBy('sequence_order');
-        }])->get();
+        // Pre-compute defaults only for routes whose operator is publishable.
+        $routes = Route::query()
+            ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
+            ->where('is_active', true)
+            ->whereHas('originStation', fn ($query) => $query->where('is_active', true))
+            ->whereHas('destinationStation', fn ($query) => $query->where('is_active', true))
+            ->with(['routeStops.station', 'routeStops' => function ($q) {
+                $q->orderBy('sequence_order');
+            }])
+            ->get();
         foreach ($routes as $route) {
             $stops = $route->routeStops;
             $first = $stops->first();
             $last = $stops->last();
-            if ($first && $last && $first->pickup_allowed && $last->dropoff_allowed) {
+            if ($first
+                && $last
+                && $first->station?->is_active
+                && $last->station?->is_active
+                && $first->pickup_allowed
+                && $last->dropoff_allowed) {
                 $this->routeDefaults[$route->id] = [
-                    'origin' => $first->station !== null ? $first->station->display_name : '',
-                    'destination' => $last->station !== null ? $last->station->display_name : '',
+                    'origin' => $first->station->display_name,
+                    'destination' => $last->station->display_name,
                     'origin_id' => $first->station_id,
                     'destination_id' => $last->station_id,
                     'from_sequence' => $first->sequence_order,
@@ -138,7 +161,7 @@ class BookingSearch extends Component
 
         $seatAvailability = app(SeatAvailabilityService::class);
 
-        $trips = Trip::query()
+        $trips = Trip::query()->marketplacePublishable()
             ->whereDate('scheduled_departure', $this->departureDate)
             ->where('status', '!=', 'cancelled')
             ->with([
@@ -238,6 +261,7 @@ class BookingSearch extends Component
         // Find matching routes (same pattern as TripSearchController)
         $originRouteStops = RouteStop::query()
             ->where('station_id', $originStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('pickup_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin', 'child_fare_from_origin', 'special_fare_from_origin')
             ->get()
@@ -245,6 +269,7 @@ class BookingSearch extends Component
 
         $destinationRouteStops = RouteStop::query()
             ->where('station_id', $destinationStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('dropoff_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin')
             ->get()
@@ -272,7 +297,7 @@ class BookingSearch extends Component
 
         $seatAvailability = app(SeatAvailabilityService::class);
 
-        $trips = Trip::query()
+        $trips = Trip::query()->marketplacePublishable()
             ->whereIn('route_id', $matchingRouteIds)
             ->whereDate('scheduled_departure', $date)
             ->where('status', '!=', 'cancelled')

@@ -32,6 +32,8 @@ pest()->extend(TestCase::class)
  */
 function holdFixture(string $tenantId, string $branchId): array
 {
+    // Fixtures that create a sellable trip model an operator already reviewed.
+    \Modules\Organization\Models\Tenant::query()->whereKey($tenantId)->update(['marketplace_status' => 'approved']);
     $country = \Modules\Geography\Models\Country::query()->firstOrCreate(
         ['iso2' => 'EG'],
         ['name' => 'Egypt', 'iso3' => 'EGY', 'is_active' => true],
@@ -125,6 +127,8 @@ function tenantBookingFixture(string $slug): array
     );
 
     $tenant = $provisioned['tenant'];
+    // Fixtures represent operators already approved for public-marketplace tests.
+    $tenant->update(['marketplace_status' => 'approved']);
     $branch = $provisioned['branch'];
 
     $country = \Modules\Geography\Models\Country::query()->firstOrCreate(
@@ -140,12 +144,14 @@ function tenantBookingFixture(string $slug): array
         ['is_active' => true, 'sort_order' => 1],
     );
 
+    $stationCodeSuffix = substr(hash('sha256', $slug), 0, 12);
+
     $origin = \Modules\Geography\Models\Station::query()->create([
-        'city_id' => $city->id, 'name' => "Origin {$slug}", 'code' => "ORG-{$slug}",
+        'city_id' => $city->id, 'name' => "Origin {$slug}", 'code' => "ORG-{$stationCodeSuffix}",
         'type' => 'terminal', 'is_active' => true, 'sort_order' => 1,
     ]);
     $dest = \Modules\Geography\Models\Station::query()->create([
-        'city_id' => $city->id, 'name' => "Dest {$slug}", 'code' => "DST-{$slug}",
+        'city_id' => $city->id, 'name' => "Dest {$slug}", 'code' => "DST-{$stationCodeSuffix}",
         'type' => 'terminal', 'is_active' => true, 'sort_order' => 2,
     ]);
 
@@ -171,7 +177,7 @@ function tenantBookingFixture(string $slug): array
     );
     $vehicle = \Modules\Fleet\Models\Vehicle::query()->create([
         'tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'vehicle_type_id' => $type->id,
-        'plate_number' => "FIX-{$slug}", 'status' => 'active',
+        'plate_number' => "FIX-{$stationCodeSuffix}", 'status' => 'active',
     ]);
 
     $seat = \Modules\Fleet\Models\Seat::query()->create([
@@ -183,7 +189,7 @@ function tenantBookingFixture(string $slug): array
 
     $driver = \Modules\Fleet\Models\Driver::query()->create([
         'tenant_id' => $tenant->id, 'branch_id' => $branch->id, 'name' => "Driver {$slug}",
-        'phone' => '+2010'.substr(preg_replace('/\D/', '', md5($slug)).'00000000', 0, 9),
+        'phone' => '+2010'.substr(preg_replace('/\D/', '', hash('sha256', $slug)).'00000000', 0, 9),
         'license_number' => "LIC-{$slug}",
         'license_expiry' => now()->addYear(), 'status' => 'active',
     ]);
@@ -204,13 +210,13 @@ function tenantBookingFixture(string $slug): array
         'name' => "Passenger {$slug}",
         'email' => "passenger-{$slug}@test.test",
         'password' => bcrypt('password'),
-        'phone' => '+2011'.substr(preg_replace('/\D/', '', md5('p'.$slug)).'00000000', 0, 9),
+        'phone' => '+2011'.substr(preg_replace('/\D/', '', hash('sha256', 'p'.$slug)).'00000000', 0, 9),
     ]);
 
     $passenger = \Modules\Booking\Models\Passenger::query()->create([
         'tenant_id' => $tenant->id,
         'user_id' => $user->id,
-        'national_id' => substr(preg_replace('/\D/', '', md5($slug)).'00000000000000', 0, 14),
+        'national_id' => substr(preg_replace('/\D/', '', hash('sha256', $slug)).'00000000000000', 0, 14),
     ]);
 
     \Illuminate\Support\Facades\DB::table('wallets')->insert([
@@ -249,5 +255,84 @@ function bookFixtureSeat(array $fixture, ?string $seatId = null): \Modules\Booki
         dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
         fromStopSequence: 1,
         toStopSequence: 2,
+    );
+}
+
+/**
+ * Shared confirmed operator-cash booking fixture for cancellation/refund tests.
+ *
+ * @param array{trip: \Modules\Operations\Models\Trip, passenger: \Modules\Booking\Models\Passenger, seat: \Modules\Fleet\Models\Seat} $fixture
+ */
+/**
+ * Create a booking for a fixture using the requested payment method.
+ *
+ * @param array{trip: \Modules\Operations\Models\Trip, passenger: \Modules\Booking\Models\Passenger, seat: \Modules\Fleet\Models\Seat} $fixture
+ */
+function createFixtureBookingForPaymentMethod(array $fixture, string $paymentMethod): \Modules\Booking\Models\Booking
+{
+    $trip = $fixture['trip'];
+
+    return app(\Modules\Booking\Actions\CreateBookingAction::class)->execute(
+        tripId: $trip->id,
+        passengerId: $fixture['passenger']->id,
+        seatId: $fixture['seat']->id,
+        pickupStopId: $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        dropoffStopId: $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        fromStopSequence: 1,
+        toStopSequence: 2,
+        paymentMethod: $paymentMethod,
+    );
+}
+
+/**
+ * Shared confirmed operator-cash booking fixture for cancellation/refund tests.
+ *
+ * @param array{trip: \Modules\Operations\Models\Trip, passenger: \Modules\Booking\Models\Passenger, seat: \Modules\Fleet\Models\Seat} $fixture
+ */
+function confirmedOperatorCashBookingFixture(array $fixture, bool $paid = true): \Modules\Booking\Models\Booking
+{
+    $booking = createFixtureBookingForPaymentMethod($fixture, 'operator_cash');
+    $booking->operator_confirmation_status = 'accepted';
+    $booking->payment_collection_status = $paid ? 'paid' : 'due';
+    $booking->paid_amount = $paid ? $booking->total_amount : 0;
+    $booking->transitionStatus(\Modules\Booking\Enums\BookingStatus::Confirmed);
+
+    return $booking->fresh();
+}
+
+/**
+ * Create operator counter staff with dispatcher permissions for a tenant fixture.
+ */
+function operatorCounterStaffFixture(array $fixture, bool $englishLocale = false): \App\Models\User
+{
+    $attributes = $englishLocale ? ['locale' => 'en'] : [];
+    $staff = \App\Models\User::factory()->create($attributes);
+
+    \Modules\Organization\Models\Employee::query()->create([
+        'tenant_id' => $fixture['tenant']->id,
+        'branch_id' => $fixture['branch']->id,
+        'user_id' => $staff->id,
+        'title' => 'Counter',
+    ]);
+
+    setPermissionsTeamId($fixture['tenant']->id);
+    $staff->assignRole(\Modules\Identity\Enums\RoleName::Dispatcher->value);
+
+    return $staff;
+}
+
+/**
+ * Open a paid physical-cash refund request as the passenger.
+ */
+function requestOperatorCashRefundFixture(
+    array $fixture,
+    \Modules\Booking\Models\Booking $booking,
+    string $reason = 'Passenger cancellation after cash collection.',
+): void {
+    \Laravel\Sanctum\Sanctum::actingAs($fixture['user']);
+
+    app(\Modules\Booking\Actions\CancelBookingAction::class)->execute(
+        bookingId: $booking->id,
+        reason: $reason,
     );
 }

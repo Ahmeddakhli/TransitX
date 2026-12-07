@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Operations\Models;
 
 use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -15,6 +16,7 @@ use Modules\Operations\Enums\TripStatus;
 use Modules\Organization\Models\Branch;
 use Modules\Organization\Models\Concerns\BelongsToTenant;
 use Modules\Organization\Models\Concerns\HasBranchScope;
+use Modules\Organization\Models\Tenant;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -44,6 +46,23 @@ class Trip extends BaseModel
     use HasBranchScope;
     use LogsActivity;
     use SoftDeletes;
+
+    /**
+     * Public marketplace supply only; internal operations queries stay unrestricted.
+     *
+     * @param Builder<Trip> $query
+     * @return Builder<Trip>
+     */
+    public function scopeMarketplacePublishable(Builder $query): Builder
+    {
+        return $query
+            ->whereIn('tenant_id', Tenant::query()->marketplacePublishable()->select('id'))
+            ->whereHas('route', function (Builder $route): void {
+                $route->where('is_active', true)
+                    ->whereHas('originStation', fn (Builder $station) => $station->where('is_active', true))
+                    ->whereHas('destinationStation', fn (Builder $station) => $station->where('is_active', true));
+            });
+    }
 
     public function getActivitylogOptions(): LogOptions
     {

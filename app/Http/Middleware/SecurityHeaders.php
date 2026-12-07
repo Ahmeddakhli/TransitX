@@ -111,7 +111,12 @@ class SecurityHeaders
 
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('X-Frame-Options', 'SAMEORIGIN');
-        $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $headers->set(
+            'Referrer-Policy',
+            ($request->is('booking/confirmation/*') || $request->is('*/booking/confirmation/*'))
+                ? 'no-referrer'
+                : 'strict-origin-when-cross-origin',
+        );
         $headers->set(
             'Permissions-Policy',
             'geolocation=(self), camera=(), microphone=(), payment=()',

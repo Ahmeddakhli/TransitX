@@ -7,6 +7,7 @@ namespace Modules\Website\Livewire;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -15,6 +16,7 @@ use Modules\Booking\Actions\CreateHoldAction;
 use Modules\Booking\Actions\GroupBookingAction;
 use Modules\Booking\Models\Passenger;
 use Modules\Booking\Models\SeatHold;
+use Modules\Booking\Services\BookingReceiptCapability;
 use Modules\Operations\Models\Trip;
 use Modules\Operations\Models\TripStop;
 
@@ -47,7 +49,7 @@ class Checkout extends Component
     public string $phone = '';
 
     // Payment
-    public string $paymentMethod = 'pay_later';
+    public string $paymentMethod = 'operator_cash';
 
     // Fare info
     public int $fareAmount = 0;
@@ -156,12 +158,14 @@ class Checkout extends Component
             // until online card checkout is routed through PaymentGatewayManager:
             // CreateBookingAction cannot charge a card, so accepting it here
             // produced confirmed bookings that were never paid for.
-            'paymentMethod' => ['required', 'in:wallet,pay_later'],
+            'paymentMethod' => ['required', 'in:operator_cash'],
         ];
     }
 
     public function mount(string $trip, Request $request): void
     {
+        abort_unless(Str::isUuid($trip), 404);
+
         $this->tripId = $trip;
         $this->pickupStopId = $request->query('pickup', '');
         $this->dropoffStopId = $request->query('dropoff', '');
@@ -170,10 +174,10 @@ class Checkout extends Component
 
         // Parse comma-separated seat IDs
         $seatParam = $request->query('seat', '');
-        $this->seatIds = array_filter(
+        $this->seatIds = array_values(array_filter(
             array_map('trim', explode(',', $seatParam)),
-            fn (string $id) => $id !== '',
-        );
+            fn (string $id): bool => Str::isUuid($id),
+        ));
 
         // Parse genders param: seatId:gender,seatId:gender,...
         $gendersParam = $request->query('genders', '');
@@ -186,7 +190,7 @@ class Checkout extends Component
             }
         }
 
-        $tripModel = Trip::query()
+        $tripModel = Trip::query()->marketplacePublishable()
             ->with(['route', 'vehicle.seats'])
             ->findOrFail($this->tripId);
 
@@ -197,13 +201,52 @@ class Checkout extends Component
             'scheduled_arrival' => $tripModel->scheduled_arrival->format('Y-m-d H:i'),
         ];
 
-        $this->pickupStop = TripStop::with('station')
-            ->find($this->pickupStopId)
-            ?->toArray() ?? [];
+        // Query-string stop IDs are untrusted. Reject malformed UUIDs before
+        // they reach PostgreSQL's UUID columns, then bind both stops to this trip.
+        if (! Str::isUuid($this->pickupStopId)
+            || ! Str::isUuid($this->dropoffStopId)
+            || $this->fromSequence < 1
+            || $this->toSequence <= $this->fromSequence) {
+            $this->redirect(route('website.booking.seats', [
+                'locale' => app()->getLocale(),
+                'trip' => $this->tripId,
+            ]));
 
-        $this->dropoffStop = TripStop::with('station')
-            ->find($this->dropoffStopId)
-            ?->toArray() ?? [];
+            return;
+        }
+
+        // Require active stations and enforce each stop's boarding role.
+        $pickupStopModel = TripStop::query()
+            ->where('trip_id', $tripModel->id)
+            ->whereKey($this->pickupStopId)
+            ->where('sequence_order', $this->fromSequence)
+            ->where('pickup_allowed', true)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
+            ->with('station')
+            ->first();
+
+        $dropoffStopModel = TripStop::query()
+            ->where('trip_id', $tripModel->id)
+            ->whereKey($this->dropoffStopId)
+            ->where('sequence_order', $this->toSequence)
+            ->where('dropoff_allowed', true)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
+            ->with('station')
+            ->first();
+
+        if ($pickupStopModel === null
+            || $dropoffStopModel === null
+            || $this->toSequence <= $this->fromSequence) {
+            $this->redirect(route('website.booking.seats', [
+                'locale' => app()->getLocale(),
+                'trip' => $this->tripId,
+            ]));
+
+            return;
+        }
+
+        $this->pickupStop = $pickupStopModel->toArray();
+        $this->dropoffStop = $dropoffStopModel->toArray();
 
         // Load all selected seats
         $this->seats = [];
@@ -362,6 +405,8 @@ class Checkout extends Component
      */
     private function loadReturnLeg(Request $request, string $returnTripId): void
     {
+        abort_unless(Str::isUuid($returnTripId), 404);
+
         $this->returnTripId = $returnTripId;
         $this->returnPickupStopId = (string) $request->query('r_pickup', '');
         $this->returnDropoffStopId = (string) $request->query('r_dropoff', '');
@@ -371,7 +416,7 @@ class Checkout extends Component
         $seatParam = (string) $request->query('r_seat', '');
         $this->returnSeatIds = array_values(array_filter(
             array_map('trim', explode(',', $seatParam)),
-            fn (string $id) => $id !== '',
+            fn (string $id): bool => Str::isUuid($id),
         ));
 
         $gendersParam = (string) $request->query('r_genders', '');
@@ -384,11 +429,29 @@ class Checkout extends Component
             }
         }
 
-        $returnTripModel = Trip::query()->with(['route', 'vehicle.seats'])->find($returnTripId);
+        $returnTripModel = Trip::query()->marketplacePublishable()
+            ->with(['route', 'vehicle.seats', 'tripStops.station'])
+            ->find($returnTripId);
 
         if ($returnTripModel === null || empty($this->returnSeatIds)) {
             return;
         }
+
+        $returnPickup = $returnTripModel->tripStops->firstWhere('id', $this->returnPickupStopId);
+        $returnDropoff = $returnTripModel->tripStops->firstWhere('id', $this->returnDropoffStopId);
+
+        abort_unless(
+            $returnPickup !== null
+                && $returnDropoff !== null
+                && $returnPickup->sequence_order === $this->returnFromSequence
+                && $returnDropoff->sequence_order === $this->returnToSequence
+                && $this->returnToSequence > $this->returnFromSequence
+                && $returnPickup->pickup_allowed
+                && $returnDropoff->dropoff_allowed
+                && $returnPickup->station?->is_active
+                && $returnDropoff->station?->is_active,
+            404,
+        );
 
         $this->returnTripData = [
             'id' => $returnTripModel->id,
@@ -501,7 +564,7 @@ class Checkout extends Component
         try {
             DB::beginTransaction();
 
-            $tripModel = Trip::query()
+            $tripModel = Trip::query()->marketplacePublishable()
                 ->with(['route', 'vehicle'])
                 ->findOrFail($this->tripId);
 
@@ -579,9 +642,12 @@ class Checkout extends Component
                 $this->releaseHolds();
 
                 if ($firstBooking !== null) {
+                    $receiptToken = app(BookingReceiptCapability::class)->issue($firstBooking);
+
                     $this->redirect(route('website.booking.confirmation', [
                         'locale' => app()->getLocale(),
                         'bookingId' => $firstBooking->id,
+                        'token' => $receiptToken,
                     ]), navigate: true);
                 }
 
@@ -618,9 +684,12 @@ class Checkout extends Component
                 // Redirect to first booking's confirmation
                 $firstBooking = $bookings[0] ?? null;
                 if ($firstBooking) {
+                    $receiptToken = app(BookingReceiptCapability::class)->issue($firstBooking);
+
                     $this->redirect(route('website.booking.confirmation', [
                         'locale' => app()->getLocale(),
                         'bookingId' => $firstBooking->id,
+                        'token' => $receiptToken,
                     ]), navigate: true);
                 }
             } else {
@@ -649,9 +718,12 @@ class Checkout extends Component
                 // The booking row blocks the seat from here on.
                 $this->releaseHolds();
 
+                $receiptToken = app(BookingReceiptCapability::class)->issue($booking);
+
                 $this->redirect(route('website.booking.confirmation', [
                     'locale' => app()->getLocale(),
                     'bookingId' => $booking->id,
+                    'token' => $receiptToken,
                 ]), navigate: true);
             }
 

@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Modules\Identity\Actions\SendOtpAction;
+use Modules\Identity\Actions\VerifyOtpAction;
+use Modules\Identity\Exceptions\InvalidOtpException;
 use Modules\Identity\Models\OtpCode;
 use Modules\Notifications\Services\Sms\SmsProvider;
 
@@ -72,7 +76,13 @@ it('does not use the fixed development code outside local', function (): void {
         ->and($stored->code)->toHaveLength(6);
 });
 
-it('reports failure when the provider cannot deliver', function (): void {
+it('reports failure when the provider cannot deliver without logging the full phone number', function (): void {
+    Log::shouldReceive('error')->once()->with(
+        'OTP delivery failed',
+        \Mockery::on(fn (array $context): bool => $context['phone'] === '***0003'
+            && $context['purpose'] === OtpCode::PURPOSE_LOGIN),
+    );
+
     fakeSms(succeeds: false);
 
     $result = app(SendOtpAction::class)->execute('+201000000003');
@@ -112,4 +122,35 @@ it('invalidates the previous unverified code when a new one is issued', function
         ->count();
 
     expect($unverified)->toBe(1);
+});
+it('consumes an OTP atomically and never verifies an existing user email by phone', function (): void {
+    fakeSms();
+
+    $user = User::factory()->create([
+        'phone' => '+201000000006',
+        'email_verified_at' => null,
+    ]);
+
+    app(SendOtpAction::class)->execute('+201000000006');
+    $otp = OtpCode::query()->where('phone', '+201000000006')->firstOrFail();
+
+    $result = app(VerifyOtpAction::class)->execute(
+        phone: '+201000000006',
+        code: $otp->code,
+        purpose: OtpCode::PURPOSE_LOGIN,
+        deviceName: 'otp-test',
+    );
+
+    expect($result['user']->is($user))->toBeTrue()
+        ->and($result['is_new'])->toBeFalse()
+        ->and($result['token'])->not->toBeEmpty()
+        ->and($user->fresh()->email_verified_at)->toBeNull()
+        ->and($otp->fresh()->verified_at)->not->toBeNull();
+
+    expect(fn () => app(VerifyOtpAction::class)->execute(
+        phone: '+201000000006',
+        code: $otp->code,
+        purpose: OtpCode::PURPOSE_LOGIN,
+        deviceName: 'otp-replay',
+    ))->toThrow(InvalidOtpException::class);
 });

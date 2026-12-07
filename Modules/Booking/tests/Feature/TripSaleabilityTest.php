@@ -33,7 +33,7 @@ function saleAttempt(array $fx): \Illuminate\Testing\TestResponse
         'seat_id' => $fx['seat']->id,
         'pickup_stop_id' => $trip->tripStops->firstWhere('sequence_order', 1)->id,
         'dropoff_stop_id' => $trip->tripStops->firstWhere('sequence_order', 2)->id,
-        'payment_method' => 'wallet',
+        'payment_method' => 'operator_cash',
     ]);
 }
 

@@ -6,11 +6,14 @@ namespace Modules\Booking\Actions;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Modules\Booking\Enums\BookingChannel;
 use Modules\Booking\Enums\BookingStatus;
 use Modules\Booking\Events\BookingConfirmed;
 use Modules\Booking\Events\BookingCreated;
 use Modules\Booking\Models\Booking;
+use Modules\Booking\Services\BookingQrCredential;
 use Modules\Booking\Services\BookingReferenceAllocator;
 use Modules\Finance\Actions\RedeemCouponAction;
 use Modules\Finance\Services\TaxCalculator;
@@ -27,14 +30,16 @@ class CreateBookingAction
         private readonly RedeemCouponAction $redeemCoupon,
         private readonly TaxCalculator $taxCalculator,
         private readonly BookingReferenceAllocator $referenceAllocator,
+        private readonly BookingQrCredential $qrCredential,
     ) {
     }
 
     /**
      * Create a booking for a seat on a trip segment.
      *
-     * Validates seat availability, calculates fare, debits wallet,
-     * applies coupon discount, and creates the booking record atomically.
+     * Validates seat availability, calculates fare, applies coupon discounts,
+     * and creates the booking record atomically. Wallet settlement remains
+     * for legacy/internal paths; marketplace operator_cash requests do not debit it.
      *
      * @param string      $tripId
      * @param string      $passengerId
@@ -43,7 +48,7 @@ class CreateBookingAction
      * @param string      $dropoffStopId
      * @param int         $fromStopSequence
      * @param int         $toStopSequence
-     * @param string      $paymentMethod  One of: wallet, cash, card, fawry_code, pay_later
+     * @param string      $paymentMethod  One of: wallet, cash, card, fawry_code, pay_later, operator_cash
      * @param string      $currency       Defaults to 'EGP'
      * @param string|null $groupReference Optional group reference for group bookings (FR-026)
      * @param string|null $couponCode     Optional coupon code to apply discount (FR-030)
@@ -70,7 +75,16 @@ class CreateBookingAction
         ?string $bookedBy = null,
         ?string $salesAgentId = null,
         ?int $roundTripDiscountPercent = null,
+        BookingChannel $channel = BookingChannel::Marketplace,
     ): Booking {
+        if (! Str::isUuid($tripId)
+            || ! Str::isUuid($passengerId)
+            || ! Str::isUuid($seatId)
+            || ! Str::isUuid($pickupStopId)
+            || ! Str::isUuid($dropoffStopId)) {
+            throw new InvalidArgumentException('Valid trip, passenger, seat and stop identifiers are required.');
+        }
+
         return DB::transaction(function () use (
             $tripId,
             $passengerId,
@@ -86,13 +100,35 @@ class CreateBookingAction
             $bookedBy,
             $salesAgentId,
             $roundTripDiscountPercent,
+            $channel,
         ): Booking {
             // ── Load trip with relationships ───────────────────────
             $trip = Trip::query()
-                ->with(['vehicle', 'tripStops', 'route.routeStops'])
+                ->with([
+                    'vehicle',
+                    'tripStops.station',
+                    'route.originStation',
+                    'route.destinationStation',
+                    'route.routeStops.station',
+                ])
                 ->findOrFail($tripId);
 
             $tenantId = $trip->tenant_id;
+            $tenant = $trip->tenant;
+
+            // Public marketplace demand requires explicit marketplace approval.
+            // An operator's authenticated counter sale is a separate channel and
+            // remains available while that tenant is operational.
+            $canSell = $tenant !== null && match ($channel) {
+                BookingChannel::Marketplace => $tenant->isMarketplacePublishable(),
+                BookingChannel::OperatorCounter => $tenant->isOperational(),
+            };
+
+            if (! $canSell) {
+                throw new InvalidArgumentException(
+                    'This operator is not approved for marketplace bookings.',
+                );
+            }
 
             // ── Refuse trips that are no longer on sale ─────────────
             // Nothing else checked this. TripSearchController lists only
@@ -159,12 +195,36 @@ class CreateBookingAction
                 );
             }
 
+            if ($pickupStop->sequence_order !== $fromStopSequence
+                || $dropoffStop->sequence_order !== $toStopSequence) {
+                throw new InvalidArgumentException(
+                    'Pickup and dropoff stops must match their selected route segment.',
+                );
+            }
+
+            if (! $pickupStop->pickup_allowed
+                || ! $dropoffStop->dropoff_allowed
+                || ! $pickupStop->station?->is_active
+                || ! $dropoffStop->station?->is_active) {
+                throw new InvalidArgumentException(
+                    'The selected pickup or dropoff station is not available for booking.',
+                );
+            }
+
             // ── Calculate fare ───────────────────────────────────────
             $route = $trip->route;
 
             if ($route === null) {
                 throw new InvalidArgumentException(
                     'Trip is not associated with a route.',
+                );
+            }
+
+            if (! $route->is_active
+                || ! $route->originStation?->is_active
+                || ! $route->destinationStation?->is_active) {
+                throw new InvalidArgumentException(
+                    'This route is not currently available for booking.',
                 );
             }
 
@@ -176,6 +236,17 @@ class CreateBookingAction
             if ($pickupRouteStop === null || $dropoffRouteStop === null) {
                 throw new InvalidArgumentException(
                     'Could not determine fare for the requested segment.',
+                );
+            }
+
+            if ($pickupRouteStop->station_id !== $pickupStop->station_id
+                || $dropoffRouteStop->station_id !== $dropoffStop->station_id
+                || ! $pickupRouteStop->pickup_allowed
+                || ! $dropoffRouteStop->dropoff_allowed
+                || ! $pickupRouteStop->station?->is_active
+                || ! $dropoffRouteStop->station?->is_active) {
+                throw new InvalidArgumentException(
+                    'The selected stops do not match an active, bookable route segment.',
                 );
             }
 
@@ -245,17 +316,8 @@ class CreateBookingAction
             // See Modules\Booking\Services\BookingReferenceAllocator.
             $referenceNumber = $this->referenceAllocator->allocate($tenantId);
 
-            // ── Generate QR code (base64-encoded JSON payload) ───────
-            $qrPayload = json_encode([
-                'ref' => $referenceNumber,
-                'trip' => $tripId,
-                'seat' => $seatId,
-                'from' => $fromStopSequence,
-                'to' => $toStopSequence,
-                'ts' => Carbon::now()->toIso8601String(),
-            ]);
-
-            $qrCode = base64_encode((string) $qrPayload);
+            // QR credentials are issued only after the booking row exists.
+            // Operator-managed bookings receive one after operator acceptance.
 
             // ── Create the booking ─────────────────────────────────
             $booking = Booking::query()->create([
@@ -268,8 +330,16 @@ class CreateBookingAction
                 'from_stop_sequence' => $fromStopSequence,
                 'to_stop_sequence' => $toStopSequence,
                 'reference_number' => $referenceNumber,
-                'qr_code' => $qrCode,
+                'qr_code' => '',
                 'status' => BookingStatus::Pending,
+                'confirmation_mode' => $paymentMethod === 'operator_cash' ? 'operator' : 'legacy',
+                'operator_confirmation_status' => $paymentMethod === 'operator_cash' ? 'pending' : null,
+                'operator_confirmation_due_at' => $paymentMethod === 'operator_cash'
+                    ? Carbon::now()->addMinutes((int) config('booking.operator_confirmation_minutes', 15))
+                    : null,
+                'payment_collection_status' => $paymentMethod === 'operator_cash' ? 'not_due' : 'legacy',
+                'cancellation_policy_version' => (string) config('booking.cancellation_policy.version', 'legacy_full_refund_2h_v1'),
+                'cancellation_cutoff_hours_snapshot' => max(0, min(168, (int) config('booking.cancellation_policy.cutoff_hours', 2))),
                 'fare_type' => 'adult',
                 'fare_amount' => $fareAmount,
                 'discount_amount' => $discountAmount,
@@ -284,6 +354,14 @@ class CreateBookingAction
                 'booked_by' => $bookedBy,
                 'sales_agent_id' => $salesAgentId,
             ]);
+
+            // Issue a signed per-booking credential for immediately confirmed
+            // legacy/internal flows. Operator-managed requests remain QR-less
+            // until the operator accepts them.
+            if ($paymentMethod !== 'operator_cash') {
+                $this->qrCredential->issue($booking);
+                $booking->save();
+            }
 
             // ── Fire BookingCreated event ─────────────────────────
             BookingCreated::dispatch(
@@ -331,6 +409,14 @@ class CreateBookingAction
                     seatId: $seatId,
                     referenceNumber: $referenceNumber,
                 );
+            }
+
+            // ── Direct operator cash: await operator decision; no wallet debit ──
+            // The passenger pays the operator at the station/on boarding.
+            // The operator's acceptance is a separate state axis; QR issuance
+            // is deferred until that acceptance is committed.
+            if ($paymentMethod === 'operator_cash') {
+                // No TransitX wallet or gateway operation is performed here.
             }
 
             // ── Pay-later: set expiry cutoff, leave as Pending ─────

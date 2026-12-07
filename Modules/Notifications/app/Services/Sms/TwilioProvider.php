@@ -42,7 +42,7 @@ class TwilioProvider implements SmsProvider
 
         if ($response->failed()) {
             $error = $body['message'] ?? 'Unknown Twilio error';
-            Log::error('Twilio SMS failed', ['to' => $to, 'error' => $error]);
+            Log::error('Twilio SMS failed', ['to' => \Modules\Notifications\Support\DeliveryRecorder::maskPhone($to), 'error' => $error]);
 
             return ['success' => false, 'error' => $error];
         }

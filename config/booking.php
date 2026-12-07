@@ -25,6 +25,29 @@ return [
     'seat_hold_ttl_minutes' => env('SEAT_HOLD_TTL_MINUTES', 10),
 
     /*
+    | Operator response window for manual marketplace booking requests.
+    | The pilot operator agreement must approve this value before activation.
+    */
+    'operator_confirmation_minutes' => env('OPERATOR_CONFIRMATION_MINUTES', 15),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Booking-time cancellation policy snapshot
+    |--------------------------------------------------------------------------
+    |
+    | This platform default is copied onto every booking. Changing deployment
+    | configuration later does not rewrite an existing passenger's cutoff.
+    | Per-operator policy editing remains disabled until terms are approved.
+    */
+    'cancellation_policy' => [
+        'version' => env('BOOKING_CANCELLATION_POLICY_VERSION', 'legacy_full_refund_2h_v1'),
+        'cutoff_hours' => env('BOOKING_CANCELLATION_CUTOFF_HOURS', 2),
+    ],
+
+    // Dedicated QR signing secret; APP_KEY is a safe fallback for local/dev.
+    'qr_signing_key' => env('BOOKING_QR_SIGNING_KEY', env('APP_KEY')),
+
+    /*
     |--------------------------------------------------------------------------
     | Google Maps API Key
     |--------------------------------------------------------------------------

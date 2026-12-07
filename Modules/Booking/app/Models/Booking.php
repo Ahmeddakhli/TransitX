@@ -29,6 +29,11 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $to_stop_sequence
  * @property string $reference_number
  * @property string $qr_code
+ * @property string|null $receipt_token_hash
+ * @property \Illuminate\Support\Carbon|null $receipt_token_expires_at
+ * @property string|null $qr_credential_hash
+ * @property \Illuminate\Support\Carbon|null $qr_issued_at
+ * @property \Illuminate\Support\Carbon|null $qr_revoked_at
  * @property BookingStatus $status
  * @property string $fare_type
  * @property int $fare_amount
@@ -43,11 +48,20 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string|null $group_reference
  * @property string|null $booked_by
  * @property string|null $sales_agent_id
- * @property string|null $pay_later_expires_at
+ * @property \Illuminate\Support\Carbon|null $pay_later_expires_at
  * @property string|null $boarded_at
  * @property string|null $completed_at
- * @property string|null $cancelled_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  * @property string|null $cancellation_reason
+ * @property string $confirmation_mode
+ * @property string|null $operator_confirmation_status
+ * @property \Illuminate\Support\Carbon|null $operator_confirmation_due_at
+ * @property \Illuminate\Support\Carbon|null $operator_responded_at
+ * @property string|null $operator_responded_by
+ * @property string|null $operator_response_reason
+ * @property string $payment_collection_status
+ * @property string $cancellation_policy_version
+ * @property int $cancellation_cutoff_hours_snapshot
  */
 class Booking extends BaseModel
 {
@@ -59,7 +73,7 @@ class Booking extends BaseModel
     {
         return LogOptions::defaults()
             ->useLogName('booking')
-            ->logOnly(['status', 'paid_amount', 'refunded_amount', 'payment_method', 'total_amount'])
+            ->logOnly(['status', 'paid_amount', 'refunded_amount', 'payment_method', 'total_amount', 'operator_confirmation_status', 'operator_responded_at', 'payment_collection_status', 'cancellation_policy_version', 'cancellation_cutoff_hours_snapshot'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -95,6 +109,15 @@ class Booking extends BaseModel
         'completed_at',
         'cancelled_at',
         'cancellation_reason',
+        'confirmation_mode',
+        'operator_confirmation_status',
+        'operator_confirmation_due_at',
+        'operator_responded_at',
+        'operator_responded_by',
+        'operator_response_reason',
+        'payment_collection_status',
+        'cancellation_policy_version',
+        'cancellation_cutoff_hours_snapshot',
     ];
 
     protected function casts(): array
@@ -108,8 +131,14 @@ class Booking extends BaseModel
             'total_amount' => 'integer',
             'paid_amount' => 'integer',
             'refunded_amount' => 'integer',
+            'cancellation_cutoff_hours_snapshot' => 'integer',
             'status' => BookingStatus::class,
             'pay_later_expires_at' => 'datetime',
+            'receipt_token_expires_at' => 'datetime',
+            'qr_issued_at' => 'datetime',
+            'qr_revoked_at' => 'datetime',
+            'operator_confirmation_due_at' => 'datetime',
+            'operator_responded_at' => 'datetime',
             'boarded_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
@@ -162,6 +191,15 @@ class Booking extends BaseModel
     public function rating(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(Rating::class);
+    }
+
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<BookingSupportCase, $this>
+     */
+    public function supportCases(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(BookingSupportCase::class);
     }
 
     /**

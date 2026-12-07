@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\AI\Tools;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Modules\Operations\Models\RouteStop;
@@ -27,9 +28,20 @@ class SearchTripsTool implements Tool
         $destinationStationId = (string) ($request['destination_station_id'] ?? '');
         $departureDate = (string) ($request['departure_date'] ?? '');
 
+        $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $departureDate);
+        if (! Str::isUuid($originStationId)
+            || ! Str::isUuid($destinationStationId)
+            || $originStationId === $destinationStationId
+            || $parsedDate === false
+            || $parsedDate->format('Y-m-d') !== $departureDate) {
+            return json_encode(['trips' => [], 'message' => 'Provide valid, distinct stations and a departure date in YYYY-MM-DD format.'])
+                ?: throw new \RuntimeException('JSON encoding failed');
+        }
+
         // Find matching routes where origin stop is before destination stop
         $originStops = RouteStop::query()
             ->where('station_id', $originStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('pickup_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin')
             ->get()
@@ -37,6 +49,7 @@ class SearchTripsTool implements Tool
 
         $destinationStops = RouteStop::query()
             ->where('station_id', $destinationStationId)
+            ->whereHas('station', fn ($query) => $query->where('is_active', true))
             ->where('dropoff_allowed', true)
             ->select('route_id', 'sequence_order', 'fare_from_origin')
             ->get()
@@ -62,7 +75,7 @@ class SearchTripsTool implements Tool
             return json_encode(['trips' => [], 'message' => 'No routes found between these stations.']) ?: throw new \RuntimeException('JSON encoding failed');
         }
 
-        $trips = Trip::query()
+        $trips = Trip::query()->marketplacePublishable()
             // tripStops was eager-loaded here but never read by the mapping
             // below, and it selected a "departure_time" column that trip_stops
             // does not have (it is scheduled_departure). PostgreSQL rejects the

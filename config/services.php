@@ -20,6 +20,10 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    'sms' => [
+        'default' => env('SMS_DRIVER', 'vonage'),
+    ],
+
     'vonage' => [
         'api_key' => env('VONAGE_API_KEY'),
         'api_secret' => env('VONAGE_API_SECRET'),

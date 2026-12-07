@@ -7,6 +7,7 @@ namespace Modules\Identity\Actions;
 use Illuminate\Support\Facades\Log;
 use Modules\Identity\Models\OtpCode;
 use Modules\Notifications\Services\Sms\SmsProvider;
+use Modules\Notifications\Support\DeliveryRecorder;
 
 class SendOtpAction
 {
@@ -103,7 +104,7 @@ class SendOtpAction
         if ($result['success'] !== true) {
             // Never log the code itself — the log is not a delivery channel.
             Log::error('OTP delivery failed', [
-                'phone' => $phone,
+                'phone' => DeliveryRecorder::maskPhone($phone),
                 'purpose' => $purpose,
                 'provider' => $this->sms->name(),
                 'error' => $result['error'] ?? 'unknown',

@@ -46,6 +46,12 @@ class PruneNotifications extends Command
         $criticalDays = (int) ($this->option('critical-days') ?? config('notifications.retention.critical_days', 365));
         $dryRun = (bool) $this->option('dry-run');
 
+        if ($readDays < 1 || $unreadDays < 1 || $criticalDays < 1) {
+            $this->error('Notification retention periods must be at least one day.');
+
+            return self::FAILURE;
+        }
+
         $buckets = [
             'read' => DB::table('notifications')
                 ->whereNotNull('read_at')

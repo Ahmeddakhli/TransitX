@@ -12,6 +12,7 @@ use Modules\AI\Tools\CreateBookingTool;
 use Modules\AI\Tools\GetWalletBalanceTool;
 use Modules\AI\Tools\SearchTripsTool;
 use Modules\Booking\Models\Passenger;
+use Modules\Finance\Models\Wallet;
 use Modules\Fleet\Models\Driver;
 use Modules\Fleet\Models\Seat;
 use Modules\Fleet\Models\Vehicle;
@@ -107,6 +108,7 @@ test('SearchTripsTool finds trips for a valid route', function (): void {
     );
 
     $tenant = $t['tenant'];
+    $tenant->update(['marketplace_status' => 'approved']);
     $branch = $t['branch'];
 
     $country = Country::query()->create([
@@ -336,4 +338,244 @@ test('chat endpoint returns faked AI response when text gateway is swapped', fun
     $data = $response->json('data');
 
     expect($data['reply'])->toContain('faked AI response');
+});
+
+test('AI trip discovery and seat availability hide operators awaiting marketplace review', function (): void {
+    $fixture = tenantBookingFixture('ai-pending');
+    $fixture['tenant']->update([
+        'marketplace_status' => \Modules\Organization\Enums\MarketplaceApprovalStatus::PendingReview,
+    ]);
+    $route = Route::withoutGlobalScopes()->findOrFail($fixture['trip']->route_id);
+    $departureDate = Carbon::parse($fixture['trip']->departure_date)->toDateString();
+
+    $searchResult = app(SearchTripsTool::class)->handle(new Request([
+        'origin_station_id' => $route->origin_station_id,
+        'destination_station_id' => $route->destination_station_id,
+        'departure_date' => $departureDate,
+    ]));
+    $searchData = json_decode((string) $searchResult, true);
+
+    $seatResult = app(CheckSeatAvailabilityTool::class)->handle(new Request([
+        'trip_id' => $fixture['trip']->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+    $seatData = json_decode((string) $seatResult, true);
+
+    expect($searchData['trips'])->toBeEmpty()
+        ->and($seatData)->toMatchArray(['error' => 'Trip not found.']);
+});
+
+test('AI trip discovery rejects malformed station identifiers without querying UUID columns', function (): void {
+    $result = app(SearchTripsTool::class)->handle(new Request([
+        'origin_station_id' => 'not-a-uuid',
+        'destination_station_id' => '00000000-0000-0000-0000-000000000002',
+        'departure_date' => '2025-06-10',
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data['trips'])->toBeEmpty()
+        ->and($data['message'])->toContain('valid, distinct stations');
+});
+
+test('AI seat availability rejects malformed trip identifiers and invalid segments', function (): void {
+    $tool = app(CheckSeatAvailabilityTool::class);
+
+    $badTrip = json_decode((string) $tool->handle(new Request([
+        'trip_id' => 'not-a-uuid',
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ])), true);
+
+    $badSegment = json_decode((string) $tool->handle(new Request([
+        'trip_id' => (string) str()->uuid(),
+        'from_stop_sequence' => 2,
+        'to_stop_sequence' => 1,
+    ])), true);
+
+    $fixture = tenantBookingFixture('ai-unknown-segment');
+    $unknownSegment = json_decode((string) $tool->handle(new Request([
+        'trip_id' => $fixture['trip']->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 999,
+    ])), true);
+
+    expect($badTrip['error'])->toContain('valid trip')
+        ->and($badSegment['error'])->toContain('valid trip')
+        ->and($unknownSegment['error'])->toContain('not available');
+});
+
+test('AI search and seat availability hide trips with inactive route endpoints', function (): void {
+    $fixture = tenantBookingFixture('ai-inactive-endpoint');
+    $route = Route::withoutGlobalScopes()->findOrFail($fixture['trip']->route_id);
+    $route->destinationStation->update(['is_active' => false]);
+    $departureDate = Carbon::parse($fixture['trip']->departure_date)->toDateString();
+
+    $search = json_decode((string) app(SearchTripsTool::class)->handle(new Request([
+        'origin_station_id' => $route->origin_station_id,
+        'destination_station_id' => $route->destination_station_id,
+        'departure_date' => $departureDate,
+    ])), true);
+
+    $availability = json_decode((string) app(CheckSeatAvailabilityTool::class)->handle(new Request([
+        'trip_id' => $fixture['trip']->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ])), true);
+
+    expect($search['trips'])->toBeEmpty()
+        ->and($availability)->toMatchArray(['error' => 'Trip not found.']);
+});
+
+test('CheckSeatAvailabilityTool returns available seats for a valid published trip segment', function (): void {
+    $fixture = tenantBookingFixture('ai-seat-available');
+
+    $result = app(CheckSeatAvailabilityTool::class)->handle(new Request([
+        'trip_id' => $fixture['trip']->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data)->toMatchArray([
+        'trip_id' => $fixture['trip']->id,
+        'route_name' => $fixture['trip']->route->name,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+        'available_seats_count' => 2,
+    ])->and($data['seats'])->toHaveCount(2)
+        ->and(collect($data['seats'])->pluck('label')->all())->toContain('1A', '1B');
+});
+
+test('CheckSeatAvailabilityTool returns not found for an unknown but valid trip UUID', function (): void {
+    $result = app(CheckSeatAvailabilityTool::class)->handle(new Request([
+        'trip_id' => (string) str()->uuid(),
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+
+    expect(json_decode((string) $result, true))->toMatchArray([
+        'error' => 'Trip not found.',
+    ]);
+});
+
+test('CreateBookingTool requires an authenticated user and passenger profile', function (): void {
+    $tool = app(CreateBookingTool::class);
+
+    $unauthenticated = json_decode((string) $tool->handle(new Request([])), true);
+    $user = \App\Models\User::factory()->create();
+    $tool->withUser($user->id);
+    $missingPassenger = json_decode((string) $tool->handle(new Request([])), true);
+
+    expect($unauthenticated)->toMatchArray(['error' => 'User not authenticated.'])
+        ->and($missingPassenger['error'])->toContain('Passenger profile not found');
+});
+
+test('CreateBookingTool creates an operator cash booking request for the authenticated passenger', function (): void {
+    $fixture = tenantBookingFixture('ai-create-booking');
+    $tool = app(CreateBookingTool::class)->withUser($fixture['user']->id);
+    $trip = $fixture['trip'];
+
+    $result = $tool->handle(new Request([
+        'trip_id' => $trip->id,
+        'seat_id' => $fixture['seat']->id,
+        'pickup_stop_id' => $trip->tripStops->firstWhere('sequence_order', 1)->id,
+        'dropoff_stop_id' => $trip->tripStops->firstWhere('sequence_order', 2)->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data['success'])->toBeTrue()
+        ->and($data['booking'])->toHaveKeys(['id', 'reference_number', 'seat_label', 'status', 'total_amount', 'currency'])
+        ->and($data['booking']['seat_label'])->toBe('1A')
+        ->and($data['message'])->toContain('not confirmed until the operator accepts it');
+});
+
+test('CreateBookingTool returns a structured error for an invalid trip identifier', function (): void {
+    $fixture = tenantBookingFixture('ai-create-invalid');
+    $tool = app(CreateBookingTool::class)->withUser($fixture['user']->id);
+
+    $result = $tool->handle(new Request([
+        'trip_id' => 'not-a-uuid',
+        'seat_id' => $fixture['seat']->id,
+        'pickup_stop_id' => $fixture['trip']->tripStops->firstWhere('sequence_order', 1)->id,
+        'dropoff_stop_id' => $fixture['trip']->tripStops->firstWhere('sequence_order', 2)->id,
+        'from_stop_sequence' => 1,
+        'to_stop_sequence' => 2,
+    ]));
+
+    $data = json_decode((string) $result, true);
+
+    expect($data['success'])->toBeFalse()
+        ->and($data['error'])->toContain('Valid trip, passenger, seat and stop identifiers');
+});
+
+test('GetWalletBalanceTool returns balance, reservation and available amounts for the passenger', function (): void {
+    $fixture = tenantBookingFixture('ai-wallet-balance');
+    $wallet = Wallet::query()
+        ->where('owner_type', 'passenger')
+        ->where('owner_id', $fixture['passenger']->id)
+        ->firstOrFail();
+
+    $wallet->update([
+        'balance' => 12500,
+        'reserved_balance' => 2500,
+        'currency' => 'EGP',
+    ]);
+
+    $result = app(GetWalletBalanceTool::class)
+        ->withUser($fixture['user']->id)
+        ->handle(new Request([]));
+
+    expect(json_decode((string) $result, true))->toMatchArray([
+        'balance' => 12500,
+        'reserved_balance' => 2500,
+        'available_balance' => 10000,
+        'currency' => 'EGP',
+    ]);
+});
+
+test('GetWalletBalanceTool handles a passenger without a wallet', function (): void {
+    $fixture = tenantBookingFixture('ai-wallet-missing');
+    Wallet::query()
+        ->where('owner_type', 'passenger')
+        ->where('owner_id', $fixture['passenger']->id)
+        ->delete();
+
+    $result = app(GetWalletBalanceTool::class)
+        ->withUser($fixture['user']->id)
+        ->handle(new Request([]));
+
+    expect(json_decode((string) $result, true))->toMatchArray([
+        'balance' => 0,
+        'reserved_balance' => 0,
+        'currency' => 'EGP',
+    ])->and(json_decode((string) $result, true)['message'])->toContain('No wallet found');
+});
+
+test('SearchTripsTool rejects malformed dates and identical origin and destination', function (): void {
+    $fixture = tenantBookingFixture('ai-invalid-search-date');
+    $route = $fixture['trip']->route;
+    $tool = app(SearchTripsTool::class);
+
+    $invalidDate = json_decode((string) $tool->handle(new Request([
+        'origin_station_id' => $route->origin_station_id,
+        'destination_station_id' => $route->destination_station_id,
+        'departure_date' => '2026-02-31',
+    ])), true);
+
+    $sameStation = json_decode((string) $tool->handle(new Request([
+        'origin_station_id' => $route->origin_station_id,
+        'destination_station_id' => $route->origin_station_id,
+        'departure_date' => $fixture['trip']->departure_date->toDateString(),
+    ])), true);
+
+    expect($invalidDate['trips'])->toBeEmpty()
+        ->and($invalidDate['message'])->toContain('YYYY-MM-DD')
+        ->and($sameStation['trips'])->toBeEmpty()
+        ->and($sameStation['message'])->toContain('valid, distinct stations');
 });

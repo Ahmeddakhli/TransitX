@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Identity\Actions\AttemptLoginAction;
+use Modules\Identity\Actions\RegisterAction;
 use Modules\Identity\Actions\SendOtpAction;
 use Modules\Identity\Actions\VerifyOtpAction;
 use Modules\Identity\Exceptions\AccountTemporarilyLockedException;
@@ -266,4 +268,40 @@ it('does not issue a predictable OTP outside local', function (): void {
 
     expect($otp)->not->toBeNull()
         ->and($otp->code)->not->toBe('123456');
+});
+
+// ── Registration ────────────────────────────────────────────────────────
+
+it('creates a passenger profile and returns a hash-backed personal access token', function (): void {
+    app()->instance('currentTenant', $this->tenant);
+
+    $result = app(RegisterAction::class)->execute(
+        name: 'New Passenger',
+        email: 'new-passenger@test.test',
+        phone: '+201000000099',
+        password: 'a-strong-password',
+        deviceName: 'android-app',
+        nationalId: '29901011234567',
+        dateOfBirth: '1999-01-01',
+        gender: 'female',
+    );
+
+    $user = $result['user'];
+    $passenger = $result['passenger'];
+    [$tokenId, $plainToken] = explode('|', $result['token'], 2);
+    $storedToken = DB::table('personal_access_tokens')->where('id', $tokenId)->first();
+
+    expect($user->email)->toBe('new-passenger@test.test')
+        ->and($user->phone)->toBe('+201000000099')
+        ->and($user->email_verified_at)->toBeNull()
+        ->and(Hash::check('a-strong-password', $user->password))->toBeTrue()
+        ->and($passenger->user_id)->toBe($user->getKey())
+        ->and($passenger->tenant_id)->toBe($this->tenant->getKey())
+        ->and($passenger->national_id)->toBe('29901011234567')
+        ->and($passenger->date_of_birth->toDateString())->toBe('1999-01-01')
+        ->and($passenger->gender)->toBe('female')
+        ->and($storedToken)->not->toBeNull()
+        ->and($storedToken->token)->toBe(hash('sha256', $plainToken))
+        ->and($storedToken->name)->toBe('android-app')
+        ->and($result['token'])->toContain('|');
 });
