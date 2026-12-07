@@ -129,7 +129,8 @@ it('allows authorized operator staff to reply while hiding internal notes from p
         ->assertJsonMissing(['body' => 'Internal note: verify the external cash reference before replying.'])
         ->assertJsonFragment(['body' => 'We are checking the operator records.']);
 
-    expect(DB::table('notifications')->where('type', \Modules\Notifications\Notifications\SupportCaseActivityNotification::class)
+    expect(DB::table('notifications')
+        ->where('type', \Modules\Notifications\Notifications\SupportCaseActivityNotification::class)
         ->where('notifiable_id', $fixture['user']->getKey())
         ->count())->toBe(1);
 
@@ -248,7 +249,10 @@ it('requires operator reopening before a closed case can receive new messages', 
     ])->assertStatus(409);
 
     expect($case->messages()->count())->toBe(1)
-        ->and(DB::table('notifications')->where('type', \Modules\Notifications\Notifications\SupportCaseActivityNotification::class)->where('notifiable_id', $fixture['user']->getKey())->count())->toBe(2);
+        ->and(DB::table('notifications')
+            ->where('type', \Modules\Notifications\Notifications\SupportCaseActivityNotification::class)
+            ->where('notifiable_id', $fixture['user']->getKey())
+            ->count())->toBe(2);
 
     \Laravel\Sanctum\Sanctum::actingAs($staff);
 
