@@ -16,7 +16,7 @@ class ChannelConfigService
      */
     public function isEnabled(string $tenantId, string $channel): bool
     {
-        $config = ChannelConfig::query()
+        $config = ChannelConfig::withoutGlobalScopes()
             ->where('tenant_id', $tenantId)
             ->where('channel', $channel)
             ->first();
@@ -51,7 +51,7 @@ class ChannelConfigService
      */
     public function setEnabled(string $tenantId, string $channel, bool $enabled, ?array $config = null): ChannelConfig
     {
-        return ChannelConfig::query()->updateOrCreate(
+        return ChannelConfig::withoutGlobalScopes()->updateOrCreate(
             [
                 'tenant_id' => $tenantId,
                 'channel' => $channel,
