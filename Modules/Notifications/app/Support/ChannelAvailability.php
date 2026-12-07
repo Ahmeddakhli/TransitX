@@ -6,6 +6,7 @@ namespace Modules\Notifications\Support;
 
 use Modules\Notifications\Contracts\HasFcmTokens;
 use Modules\Notifications\Contracts\HasSmsPhone;
+use Modules\Notifications\Services\ChannelConfigService;
 
 /**
  * Whether a channel can actually deliver right now.
@@ -46,8 +47,8 @@ class ChannelAvailability
         $driver = (string) config('services.sms.default', 'vonage');
 
         return match ($driver) {
-            'twilio' => filled(config('services.twilio.sid')) && filled(config('services.twilio.token')),
-            'vonage' => filled(config('services.vonage.key')) && filled(config('services.vonage.secret')),
+            'twilio' => filled(config('services.twilio.account_sid')) && filled(config('services.twilio.auth_token')),
+            'vonage' => filled(config('services.vonage.api_key')) && filled(config('services.vonage.api_secret')),
             default => false,
         };
     }
@@ -73,16 +74,27 @@ class ChannelAvailability
      * @param  list<string>  $channels
      * @return list<string>
      */
-    public function filter(array $channels, mixed $notifiable): array
+    public function filter(array $channels, mixed $notifiable, ?string $tenantId = null): array
     {
         return array_values(array_filter(
             $channels,
-            fn (string $channel): bool => $this->canDeliver($channel, $notifiable),
+            fn (string $channel): bool => $this->canDeliver($channel, $notifiable, $tenantId),
         ));
     }
 
-    public function canDeliver(string $channel, mixed $notifiable): bool
+    public function canDeliver(string $channel, mixed $notifiable, ?string $tenantId = null): bool
     {
+        // Database is the durable fallback and must never be disabled by a
+        // tenant's external-channel preferences.
+        if ($channel === 'database') {
+            return true;
+        }
+
+        if ($tenantId !== null
+            && ! app(ChannelConfigService::class)->isEnabled($tenantId, $channel)) {
+            return false;
+        }
+
         return match ($channel) {
             'fcm' => $this->fcm()
                 && $notifiable instanceof HasFcmTokens
@@ -93,8 +105,6 @@ class ChannelAvailability
             'mail' => $this->mail()
                 && is_object($notifiable)
                 && filled($notifiable->email ?? null),
-            // `database` is always deliverable; that is the point of it.
-            'database' => true,
             default => false,
         };
     }
