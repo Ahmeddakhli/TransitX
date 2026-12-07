@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Modules\Notifications\Console\PruneNotifications;
 use Modules\Notifications\Enums\NotificationPriority;
 use Modules\Notifications\Services\Sms\VonageProvider;
@@ -58,6 +59,7 @@ it('sends Vonage SMS with the configured credentials and a sender override', fun
 });
 
 it('uses the default sender and returns the Vonage rejection reason', function (): void {
+    Log::spy();
     config()->set('services.vonage.api_key', 'test-api-key');
     config()->set('services.vonage.api_secret', 'test-api-secret');
     config()->set('services.vonage.from', 'TransitX');
@@ -77,6 +79,12 @@ it('uses the default sender and returns the Vonage rejection reason', function (
         'success' => false,
         'error' => 'The destination is not reachable.',
     ]);
+
+    Log::shouldHaveReceived('error')->once()->with(
+        'Vonage SMS failed',
+        \Mockery::on(fn (array $context): bool => $context['to'] === '***0000'
+            && $context['error'] === 'The destination is not reachable.'),
+    );
 
     Http::assertSent(fn (Request $request): bool => $request['from'] === 'TransitX');
 });
