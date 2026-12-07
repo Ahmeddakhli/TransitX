@@ -129,7 +129,7 @@ it('allows authorized operator staff to reply while hiding internal notes from p
         ->assertJsonMissing(['body' => 'Internal note: verify the external cash reference before replying.'])
         ->assertJsonFragment(['body' => 'We are checking the operator records.']);
 
-    expect(DB::table('notifications')
+    expect(DB::table('notifications')->where('type', \Modules\Notifications\Notifications\SupportCaseActivityNotification::class)
         ->where('notifiable_id', $fixture['user']->getKey())
         ->count())->toBe(1);
 
@@ -248,7 +248,7 @@ it('requires operator reopening before a closed case can receive new messages', 
     ])->assertStatus(409);
 
     expect($case->messages()->count())->toBe(1)
-        ->and(DB::table('notifications')->where('notifiable_id', $fixture['user']->getKey())->count())->toBe(2);
+        ->and(DB::table('notifications')->where('type', \Modules\Notifications\Notifications\SupportCaseActivityNotification::class)->where('notifiable_id', $fixture['user']->getKey())->count())->toBe(2);
 
     \Laravel\Sanctum\Sanctum::actingAs($staff);
 
@@ -266,7 +266,7 @@ it('rejects database writes that attach a support case to another tenant booking
     $booking = bookFixtureSeat($owner);
     $foreign = tenantBookingFixture('support-db-foreign');
 
-    expect(fn () => \Illuminate\Support\Facades\DB::table('booking_support_cases')->insert([
+    expect(fn () => DB::transaction(fn () => DB::table('booking_support_cases')->insert([
         'id' => (string) str()->uuid(),
         'tenant_id' => $foreign['tenant']->id,
         'booking_id' => $booking->id,
@@ -277,7 +277,7 @@ it('rejects database writes that attach a support case to another tenant booking
         'priority' => 'normal',
         'created_at' => now(),
         'updated_at' => now(),
-    ]))->toThrow(\Illuminate\Database\QueryException::class);
+    ])))->toThrow(\Illuminate\Database\QueryException::class);
 });
 
 it('rejects messages and status history whose tenant does not own the support case', function (): void {
@@ -286,7 +286,7 @@ it('rejects messages and status history whose tenant does not own the support ca
     $case = createBookingSupportCaseFixture($owner, $booking);
     $foreign = tenantBookingFixture('support-child-foreign');
 
-    expect(fn () => \Illuminate\Support\Facades\DB::table('booking_support_case_messages')->insert([
+    expect(fn () => DB::transaction(fn () => DB::table('booking_support_case_messages')->insert([
         'id' => (string) str()->uuid(),
         'tenant_id' => $foreign['tenant']->id,
         'support_case_id' => $case->id,
@@ -295,9 +295,9 @@ it('rejects messages and status history whose tenant does not own the support ca
         'body' => 'Cross-tenant message must fail.',
         'created_at' => now(),
         'updated_at' => now(),
-    ]))->toThrow(\Illuminate\Database\QueryException::class);
+    ])))->toThrow(\Illuminate\Database\QueryException::class);
 
-    expect(fn () => \Illuminate\Support\Facades\DB::table('booking_support_case_status_logs')->insert([
+    expect(fn () => DB::transaction(fn () => DB::table('booking_support_case_status_logs')->insert([
         'id' => (string) str()->uuid(),
         'tenant_id' => $foreign['tenant']->id,
         'support_case_id' => $case->id,
@@ -306,7 +306,7 @@ it('rejects messages and status history whose tenant does not own the support ca
         'new_status' => 'triaged',
         'reason' => 'Cross-tenant status log must fail.',
         'created_at' => now(),
-    ]))->toThrow(\Illuminate\Database\QueryException::class);
+    ])))->toThrow(\Illuminate\Database\QueryException::class);
 });
 
 it('keeps support conversation messages append-only', function (): void {
