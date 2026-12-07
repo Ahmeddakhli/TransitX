@@ -16,6 +16,7 @@ use Modules\Organization\Models\Employee;
 function supportCaseNotificationPayloads(User $user): array
 {
     return DB::table('notifications')
+        ->where('type', SupportCaseActivityNotification::class)
         ->where('notifiable_id', $user->getKey())
         ->orderBy('created_at')
         ->get()
