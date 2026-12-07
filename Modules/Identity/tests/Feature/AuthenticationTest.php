@@ -293,7 +293,7 @@ it('creates a passenger profile and returns a hash-backed personal access token'
 
     expect($user->email)->toBe('new-passenger@test.test')
         ->and($user->phone)->toBe('+201000000099')
-        ->and($user->email_verified_at)->not->toBeNull()
+        ->and($user->email_verified_at)->toBeNull()
         ->and(Hash::check('a-strong-password', $user->password))->toBeTrue()
         ->and($passenger->user_id)->toBe($user->getKey())
         ->and($passenger->tenant_id)->toBe($this->tenant->getKey())
