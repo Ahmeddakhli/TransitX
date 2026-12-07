@@ -60,7 +60,7 @@ it('sends Vonage SMS with the configured credentials and a sender override', fun
 it('uses the default sender and returns the Vonage rejection reason', function (): void {
     Log::shouldReceive('error')->once()->with(
         'Vonage SMS failed',
-        \\Mockery::on(fn (array $context): bool => $context['to'] === '***0000'
+        \Mockery::on(fn (array $context): bool => $context['to'] === '***0000'
             && $context['error'] === 'The destination is not reachable.'),
     );
 
