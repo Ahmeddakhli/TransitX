@@ -6,6 +6,7 @@ namespace Modules\Identity\Actions;
 
 use Illuminate\Support\Facades\Log;
 use Modules\Identity\Models\OtpCode;
+use Modules\Notifications\Support\DeliveryRecorder;
 use Modules\Notifications\Services\Sms\SmsProvider;
 
 class SendOtpAction
@@ -73,7 +74,7 @@ class SendOtpAction
 
         /** @var OtpCode $otp */
         $otp = OtpCode::query()->create([
-            'phone' => $phone,
+            'phone' => DeliveryRecorder::maskPhone($phone),
             'email' => $email,
             'code' => $code,
             'purpose' => $purpose,
