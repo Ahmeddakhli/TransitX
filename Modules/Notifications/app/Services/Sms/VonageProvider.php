@@ -33,7 +33,7 @@ class VonageProvider implements SmsProvider
             'api_key' => $this->apiKey,
             'api_secret' => $this->apiSecret,
             'from' => $options['from'] ?? $this->from,
-            'to' => $to,
+            'to' => \Modules\Notifications\Support\DeliveryRecorder::maskPhone($to),
             'text' => $message,
             'type' => 'unicode',
         ]);
