@@ -141,8 +141,21 @@ abstract class TransitXNotification extends Notification implements ShouldQueue
      */
     final public function via(mixed $notifiable): array
     {
+        $tenantId = $this->tenantId();
+
+        if ($tenantId === null && is_object($notifiable)) {
+            if (method_exists($notifiable, 'tenantId')) {
+                $resolvedTenantId = $notifiable->tenantId();
+                $tenantId = is_string($resolvedTenantId) && $resolvedTenantId !== ''
+                    ? $resolvedTenantId
+                    : null;
+            } elseif (isset($notifiable->tenant_id) && is_string($notifiable->tenant_id)) {
+                $tenantId = $notifiable->tenant_id;
+            }
+        }
+
         $optional = app(ChannelAvailability::class)
-            ->filter($this->additionalChannels($notifiable), $notifiable);
+            ->filter($this->additionalChannels($notifiable), $notifiable, $tenantId);
 
         return array_values(array_unique(['database', ...$optional]));
     }
