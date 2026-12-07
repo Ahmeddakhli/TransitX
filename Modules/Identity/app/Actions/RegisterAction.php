@@ -27,7 +27,8 @@ class RegisterAction
                 'password' => Hash::make($password),
             ]);
 
-            $user->markEmailAsVerified();
+            // A submitted email is not proof of mailbox ownership. Verification
+            // must be completed through the explicit signed-email verification flow.
 
             /** @var Passenger $passenger */
             $passenger = Passenger::query()->create([
