@@ -75,7 +75,7 @@ test('operator approval unlocks public search and an operator accepts a cash boo
         await tripCard.click();
         await expect(passenger).toHaveURL(/\/booking\/seats\//);
 
-        await passenger.locator('button[wire\\:click^="selectSeat"]').first().click();
+        await passenger.locator('button[wire\\:click^="selectSeat"]:not([disabled]):visible').first().click();
         await passenger.locator('button[wire\\:click="proceedToCheckout"]').click();
         await expect(passenger).toHaveURL(/\/booking\/checkout\//);
 
