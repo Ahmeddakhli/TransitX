@@ -69,7 +69,7 @@ it('provides a tenant-scoped operator support queue with passenger-visible repli
 
     expect($case->messages()->where('audience', 'operator')->count())->toBe(1)
         ->and($case->statusLogs()->where('new_status', 'triaged')->count())->toBe(1)
-        ->and(DB::table('notifications')->where('notifiable_id', $fixture['user']->getKey())->count())->toBe(2);
+        ->and(DB::table('notifications')->where('type', \\Modules\\Notifications\\Notifications\\SupportCaseActivityNotification::class)->where('notifiable_id', $fixture['user']->getKey())->count())->toBe(2);
 });
 
 it('does not allow the operator support page to expose another tenant cases', function (): void {
