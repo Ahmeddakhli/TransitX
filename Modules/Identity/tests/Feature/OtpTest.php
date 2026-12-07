@@ -79,7 +79,7 @@ it('does not use the fixed development code outside local', function (): void {
 it('reports failure when the provider cannot deliver without logging the full phone number', function (): void {
     Log::shouldReceive('error')->once()->with(
         'OTP delivery failed',
-        \\Mockery::on(fn (array $context): bool => $context['phone'] === '***0003'
+        \Mockery::on(fn (array $context): bool => $context['phone'] === '***0003'
             && $context['purpose'] === OtpCode::PURPOSE_LOGIN),
     );
 
