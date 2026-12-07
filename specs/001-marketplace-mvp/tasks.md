@@ -30,7 +30,7 @@
 ### P0-04 — Resolve MVP payment direction before changing finance code
 - **Decision approved:** passenger pays the operator in cash at the station or on boarding; TransitX does not hold ticket funds. See `docs/PAYMENT_FLOW_MIGRATION_DESIGN.md`.
 - **Pilot implementation completed:** website single/group checkout, API and AI marketplace booking use `operator_cash`; no TransitX wallet debit. Operator cash is recorded only after acceptance, with a locked booking, immutable `PaymentInstallment` evidence, a unique UUID idempotency key and full-remaining-balance settlement (no partial pilot collection). Assigned drivers can also record one full cash receipt at boarding. Existing `pay_later` installments and tenant wallet functionality remain separate.
-- **Deferred:** operator-owned online checkout links, gateway callbacks, refund workflow, commission receivable and tax/accounting rules remain separate workstreams. Qualified Egyptian legal/accounting review is still required before commercial use.
+- **Deferred:** operator-owned online checkout links, gateway callbacks and payment-gateway refunds, commission receivable, and tax/accounting rules remain separate workstreams. Direct operator-cash cancellation/refund handling is implemented under P1-03. Qualified Egyptian legal/accounting review is still required before commercial use.
 
 ### P0-05 — Make boarding idempotent and define QR trust
 - **Implemented on branch; final security review pending:** new wallet/pay-later bookings receive signed HMAC QR credentials; operator_cash bookings receive them only after acceptance. Only a SHA-256 token hash is stored. QR decode validates payload size, UUID/reference/token/signature shape, HMAC and booking binding.
@@ -77,18 +77,20 @@
 
 ### P2-01 — CI verification
 - **Latest verified full baseline:** CI run #738 passed all five required jobs on commit `23e61b90eafd43c2a598eb1133eeb8f7933734bb`: Coverage gate (≥80%), Browser E2E, Frontend build, PostgreSQL 16/PostGIS migrations/tests, and Lint/PHPStan/SQLite tests. Coverage reported **80.2%**; SQLite completed **1,064 passed, 10 skipped (3,219 assertions)**. PostgreSQL completed **1,073 passed, 1 skipped**; boarding, cancellation, expiry and operator-refund concurrency races passed.
-- **Changes after that baseline:** added tests for tenant notification-channel configuration, Twilio and Vonage providers, notification retention (dry-run, deletion and invalid-window guard), phone masking in provider error logs, and passenger registration/token issuance. Twilio/Vonage failure logs now mask destination phone numbers. CI run #746 is validating these changes on head `2b65fa467936ca3b2d8f79ddc66efb0b3aab3a83`; do not treat those additions as verified until its five jobs pass.
+- **Changes after that baseline:** added tests for tenant notification-channel configuration, Twilio and Vonage providers, notification retention (dry-run, deletion and invalid-window guard), phone masking in provider error logs, and passenger registration/token issuance. Twilio/Vonage failure logs now mask destination phone numbers. CI run #746 exposed two Vonage test failures: the test caught a masked recipient in the outbound request, and the log-spy assertion did not capture the provider call. The provider now sends the original recipient while masking only the log context; the test directly expects the masked error-log call and asserts the actual destination. Fresh validation is running as #750 on head `62ecf676d6ae89c2b58402c4a25f8e0d6992abe3`; do not treat the additions as verified until all five jobs pass.
 - **PostgreSQL:** shared station fixture codes are bounded deterministic 12-character hashes. Cross-tenant support-case FK tests run expected failures in nested savepoints. The complete PostgreSQL suite and race harness passed in #738.
 - **Static analysis:** Pint and PHPStan level 8 passed in #738. A later Pint finding was an unused import in the new notification-retention test; it was removed before run #746.
-- The ≥80% threshold remains unchanged. No production code was excluded to manufacture a pass. Continue adding meaningful coverage; do not lower the threshold or exclude untested application code.
+- The ≥80% threshold remains unchanged and is now a blocking CI requirement: `continue-on-error: true` was removed from the coverage job after #738 measured 80.2%. No production code was excluded to manufacture a pass. Continue adding meaningful coverage; do not lower the threshold or exclude untested application code.
 
 ### P2-02 — Production-like deployment drill
-- Verify PostGIS, Reverb/WSS reverse proxy, map provider endpoints, queue worker, scheduler, backup/restore and health checks in a staging-like environment.
-- Acceptance: documented restore test and rollback procedure; no live production deploy as part of this task.
+- **Not executed:** a separate staging-like environment and credentials/secrets are not available from this branch-only GitHub workflow. Do not substitute the CI container or production for staging.
+- Required drill: verify PostGIS, Reverb/WSS reverse proxy, map-provider endpoints, queue worker, scheduler, backup/restore and health checks; capture restore evidence and a rollback procedure.
+- Acceptance: documented restore test and rollback procedure in an owner-controlled staging environment. No live production deploy is part of this task.
 
 ### P2-03 — Marketplace regression suite
-- Add end-to-end journeys for operator application → approval → published direct trip → passenger search → instant/manual booking → ticket → boarding → cancellation/support.
-- Acceptance: Arabic RTL and English journeys, mobile viewport, tenant isolation and accessibility checks all pass.
+- **Partial:** browser E2E covers public pages, Arabic locale, ticket-lookup privacy and invalid references, anonymous access controls, company-panel authentication, ticket and passenger views, support navigation, dashboard and settings. API/feature/PostgreSQL tests separately cover approval, operator confirmation, booking, cash, QR/boarding, cancellation and support.
+- **Remaining:** one full seeded browser journey that exercises platform-admin operator approval → public trip search → operator-managed booking request → company acceptance → ticket lookup → boarding → cancellation/support, including a mobile viewport. Do not add a seed shortcut that silently pre-approves real operator records.
+- Acceptance: the joined journey plus Arabic RTL/English, mobile viewport, tenant isolation and accessibility checks all pass.
 
 ## Execution order and change policy
 
