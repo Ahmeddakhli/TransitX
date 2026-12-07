@@ -42,77 +42,86 @@ class VerifyOtpAction
             throw new AccountTemporarilyLockedException(RateLimiter::availableIn($throttleKey));
         }
 
-        // Find valid OTP
-        /** @var OtpCode|null $otp */
-        $otp = OtpCode::query()
-            ->where('phone', $phone)
-            ->where('code', $code)
-            ->where('purpose', $purpose)
-            ->whereNull('verified_at')
-            ->where('expires_at', '>', now())
-            ->orderByDesc('created_at')
-            ->first();
+        try {
+            /** @var array{token: string, user: User, is_new: bool} $result */
+            $result = DB::transaction(function () use ($phone, $code, $purpose, $deviceName): array {
+                // Lock and consume the OTP in the same transaction as account
+                // creation/token issuance. Concurrent verification attempts
+                // cannot both turn one code into valid sessions.
+                /** @var OtpCode|null $otp */
+                $otp = OtpCode::query()
+                    ->where('phone', $phone)
+                    ->where('code', $code)
+                    ->where('purpose', $purpose)
+                    ->whereNull('verified_at')
+                    ->where('expires_at', '>', now())
+                    ->orderByDesc('created_at')
+                    ->lockForUpdate()
+                    ->first();
 
-        if ($otp === null) {
-            // Check if there's an expired code — give a better error
-            $expired = OtpCode::query()
-                ->where('phone', $phone)
-                ->where('purpose', $purpose)
-                ->whereNull('verified_at')
-                ->orderByDesc('created_at')
-                ->first();
+                if ($otp === null) {
+                    // Preserve the distinct expiry response without accepting
+                    // a code that has already been used or has expired.
+                    $expired = OtpCode::query()
+                        ->where('phone', $phone)
+                        ->where('purpose', $purpose)
+                        ->whereNull('verified_at')
+                        ->orderByDesc('created_at')
+                        ->first();
 
+                    if ($expired !== null && $expired->expires_at->isPast()) {
+                        throw new OtpExpiredException();
+                    }
+
+                    throw new InvalidOtpException();
+                }
+
+                $otp->update(['verified_at' => now()]);
+
+                $user = User::query()->where('phone', $phone)->first();
+                $isNew = false;
+
+                if ($user === null) {
+                    $isNew = true;
+
+                    // Auto-register with phone number. This address is a
+                    // generated placeholder, not an email supplied by the user.
+                    $email = "user_" . str_replace(['+', ' ', '-'], '', $phone) . "@transitx.app";
+
+                    /** @var User $user */
+                    $user = User::query()->create([
+                        'name' => "User {$phone}",
+                        'email' => $email,
+                        'phone' => $phone,
+                        'password' => Hash::make(str()->random(32)),
+                    ]);
+
+                    $user->markEmailAsVerified();
+
+                    // Get a tenant for the passenger record.
+                    $tenantId = $this->resolveTenantId();
+
+                    Passenger::query()->create([
+                        'tenant_id' => $tenantId,
+                        'user_id' => $user->id,
+                    ]);
+                }
+
+                return [
+                    'token' => $user->createToken($deviceName)->plainTextToken,
+                    'user' => $user,
+                    'is_new' => $isNew,
+                ];
+            });
+        } catch (OtpExpiredException|InvalidOtpException $exception) {
             RateLimiter::hit($throttleKey, self::LOCKOUT_SECONDS);
 
-            if ($expired !== null && $expired->expires_at->isPast()) {
-                throw new OtpExpiredException();
-            }
-
-            throw new InvalidOtpException();
+            throw $exception;
         }
-
-        // Mark OTP as verified
-        $otp->update(['verified_at' => now()]);
 
         RateLimiter::clear($throttleKey);
 
-        // Find or create user by phone
-        return DB::transaction(function () use ($phone, $deviceName): array {
-            $user = User::query()->where('phone', $phone)->first();
-            $isNew = false;
-
-            if ($user === null) {
-                $isNew = true;
-
-                // Auto-register with phone number
-                $email = "user_".str_replace(['+', ' ', '-'], '', $phone)."@transitx.app";
-
-                /** @var User $user */
-                $user = User::query()->create([
-                    'name' => "User {$phone}",
-                    'email' => $email,
-                    'phone' => $phone,
-                    'password' => Hash::make(str()->random(32)),
-                ]);
-
-                $user->markEmailAsVerified();
-
-                // Get a tenant for the passenger record
-                $tenantId = $this->resolveTenantId();
-
-                // Create passenger record
-                Passenger::query()->create([
-                    'tenant_id' => $tenantId,
-                    'user_id' => $user->id,
-                ]);
-            }
-
-            return [
-                'token' => $user->createToken($deviceName)->plainTextToken,
-                'user' => $user,
-                'is_new' => $isNew,
-            ];
-        });
+        return $result;
     }
 
     /**
