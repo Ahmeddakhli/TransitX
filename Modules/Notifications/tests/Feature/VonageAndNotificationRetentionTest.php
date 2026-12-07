@@ -58,7 +58,12 @@ it('sends Vonage SMS with the configured credentials and a sender override', fun
 });
 
 it('uses the default sender and returns the Vonage rejection reason', function (): void {
-    Log::spy();
+    Log::shouldReceive('error')->once()->with(
+        'Vonage SMS failed',
+        \\Mockery::on(fn (array $context): bool => $context['to'] === '***0000'
+            && $context['error'] === 'The destination is not reachable.'),
+    );
+
     config()->set('services.vonage.api_key', 'test-api-key');
     config()->set('services.vonage.api_secret', 'test-api-secret');
     config()->set('services.vonage.from', 'TransitX');
@@ -79,13 +84,8 @@ it('uses the default sender and returns the Vonage rejection reason', function (
         'error' => 'The destination is not reachable.',
     ]);
 
-    Log::shouldHaveReceived('error')->once()->with(
-        'Vonage SMS failed',
-        \Mockery::on(fn (array $context): bool => $context['to'] === '***0000'
-            && $context['error'] === 'The destination is not reachable.'),
-    );
-
-    Http::assertSent(fn (Request $request): bool => $request['from'] === 'TransitX');
+    Http::assertSent(fn (Request $request): bool => $request['from'] === 'TransitX'
+        && $request['to'] === '+201000000000');
 });
 
 it('handles an HTTP-level Vonage failure', function (): void {
