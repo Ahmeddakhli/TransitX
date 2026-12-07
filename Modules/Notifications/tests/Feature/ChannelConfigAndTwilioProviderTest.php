@@ -6,7 +6,10 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\Notifications\Models\ChannelConfig;
+use Modules\Notifications\Enums\NotificationPriority;
 use Modules\Notifications\Services\ChannelConfigService;
+use Modules\Notifications\Support\ChannelAvailability;
+use Modules\Notifications\Notifications\TransitXNotification;
 use Modules\Notifications\Services\Sms\TwilioProvider;
 use Modules\Organization\Actions\ProvisionTenantAction;
 
@@ -19,6 +22,7 @@ beforeEach(function (): void {
     );
 
     $this->tenant = $provisioned['tenant'];
+    $this->admin = $provisioned['admin'];
 });
 
 it('defaults an unconfigured tenant channel to enabled', function (): void {
@@ -119,4 +123,121 @@ it('returns a safe fallback when a failed Twilio response has no message', funct
 
     expect(app(TwilioProvider::class)->send('+201000000000', 'Test message.'))
         ->toBe(['success' => false, 'error' => 'Unknown Twilio error']);
+});
+
+it('detects SMS availability using the exact credential keys consumed by each provider', function (): void {
+    config()->set('services.sms.default', 'twilio');
+    config()->set('services.twilio.account_sid', 'AC123456789');
+    config()->set('services.twilio.auth_token', 'test-auth-token');
+
+    expect(app(ChannelAvailability::class)->sms())->toBeTrue();
+
+    config()->set('services.sms.default', 'vonage');
+    config()->set('services.vonage.api_key', 'test-api-key');
+    config()->set('services.vonage.api_secret', 'test-api-secret');
+
+    expect(app(ChannelAvailability::class)->sms())->toBeTrue();
+
+    config()->set('services.vonage.api_key', null);
+    config()->set('services.vonage.api_secret', null);
+
+    expect(app(ChannelAvailability::class)->sms())->toBeFalse();
+});
+
+it('uses tenant channel preferences when calculating actual notification channels', function (): void {
+    config()->set('services.sms.default', 'vonage');
+    config()->set('services.vonage.api_key', 'test-api-key');
+    config()->set('services.vonage.api_secret', 'test-api-secret');
+    $this->admin->update(['phone' => '+201000000000']);
+
+    $notification = new class ((string) $this->tenant->id) extends TransitXNotification {
+        public function __construct(private string $ownerTenant)
+        {
+            parent::__construct();
+        }
+
+        public function title(mixed $notifiable): string
+        {
+            return 'Test notification';
+        }
+
+        public function body(mixed $notifiable): string
+        {
+            return 'Test notification body';
+        }
+
+        public function priority(): NotificationPriority
+        {
+            return NotificationPriority::Normal;
+        }
+
+        public function subjectId(): ?string
+        {
+            return 'test-subject';
+        }
+
+        public function tenantId(): ?string
+        {
+            return $this->ownerTenant;
+        }
+
+        public function additionalChannels(mixed $notifiable): array
+        {
+            return ['sms'];
+        }
+    };
+
+    expect($notification->via($this->admin))->toBe(['database', 'sms']);
+
+    app(ChannelConfigService::class)->setEnabled((string) $this->tenant->id, 'sms', false);
+
+    expect($notification->via($this->admin))->toBe(['database']);
+
+    $other = (new ProvisionTenantAction())->execute(
+        companyName: 'Other Notification Tenant',
+        adminName: 'Other Notification Admin',
+        adminEmail: 'other-notification-'.str()->uuid().'@test.test',
+        adminPassword: 'password',
+    );
+
+    $other['admin']->update(['phone' => '+201000000001']);
+    $otherNotification = new class ((string) $other['tenant']->id) extends TransitXNotification {
+        public function __construct(private string $ownerTenant)
+        {
+            parent::__construct();
+        }
+
+        public function title(mixed $notifiable): string
+        {
+            return 'Test notification';
+        }
+
+        public function body(mixed $notifiable): string
+        {
+            return 'Test notification body';
+        }
+
+        public function priority(): NotificationPriority
+        {
+            return NotificationPriority::Normal;
+        }
+
+        public function subjectId(): ?string
+        {
+            return 'test-subject';
+        }
+
+        public function tenantId(): ?string
+        {
+            return $this->ownerTenant;
+        }
+
+        public function additionalChannels(mixed $notifiable): array
+        {
+            return ['sms'];
+        }
+    };
+
+    expect($otherNotification->via($other['admin']))->toBe(['database', 'sms'])
+        ->and($notification->via($this->admin))->toBe(['database']);
 });
