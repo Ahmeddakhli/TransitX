@@ -224,6 +224,9 @@ jobs:
       - name: Race concurrent operator refund cancellation and decisions
         run: bash tests/Concurrency/run-operator-refund-races.sh
 
+      - name: Race concurrent OTP verification and session issuance
+        run: bash tests/Concurrency/run-otp-race.sh
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
