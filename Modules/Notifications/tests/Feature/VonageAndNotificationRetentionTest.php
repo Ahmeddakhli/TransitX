@@ -194,3 +194,16 @@ it('reports empty retention buckets without issuing a deletion', function (): vo
 
     expect(DB::table('notifications')->count())->toBe(0);
 });
+it('rejects zero-day or negative retention windows before deleting data', function (): void {
+    createRetentionNotification((string) $this->tenant->id, (string) $this->recipient->id, 400, null, 'normal');
+
+    $this->artisan('notifications:prune', [
+        '--read-days' => 0,
+        '--unread-days' => 180,
+        '--critical-days' => 365,
+    ])
+        ->expectsOutputToContain('Notification retention periods must be at least one day.')
+        ->assertFailed();
+
+    expect(DB::table('notifications')->count())->toBe(1);
+});
