@@ -40,7 +40,14 @@ test('operator approval unlocks public search and an operator accepts a cash boo
             name: /Review marketplace access|مراجعة اعتماد الشركة في السوق/i,
         }).click();
 
-        await admin.locator('select').last().selectOption('approved');
+        const nativeDecision = admin.locator('select[name*="marketplace_status"]');
+        if (await nativeDecision.count()) {
+            await nativeDecision.last().selectOption('approved');
+        } else {
+            const decision = admin.getByRole('combobox', { name: /Decision|القرار/i });
+            await decision.click();
+            await admin.getByRole('option', { name: /Approved|معتمد/i }).click();
+        }
         await admin.getByRole('button', { name: /Save review|حفظ المراجعة/i }).click();
         await expect(tenantRow).toContainText(/Approved|موافق|معتمد/i);
 
