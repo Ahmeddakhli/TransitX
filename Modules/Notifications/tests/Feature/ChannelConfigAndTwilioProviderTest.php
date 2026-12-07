@@ -201,6 +201,10 @@ it('uses tenant channel preferences when calculating actual notification channel
     );
 
     $other['admin']->update(['phone' => '+201000000001']);
+    // A queued notification may run with another tenant context still bound.
+    // Its explicit notification tenant must win over that ambient context.
+    app()->instance('currentTenant', $this->tenant);
+
     $otherNotification = new class ((string) $other['tenant']->id) extends TransitXNotification {
         public function __construct(private string $ownerTenant)
         {
