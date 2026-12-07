@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Illuminate\\Http\\Client\\Request;
-use Illuminate\\Support\\Facades\\Http;
-use Modules\\Notifications\\Models\\ChannelConfig;
-use Modules\\Notifications\\Services\\ChannelConfigService;
-use Modules\\Notifications\\Services\\Sms\\TwilioProvider;
-use Modules\\Organization\\Actions\\ProvisionTenantAction;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Modules\Notifications\Models\ChannelConfig;
+use Modules\Notifications\Services\ChannelConfigService;
+use Modules\Notifications\Services\Sms\TwilioProvider;
+use Modules\Organization\Actions\ProvisionTenantAction;
 
 beforeEach(function (): void {
     $provisioned = (new ProvisionTenantAction())->execute(
