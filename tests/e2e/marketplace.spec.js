@@ -116,6 +116,22 @@ test('operator approval unlocks public search and an operator accepts a cash boo
         await passenger.reload();
         await expect(passenger.locator('body')).not.toContainText(/pending|awaiting|معلق|بانتظار/i);
         await expect(passenger.locator('img[alt*="QR"], img[src^="data:image/svg+xml;base64"]')).toBeVisible();
+
+        // Cancelling before the cash is collected must not create a refund debt.
+        await company.goto(`/company/${TENANT}/bookings`);
+        const confirmedRow = company.locator('.fi-ta-row').filter({ hasText: passengerName });
+        await expect(confirmedRow).toBeVisible();
+        await confirmedRow.getByRole('button', { name: /Cancel|إلغاء/i }).click();
+
+        const cancelDialog = company.getByRole('dialog');
+        await cancelDialog.getByLabel(/Reason|السبب/i).fill('E2E cancellation before cash collection');
+        await cancelDialog.locator('form').getByRole('button').last().click();
+
+        await expect(confirmedRow).toContainText(/Cancelled|ملغي/i);
+        await expect(confirmedRow).not.toContainText(/Refund requested|استرداد مطلوب/i);
+
+        await passenger.reload();
+        await expect(passenger.locator('body')).toContainText(/Cancelled|ملغي/i);
     } finally {
         await Promise.allSettled([
             adminContext.close(),
