@@ -74,7 +74,7 @@ class SendOtpAction
 
         /** @var OtpCode $otp */
         $otp = OtpCode::query()->create([
-            'phone' => DeliveryRecorder::maskPhone($phone),
+            'phone' => $phone,
             'email' => $email,
             'code' => $code,
             'purpose' => $purpose,
@@ -104,7 +104,7 @@ class SendOtpAction
         if ($result['success'] !== true) {
             // Never log the code itself — the log is not a delivery channel.
             Log::error('OTP delivery failed', [
-                'phone' => $phone,
+                'phone' => DeliveryRecorder::maskPhone($phone),
                 'purpose' => $purpose,
                 'provider' => $this->sms->name(),
                 'error' => $result['error'] ?? 'unknown',
