@@ -36,7 +36,7 @@ class ChannelConfigService
      */
     public function getConfig(string $tenantId, string $channel): ?array
     {
-        $config = ChannelConfig::query()
+        $config = ChannelConfig::withoutGlobalScopes()
             ->where('tenant_id', $tenantId)
             ->where('channel', $channel)
             ->first();
@@ -58,7 +58,7 @@ class ChannelConfigService
             ],
             [
                 'enabled' => $enabled,
-                'config' => $config ?? ChannelConfig::query()
+                'config' => $config ?? ChannelConfig::withoutGlobalScopes()
                     ->where('tenant_id', $tenantId)
                     ->where('channel', $channel)
                     ->value('config'),
