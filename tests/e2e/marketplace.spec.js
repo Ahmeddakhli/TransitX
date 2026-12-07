@@ -44,9 +44,10 @@ test('operator approval unlocks public search and an operator accepts a cash boo
         if (await nativeDecision.count()) {
             await nativeDecision.last().selectOption('approved');
         } else {
-            const decision = admin.getByRole('combobox', { name: /Decision|القرار/i });
-            await decision.click();
-            await admin.getByRole('option', { name: /Approved|معتمد/i }).click();
+            // Filament renders a native select in an accessible dialog. Use
+            // Playwright's selectOption rather than clicking its hidden <option>.
+            const decision = admin.getByRole('dialog').getByRole('combobox', { name: /Decision|القرار/i });
+            await decision.selectOption('approved');
         }
         await admin.getByRole('button', { name: /Save review|حفظ المراجعة/i }).click();
         await expect(tenantRow).toContainText(/Approved|موافق|معتمد/i);
