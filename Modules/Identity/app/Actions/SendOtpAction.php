@@ -6,8 +6,8 @@ namespace Modules\Identity\Actions;
 
 use Illuminate\Support\Facades\Log;
 use Modules\Identity\Models\OtpCode;
-use Modules\Notifications\Support\DeliveryRecorder;
 use Modules\Notifications\Services\Sms\SmsProvider;
+use Modules\Notifications\Support\DeliveryRecorder;
 
 class SendOtpAction
 {
