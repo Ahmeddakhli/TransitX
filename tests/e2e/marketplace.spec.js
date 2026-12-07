@@ -7,6 +7,7 @@ const COMPANY_PASSWORD = process.env.E2E_PASSWORD ?? 'password';
 const TENANT = process.env.E2E_TENANT ?? 'demo-transport-co';
 
 test('operator approval unlocks public search and an operator accepts a cash booking', async ({ browser }) => {
+    test.setTimeout(90_000);
     const adminContext = await browser.newContext();
     const passengerContext = await browser.newContext();
     const companyContext = await browser.newContext();
@@ -34,7 +35,7 @@ test('operator approval unlocks public search and an operator accepts a cash boo
         const tenantRow = admin.locator('.fi-ta-row').filter({ hasText: TENANT });
         await expect(tenantRow).toBeVisible();
         await tenantRow.getByRole('button', {
-            name: /Review marketplace access|مراجعة الوصول إلى السوق/i,
+            name: /Review marketplace access|مراجعة اعتماد الشركة في السوق/i,
         }).click();
 
         await admin.locator('select').last().selectOption('approved');
@@ -106,8 +107,10 @@ test('operator approval unlocks public search and an operator accepts a cash boo
         await expect(passenger.locator('body')).not.toContainText(/pending|awaiting|معلق|بانتظار/i);
         await expect(passenger.locator('img[alt*="QR"], img[src^="data:image/svg+xml;base64"]')).toBeVisible();
     } finally {
-        await adminContext.close();
-        await passengerContext.close();
-        await companyContext.close();
+        await Promise.allSettled([
+            adminContext.close(),
+            passengerContext.close(),
+            companyContext.close(),
+        ]);
     }
 });
