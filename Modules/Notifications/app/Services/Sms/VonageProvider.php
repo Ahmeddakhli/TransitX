@@ -33,7 +33,7 @@ class VonageProvider implements SmsProvider
             'api_key' => $this->apiKey,
             'api_secret' => $this->apiSecret,
             'from' => $options['from'] ?? $this->from,
-            'to' => \Modules\Notifications\Support\DeliveryRecorder::maskPhone($to),
+            'to' => $to,
             'text' => $message,
             'type' => 'unicode',
         ]);
@@ -42,7 +42,10 @@ class VonageProvider implements SmsProvider
 
         if ($response->failed() || ($body['messages'][0]['status'] ?? '1') !== '0') {
             $error = $body['messages'][0]['error-text'] ?? 'Unknown Vonage error';
-            Log::error('Vonage SMS failed', ['to' => $to, 'error' => $error]);
+            Log::error('Vonage SMS failed', [
+                'to' => \Modules\Notifications\Support\DeliveryRecorder::maskPhone($to),
+                'error' => $error,
+            ]);
 
             return ['success' => false, 'error' => $error];
         }
