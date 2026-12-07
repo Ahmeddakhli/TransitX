@@ -56,7 +56,7 @@ export default defineConfig({
             // One joined marketplace journey: platform approval, public search,
             // guest operator-cash booking and company acceptance.
             name: 'marketplace',
-            testMatch: /marketplace\\.spec\\.js/,
+            testMatch: /marketplace\.spec\.js/,
             use: { ...devices['Desktop Chrome'] },
         },
         {
